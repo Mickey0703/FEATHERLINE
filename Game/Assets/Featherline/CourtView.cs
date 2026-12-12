@@ -1,0 +1,185 @@
+using System;
+using UnityEngine;
+
+namespace Featherline
+{
+    // First court for comparing the exact same shot in the Windows viewer and in 3D.
+    public sealed class CourtView : MonoBehaviour
+    {
+        public Shader courtShader;
+        public Shader lineShader;
+        Camera eye;
+        Transform shuttle, target;
+        LineRenderer arc;
+        Flight flight;
+        Shot shot;
+        double x=-1.45, z=5.7, power=1;
+        float elapsed, rate=1;
+        bool running, side;
+        readonly string[] names={"CLEAR","DROP","SMASH"};
+        readonly double[] depths={5.7,1.65,4.9};
+
+        Material Surface(int rgb,float gloss=0.18f)
+        {
+            var m=new Material(courtShader);
+            m.color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
+            m.SetFloat("_Glossiness",gloss);
+            return m;
+        }
+        GameObject Piece(string label,Material mat,Vector3 position,Vector3 scale,PrimitiveType kind=PrimitiveType.Cube)
+        {
+            GameObject go=GameObject.CreatePrimitive(kind);
+            go.name=label;
+            go.transform.SetParent(transform,false);
+            go.transform.position=position;
+            go.transform.localScale=scale;
+            go.GetComponent<Renderer>().sharedMaterial=mat;
+            Destroy(go.GetComponent<Collider>());
+            return go;
+        }
+        void Box(string name,Material mat,float a,float h,float b,float width,float height,float depth)
+        {
+            Piece(name,mat,new Vector3(a,h,b),new Vector3(width,height,depth));
+        }
+        static Vector3 World(V3 v){return new Vector3((float)v.X,(float)v.Y,(float)v.Z);}
+        void Start()
+        {
+            Application.targetFrameRate=120;
+            eye=new GameObject("Baseline").AddComponent<Camera>();
+            eye.clearFlags=CameraClearFlags.SolidColor;
+            eye.backgroundColor=new Color32(9,20,16,255);
+            eye.nearClipPlane=.05f;eye.farClipPlane=100;
+            SetView();
+            var light=new GameObject("Court flood").AddComponent<Light>();
+            light.type=LightType.Directional;
+            light.transform.rotation=Quaternion.Euler(66,28,0);
+            light.shadows=LightShadows.Soft;
+            light.intensity=.83f;
+            RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight=new Color(.28f,.33f,.30f);
+            Material white=Surface(0xF4FAF5),lime=Surface(0xC2F94F),slate=Surface(0x10251F);
+            Material mesh=Surface(0x1B3027),metal=Surface(0xF2B852);
+            Box("Surround",slate,0,-.105f,0,40,.12f,45);
+            Box("Mat",Surface(0x07563D),0,-.024f,0,7.1f,.048f,14.5f);
+            var dark=Surface(0x071511);
+            var bright=new Material(lineShader){ color=new Color32(187,239,78,255) };
+            var featherWhite=new Material(lineShader){ color=Color.white };
+            foreach(int d in new[]{-1,1})
+            {
+                foreach(float a in new[]{2.57f,3.03f})Box("Sideline",white,d*a,.002f,0,.04f,.004f,13.4f);
+                foreach(float b in new[]{2f,5.92f,6.68f})Box("Baseline",white,0,.003f,d*b,6.1f,.004f,.04f);
+                Box("Service",white,0,.003f,4.34f*d,.04f,.004f,4.68f);
+                Box("Post",metal,d*3.05f,.775f,0,.055f,1.55f,.055f);
+                Box("Base",metal,d*3.05f,.055f,0,.2f,.11f,.44f);
+                for(int i=0;i<7;i++){
+                    Box("Stand",slate,d*(6+i*.72f),i*.24f-.08f,0,.74f,.5f,24);
+                    Box("Trim",mesh,d*(5.62f+i*.72f),i*.24f+.12f,0,.02f,.06f,24);
+                }
+                if(d>0){
+                    Box("Arena",dark,0,3,11,26,6,1);
+                    Box("Ribbon",bright,0,2.4f,10.49f,22,.045f,.03f);
+                    for(int j=-5;j<=5;j++)
+                        Box("Panel",mesh,j*2,.76f,10.46f,1.93f,1.42f,.04f);
+                }
+            }
+            for(int i=-50;i<=50;i++)Box("Cord",mesh,i*.061f,1.15f,0,.006f,.76f,.006f);
+            for(int i=0;i<13;i++)Box("Cord",mesh,0,.77f+.061f*i,0,6.1f,.006f,.006f);
+            for(int i=0;i<20;i++){
+                float a=-3.05f+.305f*(i+.5f);
+                Box("Tape",white,a,(float)Flight.Tape(a)-.02f,0,.306f,.04f,.02f);
+            }
+            target=Piece("Aim",lime,Vector3.zero,new Vector3(.4f,.007f,.4f),PrimitiveType.Cylinder).transform;
+            shuttle=Piece("Cork",featherWhite,Vector3.zero,Vector3.one*.126f,PrimitiveType.Sphere).transform;
+            for(int i=0;i<12;i++){
+                var feather=Piece("Feather",featherWhite,Vector3.zero,Vector3.one,PrimitiveType.Cube).transform;
+                feather.SetParent(shuttle,false);
+                Quaternion yaw=Quaternion.Euler(0,0,30*i);
+                feather.localPosition=yaw*new Vector3(.52f,0,-.97f);
+                feather.localRotation=yaw*Quaternion.Euler(0,-16,0);
+                feather.localScale=new Vector3(.043f,.22f,1.32f);
+            }
+            arc=gameObject.AddComponent<LineRenderer>();
+            arc.sharedMaterial=bright;
+            arc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            arc.widthMultiplier=.046f;
+            Rebuild();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--court-preview") >= 0)
+                StartCoroutine(Preview());
+        }
+        System.Collections.IEnumerator Preview()
+        {
+            running=false;
+            elapsed=(float)flight.Last.Time*.47f;
+            yield return null;
+            var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
+            var previous=RenderTexture.active;
+            eye.targetTexture=buffer;
+            eye.Render();
+            RenderTexture.active=buffer;
+            Texture2D photo=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            photo.ReadPixels(new Rect(0,0,Screen.width,Screen.height),0,0);
+            photo.Apply();
+            eye.targetTexture=null;
+            RenderTexture.active=previous;
+            RenderTexture.ReleaseTemporary(buffer);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Court.png"),photo.EncodeToPNG());
+            Destroy(photo);
+            Debug.Log("COURT_PREVIEW_OK "+Screen.width+"x"+Screen.height);
+            Application.Quit();
+        }
+        void SetView()
+        {
+            eye.transform.position=side?new Vector3(15,6,0):new Vector3(0,6.1f,-13);
+            eye.transform.LookAt(new Vector3(0,side?3.35f:1.95f,0));
+            eye.fieldOfView=side?47:56;
+        }
+        void Rebuild()
+        {
+            flight=Flight.Aim(shot,x,z,power);
+            target.position=new Vector3((float)x,.018f,(float)z);
+            arc.positionCount=flight.Path.Count;
+            for(int i=0;i<flight.Path.Count;i++)arc.SetPosition(i,World(flight.Path[i].P));
+            elapsed=0;running=true;
+        }
+        void Update()
+        {
+            if(running)elapsed+=Time.deltaTime*rate;
+            Sample s=flight.At(elapsed);
+            shuttle.position=World(s.P);
+            shuttle.forward=World(s.V);
+            if(elapsed>=flight.Last.Time)running=false;
+        }
+        void OnGUI()
+        {
+            if(flight==null)return;
+            Event e=Event.current;
+            if(e.type==EventType.KeyDown){
+                if(e.keyCode>=KeyCode.Alpha1 && e.keyCode<=KeyCode.Alpha3){
+                    shot=(Shot)((int)e.keyCode-(int)KeyCode.Alpha1);
+                    z=depths[(int)shot];x=shot==Shot.Drop?1.25:-1.45;power=1;Rebuild();
+                }
+                if(e.keyCode==KeyCode.Space)Rebuild();
+                if(e.keyCode==KeyCode.S){rate=rate==1?.32f:1;Rebuild();}
+                if(e.keyCode==KeyCode.Tab){side=!side;SetView();}
+                if(e.keyCode==KeyCode.Escape)Application.Quit();
+            }
+            if(e.type==EventType.ScrollWheel){
+                power=Math.Max(.7,Math.Min(1.3,power-.05*Math.Sign(e.delta.y)));Rebuild();
+            }
+            if(e.type==EventType.MouseDown && e.button==0){
+                Ray ray=eye.ScreenPointToRay(new Vector3(e.mousePosition.x,Screen.height-e.mousePosition.y,0));
+                float hit;
+                if(new Plane(Vector3.up,Vector3.zero).Raycast(ray,out hit)){
+                    Vector3 p=ray.GetPoint(hit);
+                    if(Math.Abs(p.x)<4 && p.z>0 && p.z<9){x=p.x;z=p.z;Rebuild();}
+                }
+            }
+            GUI.Box(new Rect(16,16,320,94),"FEATHERLINE    /    FLIGHT LAB");
+            GUI.Label(new Rect(32,44,300,30),string.Format("{0}    {1:P0}    {2:F0} km/h    {3}",names[(int)shot],power,
+                flight.Path[0].V.Norm*3.6,elapsed<flight.Last.Time?"":flight.Result.ToString().ToUpperInvariant()));
+            GUI.Label(new Rect(32,73,294,28),string.Format("Peak {0:F2} m    Net {1:F2} m    {2:F2} s",flight.Peak,flight.Clearance,flight.Last.Time));
+            GUI.Box(new Rect(16,Screen.height-48,Math.Min(Screen.width-32,780),32),
+                "1  Clear     2  Drop     3  Smash      /      Click to aim     Wheel  Power     Space  Replay     S  Slow     Tab  View     Esc  Exit");
+        }
+    }
+}
