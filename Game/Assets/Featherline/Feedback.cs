@@ -82,11 +82,11 @@ namespace Featherline
             }
             if(heard!=m.Path){heard=m.Path;heardTape=heardFloor=false;}
             if(heard==null)return;
-            if(!heardTape && heard.TapeTouch && m.Ball.P.Z*heard.Path[0].P.Z<=0){
+            if(!heardTape && heard.NetContact.HasValue && (m.Phase==Stage.Rest || m.Time>=heard.NetContact.Value.Time)){
                 speaker.PlayOneShot(netTap);heardTape=true;
             }
             if(m.Phase==Stage.Rest && !heardFloor){
-                speaker.PlayOneShot(heard.Result==Verdict.Net?netTap:floorTap);
+                speaker.PlayOneShot(floorTap);
                 if(singles)speaker.PlayOneShot(cheer,duel.Rally>=7?.57f:.23f);
                 heardFloor=true;
             }

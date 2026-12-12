@@ -11,8 +11,6 @@ namespace Featherline
         Transform rig,feedRing,aimRing,feeder;
         Vector3 lastMouse;
         Vector2 aim=new Vector2(0,5.75f);
-        bool manual;
-        float impact;
         AudioSource speaker;
         AudioClip strike,launch;
         Font ui;
@@ -141,15 +139,15 @@ namespace Featherline
         }
         void DrawBall()
         {
+            PreviewAim();
             Effects();
             var m=practice;
             Sample sample=m.Phase==Stage.Rest?m.Path.Last:m.Ball;
             shuttle.gameObject.SetActive(m.Phase!=Stage.Ready);
-            shuttle.position=World(sample.P);
-            shuttle.forward=World(sample.V);
-            feedRing.gameObject.SetActive(Hint(0) && m.Phase==Stage.Incoming);
+            if(m.Path!=null)RenderShuttle(m.Path,sample,m.Phase==Stage.Rest?(float)(singles?duel.Timer:m.Time):-1);
+            feedRing.gameObject.SetActive(Hint(0) && m.Phase==Stage.Incoming && m.Path.Result!=Verdict.Net);
             feedRing.position=World(m.Landing)+Vector3.up*.025f;
-            aimRing.gameObject.SetActive(Hint(2));
+            aimRing.gameObject.SetActive(Hint(2) && (m.Phase==Stage.Returning || m.Phase==Stage.Incoming&&(Fine||m.Armed.HasValue)));
             aimRing.position=new Vector3(aim.x,.023f,aim.y);
             int n=Hint(3) && (m.Phase==Stage.Incoming||m.Phase==Stage.Returning)?15:0;
             arc.positionCount=n;
@@ -162,7 +160,7 @@ namespace Featherline
                 Stage before=practice.Phase;
                 practice.Step(h,f,sprint);lag-=Practice.Tick;
                 if(before!=practice.Phase){
-                    if(practice.Phase==Stage.Returning){CourtSound(practice,1);impact=.044f;}
+                    if(practice.Phase==Stage.Returning){CourtSound(practice,1);}
                     if(practice.Phase==Stage.Incoming)speaker.PlayOneShot(launch,.58f);
                 }
             }
@@ -170,29 +168,13 @@ namespace Featherline
         }
         void SetDrill(Drill d)
         {
-            practice=new Practice{Mode=d};lag=0;paused=false;manual=false;impact=0;aim=new Vector2(0,5.75f);
+            practice=new Practice{Mode=d};lag=0;paused=false;ResetAim();aim=new Vector2(0,5.75f);
             Pose();SetCamera(true);DrawBall();
         }
         void Choose(Shot s)
         {
-            if(!manual)aim.y=s==Shot.Drop?1.85f:5.75f;
+            aim=TargetFor(s);
             practice.Request(s,aim.x,aim.y);
-        }
-        void ReadAim()
-        {
-            Vector3 mouse=Input.mousePosition;
-            if((mouse-lastMouse).sqrMagnitude>2){
-                lastMouse=mouse;
-                Ray ray=eye.ScreenPointToRay(mouse);float t;
-                manual=false;
-                if(new Plane(Vector3.up,0).Raycast(ray,out t)){
-                    Vector3 p=ray.GetPoint(t);
-                    if(p.z>0 && p.z<8 && Mathf.Abs(p.x)<3.6f){
-                        manual=true;aim=new Vector2(Mathf.Clamp(p.x,-3.05f,3.05f),Mathf.Clamp(p.z,.45f,7.15f));
-                    }
-                }
-                if(!manual)aim=new Vector2(0,5.75f);
-            }
         }
         void Train()
         {
@@ -204,14 +186,10 @@ namespace Featherline
             if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
             for(int i=0;i<3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
             if(paused)return;
-            ReadAim();
-            if(Input.GetMouseButtonDown(0))Choose(Shot.Smash);
-            if(Input.GetMouseButtonDown(1))Choose(Shot.Clear);
-            if(Input.GetKeyDown(KeyCode.Q)||Input.GetMouseButtonDown(3))Choose(Shot.Drop);
+            ReadStroke();
             if(Input.GetKeyDown(KeyCode.Space))practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
-            if(impact>0){impact-=Time.unscaledDeltaTime;return;}
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
         void OnApplicationFocus(bool focused){if(!focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
@@ -222,7 +200,7 @@ namespace Featherline
             float w=canvasW,h=canvasH;
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
-            Words(44,30,265,"FEATHERLINE    /    04",17,lime);
+            Words(44,30,265,"FEATHERLINE    /    04.1",17,lime);
             Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};
@@ -233,6 +211,7 @@ namespace Featherline
             }
             string msg=m.Phase==Stage.Ready?"准备接球":m.Phase==Stage.Rest?
                 (!m.Returned?"未接到球":m.Path.Result==Verdict.In?"界内  +1":m.Path.Result==Verdict.Net?"下网":"界外"):
+                m.Path.NetContact.HasValue && m.Time>=m.Path.NetContact.Value.Time?(m.Path.TapeTouch?"擦网过网":"下网"):
                 m.Phase==Stage.Returning?techniques[(int)Flight.Select(m.Stroke,m.Contact)]:m.Armed.HasValue?"已引拍":m.Reached?"现在击球":Hint(0)?"移向蓝圈":"准备接球";
             if(page==Page.Play && (Hint(1) || m.Phase==Stage.Rest)){
                 bool hot=m.Reached&&!paused;
@@ -240,7 +219,7 @@ namespace Featherline
                 Words(24,h-150,212,msg,22,hot?bg:Color.white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-78,w,78,bg);
-            Words(0,h-73,w,"WASD  移动      Shift  加速      空格  起跳          左键  进攻      右键  高远      Q  吊球          鼠标瞄准对方场地",19,Color.white,TextAnchor.MiddleCenter);
+            Words(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
             Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
         }
     }

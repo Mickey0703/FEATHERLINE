@@ -13,15 +13,24 @@ namespace Featherline
             verify=true;Application.runInBackground=true;
             bool restore=Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0;
             yield return null;yield return null;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--net-check")>=0){
+                yield return NetCheck();yield break;
+            }
             Debug.Log("PREVIEW pipeline="+GraphicsSettings.currentRenderPipeline+" graphics="+SystemInfo.graphicsDeviceName);
             if(restore){
-                bool kept=sizeIndex==2&&quality==2&&difficulty==2&&volume==6&&full&&hints[4]&&!hints[0];
-                Debug.Log("PREFERENCES restored="+kept+" mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height);
+                bool kept=sizeIndex==WidePreset && sizes[sizeIndex]==new Vector2Int(3000,2000)
+                    && Screen.width==3000 && Screen.height==2000 && full && aimMode==1;
+                Debug.Log("PREFERENCES restored="+kept+" mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height+" aim="+aimNames[aimMode]);
                 Application.Quit(kept?0:1);yield break;
             }
-            sizeIndex=1;quality=1;full=false;difficulty=1;volume=7;
+            sizeIndex=0;quality=1;full=false;difficulty=1;volume=7;aimMode=0;
             for(int i=0;i<7;i++)hints[i]=i<4;
-            ApplyOptions(false);
+            sizeIndex=8;full=true;ApplyOptions(true);
+            yield return new WaitForSecondsRealtime(.72f);
+            Debug.Log("NATIVE_CHECK actual="+Screen.width+"x"+Screen.height);
+            sizeIndex=0;Change(0,-1);
+            yield return new WaitForSecondsRealtime(.65f);
+            Debug.Log("RESOLUTION requested="+sizes[sizeIndex]+" actual="+Screen.width+"x"+Screen.height+" mode="+Screen.fullScreenMode+" options="+sizes.Length);
             Lobby();Capture("Home");
             SelectItem(3);
             yield return null;
@@ -31,24 +40,50 @@ namespace Featherline
                 if(hints[i]==old)throw new Exception("Hint toggle failed");
                 Change(5+i,1);
             }
+            Change(13,1);Change(13,-1);
             Change(3,1);Change(3,-1);
             SelectItem(12);SelectItem(2);Capture("Controls");SelectItem(0);
-            SelectItem(1);yield return null;Capture("Practice");
+            SelectItem(1);yield return null;
+            for(int i=0;i<149;i++)Advance(1d/60,0,0,false);
+            Capture("Practice");
+            aimMode=1;
+            var mark=new Vector3(-1.64f,0,5.6f);
+            var pixel=eye.WorldToScreenPoint(mark);
+            DirectAt(pixel);DrawBall();
+            if((aim-new Vector2(mark.x,mark.z)).magnitude>.005)throw new Exception("direct point offset");
+            DirectAt(eye.WorldToScreenPoint(new Vector3(0,0,-2)));
+            DrawBall();
+            if((aim-new Vector2(mark.x,mark.z)).magnitude>.005)throw new Exception("pointer reset");
+            Debug.Log("DIRECT_OK expected="+mark+" retained="+aim);
+            Capture("Direct");
+            aimMode=2;PointAt(.28f,.71f);DrawBall();
+            var expected=aim;
+            broadcast=true;SetCamera(true);DrawBall();
+            if(aim!=expected)throw new Exception("Camera changed target");
+            Capture("Precision");
+            Choose(Shot.Smash);PointAt(.8f,.25f);DrawBall();
+            if(aim!=expected)throw new Exception("Input changed after lock");
+            for(int i=0;i<200 && practice.Phase==Stage.Incoming;i++){practice.Hold();Advance(1d/60,0,0,false);}
+            if(practice.Phase!=Stage.Returning || (practice.Path.Last.P+new V3(-expected.x,0,-expected.y)).Norm>.05)
+                throw new Exception("Target missed");
+            Debug.Log("AIM_CHECK camera=stable lock=stable hold=hit target="+expected+" end="+practice.Path.Last.P.Z);
+            aimMode=0;broadcast=false;
             Open(Page.Pause);SelectItem(4);SelectItem(0);yield return null;
             Capture("Serve");
             Open(Page.Pause);Capture("Pause");SelectItem(1);
             if(page!=Page.Play||!singles||duel.Points!=0)throw new Exception("Pause restart failed");
             Debug.Log("UI_FLOW_OK hints=7 help training pause home restart");
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--ui-only")>=0){Application.Quit();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--ui-only")>=0){aimMode=1;SaveOptions();Application.Quit();yield break;}
             for(int i=0;i<3;i++){
                 quality=i==2?0:1;
                 ApplyOptions(false);
                 Rematch(47);
                 yield return Benchmark(i+1);
+                for(int j=0;j<60;j++)UpdateRally(1d/60,0,0,false);
                 Capture("Results");
             }
             Open(Page.Home);SelectItem(3);
-            Change(0,1);Change(1,1);Change(2,1);Change(2,1);Change(3,1);Change(4,-1);Change(5,1);Change(9,1);
+            aimMode=1;ApplyOptions(true);SaveOptions();
             yield return new WaitForSecondsRealtime(.8f);
             Debug.Log("SAVED_SETTINGS mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height);
             Application.Quit();
@@ -77,9 +112,9 @@ namespace Featherline
                     if(m.Phase==Stage.Incoming && duel.Games.Count!=1){
                         dx=(float)(m.Landing.X-m.X);dz=(float)(m.Landing.Z-m.Z);
                         if(m.Reached){
-                            manual=true;bool drop=duel.Rally%4<2;
+                            bool drop=duel.Rally%4<2;
                             aim=new Vector2(duel.Away.X>0?2.38f:-2.38f,drop?1.4f:5.8f);
-                            Hit(drop?Shot.Drop:Shot.Smash);
+                            duel.Input(drop?Shot.Drop:Shot.Smash,aim.x,aim.y);
                         }
                     }
                     float gain=Mathf.Max(.6f,Mathf.Sqrt(dx*dx+dz*dz));

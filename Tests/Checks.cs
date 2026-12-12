@@ -31,7 +31,15 @@ class Checks
         Check(smash.At(.08).V.Norm<smash.Path[0].V.Norm,"drag slows smash");
         Check(Flight.Aim(Shot.Clear,0,6.4,1.3).Result==Verdict.Out,"overhit clear");
         Flight net=Flight.Aim(Shot.Smash,0,.5,1);
-        Check(net.Result==Verdict.Net && Math.Abs(net.Last.P.Z)<1e-7,"high speed net crossing");
+        Check(net.Result==Verdict.Net && net.NetContact.HasValue && Math.Abs(net.NetContact.Value.P.Z)<1e-7,"high speed net crossing");
+        var impact=net.NetContact.Value;
+        Check(net.Last.P.Z<0 && net.Last.P.Y==0 && net.Last.Time>impact.Time+.1,"blocked smash drops to floor on striker side");
+        Check(net.At(impact.Time+.04).V.Z<0 && net.At(impact.Time+.05).P.Y<impact.P.Y &&
+             net.At(impact.Time+.08).V.Y<net.At(impact.Time+.04).V.Y,"rebound decelerates and gravity continues");
+        Check(smash.NetContact.HasValue && smash.Last.P.Y==0 && smash.Last.P.Z>0 &&
+            smash.Last.Time>smash.NetContact.Value.Time,"tape brush keeps flying to contact with floor");
+        var mirror=net.Opposite();
+        Check(mirror.Last.P.Z>0 && mirror.At(impact.Time+.02).V.Z>0,"rebound mirrored for far side");
         Check(Flight.Inside(new V3(-2.59,0,6.7)) && !Flight.Inside(new V3(2.5901,0,4)) && !Flight.Inside(new V3(0,0,6.7001)),"single lines in, beyond out");
         Check(Math.Abs(Flight.Tape(0)-1.524)<1e-8 && Math.Abs(Flight.Tape(-3.05)-1.55)<1e-8,"net centre and posts");
         Check(Flight.Launch(new V3(0,.01,-.01),new V3(0,-40,2)).Result==Verdict.Out,"floor before net");
@@ -100,6 +108,7 @@ class Checks
         while(early.Phase==Stage.Incoming)early.Step(0,0,false);
         Check(!early.Returned && early.Hits==0,"early input expires before contact");
         SinglesChecks.Run(Check);
+        PlacementChecks.Run(Check);
         Console.WriteLine("{0} passed, {1} failed",count-failed,failed);
         return failed==0?0:1;
     }

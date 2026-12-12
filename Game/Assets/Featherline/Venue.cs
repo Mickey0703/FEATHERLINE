@@ -38,13 +38,15 @@ namespace Featherline
             Color32[] pixels=new Color32[512*1024];
             for(int i=0;i<pixels.Length;i++){
                 float x=(i%512)/511f-.5f,z=(i/512)/1023f-.5f;
-                float wash=1-.43f*(x*x+z*z)+.06f*Mathf.Cos(z*17)+.025f*Mathf.Cos(x*31);
-                float graininess=(float)rng.NextDouble()*.11f;
-                pixels[i]=new Color(.053f,.428f,.324f)*(wash-graininess);
+                float wash=.86f-.81f*x*x+.09f*Mathf.Cos(z*16)+.03f*Mathf.Cos(x*33);
+                float streak=Mathf.Exp(-Mathf.Pow((Mathf.Abs(x)-.345f)*10,2))*Mathf.Pow(Mathf.Max(0,Mathf.Cos(z*35)),4);
+                wash+=streak*.16f;
+                float graininess=(float)rng.NextDouble()*.059f;
+                pixels[i]=new Color(.05f,.415f,.32f)*(wash-graininess);
             }
             grain.SetPixels32(pixels);grain.Apply(true,true);grain.anisoLevel=8;
             mat.color=Color.white;mat.mainTexture=grain;mat.SetFloat("_Smoothness",.32f);
-            var dark=Surface(0x0A1920);var blue=Ink(0x348498);var ice=Ink(0xACE6EB);
+            var dark=Surface(0x0A1920);var blue=Ink(0x527975);var ice=Ink(0xACE6EB);
             var lime=Ink(0xBAF74D);
             // Group distant geometry by material so individual seats do not generate draw calls.
             var seating=new Dictionary<Material,List<CombineInstance>>();
@@ -56,12 +58,14 @@ namespace Featherline
             }
             Material[] kit={Ink(0x172935),Ink(0x135052),Ink(0x3C5261),Ink(0x304855),Ink(0x694337),Ink(0x58655C),Ink(0x646F74)};
             Material[] skin={Ink(0x89695C),Ink(0x634941),Ink(0xAA8972),Ink(0x9F7360)};
-            var hair=Ink(0x10141C);
-            foreach(var m in kit)m.color*=.55f;
-            foreach(var m in skin)m.color*=.62f;
+            var hair=Ink(0x0D1017);
+            foreach(var m in kit)m.color*=.36f;
+            foreach(var m in skin)m.color*=.4f;
             void Crowd(Vector3 p){
                 if(rng.NextDouble()>.74)return;
                 float offset=(float)rng.NextDouble()*.084f;
+                p.x+=((float)rng.NextDouble()-.5f)*.106f;
+                p.y+=((float)rng.NextDouble()-.5f)*.16f;
                 Add(kit[rng.Next(kit.Length)],seat,p+new Vector3(0,.18f,0),new Vector3(.44f,.5f,.34f));
                 Add(skin[rng.Next(skin.Length)],head,p+new Vector3(0,.49f+offset,0),new Vector3(.21f,.245f,.21f));
                 Add(hair,head,p+new Vector3(0,.563f+offset,0),new Vector3(.23f,.14f,.231f));
@@ -115,7 +119,7 @@ namespace Featherline
             }
             RenderSettings.ambientLight=new Color(.48f,.54f,.56f);
             var flood=GameObject.Find("Court flood").GetComponent<Light>();
-            flood.intensity=1.02f;flood.shadowStrength=.63f;flood.shadowBias=.032f;flood.shadowNormalBias=.18f;
+            flood.intensity=1.05f;flood.shadowStrength=.63f;flood.shadowBias=.032f;flood.shadowNormalBias=.18f;
             flood.transform.rotation=Quaternion.Euler(68,26,0);
         }
     }

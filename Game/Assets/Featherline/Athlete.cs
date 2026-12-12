@@ -7,7 +7,7 @@ namespace Featherline
     {
         class Limb
         {
-            public Transform thigh,calf,sock,shoe,sole,upper,lower,hand,sleeve;
+            public Transform thigh,quad,knee,calf,sock,shoe,sole,upper,lower,hand,sleeve;
         }
         Figure human,opponent;
         Transform player {get{return human.root;}}
@@ -44,8 +44,8 @@ namespace Featherline
             Material Surface(int rgb)=>court.Surface(rgb);
             Transform Part(Transform parent,string label,Material mat,float x,float y,float z,float w,float h,float d,PrimitiveType shape=PrimitiveType.Sphere)
                 =>court.Part(parent,label,mat,x,y,z,w,h,d,shape);
-            Material skin=Surface(0xBA7251), hair=Surface(0x140F14), jersey=Surface(0xDBECE8);
-            Material black=Surface(0x142033), accent=Surface(away?0xFA9863:0xC2F23A), frame=court.Ink(away?0xFF9B69:0xEBF96C);
+            Material skin=Surface(away?0xBD805F:0xC18C6B), hair=Surface(0x140F14), jersey=Surface(0xDBECE8);
+            Material black=Surface(0x122638), accent=Surface(away?0xFA9863:0xC2F23A), frame=court.Ink(away?0xFF9B69:0xEBF96C);
             if(away)jersey=Surface(0xEA492D);
             body=Joint(player,"Chest");hip=Joint(player,"Hips");head=Joint(player,"Head");
             Part(hip,"Shorts",black,0,0,0,.39f,.30f,.29f);
@@ -60,11 +60,16 @@ namespace Featherline
             var texture=new Color32[512*256];
             for(int y=0;y<256;y++)for(int x=0;x<512;x++){
                 float u=(x-256)/512f,v=y/256f;
-                bool trim=v>.635f || v<.043f;
-                bool band=Mathf.Abs(v-.6f-.24f*Mathf.Abs(u))<.012f;
-                bool motif=v>.31f && v<.54f && Mathf.Abs(u-(v-.43f)*.103f)<.062f &&
-                    Mathf.Repeat(u-(v-.43f)*.103f+.062f,.042f)<.024f;
-                texture[y*512+x]=trim||motif?(Color32)black.color:band?(Color32)accent.color:(Color32)jersey.color;
+                float side=Mathf.Abs(u);
+                bool trim=v>.62f+.28f*side || v<.035f || side>.17f&&side<.25f;
+                bool band=Mathf.Abs(v-.60f-.28f*side)<.012f || Mathf.Abs(side-.158f)<.007f;
+                float slant=-u-(v-.4f)*.052f;
+                bool number=v>.34f && v<.54f && (
+                    (slant>-.084f && slant<-.013f && (slant<-.065f || slant>-.032f || v<.364f || v>.516f)) ||
+                    (slant>.005f && slant<.082f && (v>.516f||Mathf.Abs(slant-.032f-.23f*(v-.34f))<.010f)));
+                Color panel=Color.Lerp(jersey.color,black.color,.20f*Mathf.SmoothStep(1,0,v*3.2f)+.03f*Mathf.Sin(x*1.65f)*Mathf.Cos(y*2.5f));
+                if(v<.31f && Mathf.Repeat((v+.35f*side)*42f,1)<.24f)panel*=.90f;
+                texture[y*512+x]=number?(away?Color.white:black.color):band?accent.color:trim?black.color:panel;
             }
             print.SetPixels32(texture);print.Apply(true,true);
             var cloth=new Material(jersey);cloth.color=Color.white;cloth.mainTexture=print;
@@ -81,17 +86,20 @@ namespace Featherline
             var strands=Surface(away?0x39201B:0x232334);
             for(int j=0;j<20;j++){
                 float a=j*2.4f;
-                var strand=Part(head,"Hair lock",strands,.074f*Mathf.Cos(a),.137f+.023f*Mathf.Sin(j*3.2f),.085f*Mathf.Sin(a)-.023f,.08f,.092f,.111f);
+                var strand=Part(head,"Hair lock",strands,.064f*Mathf.Cos(a),.123f+.017f*Mathf.Sin(j*3.2f),.079f*Mathf.Sin(a)-.016f,.059f,.082f,.135f);
                 strand.localRotation=Quaternion.Euler(20,15*j,away?16:-28);
             }
-            var shorts=Sections("Shorts",new[]{new Vector3(-.48f,.52f,.49f),new Vector3(-.36f,.53f,.5f),new Vector3(.35f,.55f,.54f),new Vector3(.48f,.41f,.4f)});
+            var shorts=Sections("Shorts",new[]{new Vector3(-.48f,.56f,.5f),new Vector3(-.4f,.54f,.5f),new Vector3(.31f,.56f,.52f),new Vector3(.47f,.48f,.45f)});
             var calf=Sections("Calf",new[]{new Vector3(-.49f,.32f,.32f),new Vector3(-.24f,.39f,.39f),new Vector3(.17f,.56f,.54f),new Vector3(.4f,.49f,.45f),new Vector3(.49f,.28f,.29f)});
             for(int i=0;i<2;i++){
                 int sign=i*2-1; Limb l=limbs[i];
                 Part(head,"Ear",skin,sign*.105f,-.012f,0,.038f,.068f,.046f);
                 Part(head,"Eye",hair,sign*.043f,.001f,.101f,.019f,.012f,.011f);
                 Part(head,"Brow",hair,sign*.043f,.021f,.102f,.044f,.007f,.009f);
-                l.thigh=Part(player,"Quad",skin,0,0,0,1,1,1);
+                l.thigh=Part(player,"Shorts",black,0,0,0,1,1,1);
+                l.quad=Part(player,"Thigh",skin,0,0,0,1,1,1);
+                l.knee=Part(player,"Knee",skin,0,0,0,.118f,.129f,.124f);
+                Part(l.thigh,"Team stripe",accent,sign*.535f,-.05f,.012f,.045f,.76f,.11f,PrimitiveType.Cube);
                 l.calf=Part(player,"Shin",skin,0,0,0,1,1,1);
                 l.sock=Part(player,"Sock",jersey,0,0,0,1,1,1,PrimitiveType.Cylinder);
                 l.shoe=Part(player,"Shoe",jersey,0,0,0,.149f,.134f,.31f);
@@ -106,8 +114,10 @@ namespace Featherline
                 Part(l.shoe,"Heel",black,0,.15f,-.34f,.77f,.65f,.24f);
                 Part(l.sock,"Cuff",black,0,.813f,0,1.02f,.055f,1.02f,PrimitiveType.Cylinder);
                 Part(l.lower,"Wristband",accent,0,-.28f,0,1.02f,.097f,1.02f,PrimitiveType.Cylinder);
-                l.thigh.name="Shorts";
-                l.thigh.GetComponent<Renderer>().sharedMaterial=black;
+                Part(l.shoe,"Side panel",black,sign*.45f,.01f,-.022f,.10f,.36f,.36f);
+                Part(l.shoe,"Logo",accent,sign*.504f,.038f,-.012f,.018f,.12f,.23f,PrimitiveType.Cube);
+                for(int row=0;row<3;row++)
+                    Part(l.shoe,"Lace",jersey,0,.45f,.12f-.093f*row,.41f,.05f,.045f,PrimitiveType.Cube);
             }
             racket=Joint(player,"Racket");
             Part(racket,"Handle",black,0,.02f,0,.037f,.106f,.037f,PrimitiveType.Cylinder);
@@ -152,12 +162,13 @@ namespace Featherline
             Vector3 v=new Vector3((float)m.VX,0,(float)m.VZ);
             float move=Mathf.Clamp01(v.magnitude/4),phase=(float)m.Stride;
             float jump=(float)m.Height;
+            float absorb=Mathf.Clamp01(1-Mathf.Abs((float)m.Jump-.645f)/.082f);
             float time=(float)m.Swing;
             bool armed=m.Armed.HasValue;
             Vector3 hit=World(m.Contact)-pos;
             float follow=Mathf.Clamp01(time/.26f),release=Mathf.SmoothStep(0,1,(time-.24f)/.26f);
             float crouch=(1-release)*Mathf.Clamp01((1.32f-hit.y)*1.1f);
-            Vector3 hips=new Vector3(0,.89f+.042f*move*Mathf.Cos(2*phase)-crouch*.22f,.01f);
+            Vector3 hips=new Vector3(0,.89f+.042f*move*Mathf.Cos(2*phase)-crouch*.22f-absorb*.083f,.01f);
             float read=m.Phase==Stage.Incoming && m.Ball.P.Z<0 ? Mathf.Clamp01((float)(4.25-m.Ball.P.Y))*Mathf.Clamp01(2.35f-Mathf.Abs((float)m.Ball.P.X-pos.x)):0;
             float prep=armed?1:read*.66f;
             float reachSide=Mathf.Clamp(hit.x,-.58f,.58f)*(1-release);
@@ -165,7 +176,7 @@ namespace Featherline
             float yaw=release*(prep*28+v.x*3)+(1-release)*Mathf.Lerp(-13,m.Stroke==Shot.Drop?-23:-44,follow);
             hip.localPosition=hips; hip.localRotation=Quaternion.Euler(0,yaw*.35f,0);
             body.localPosition=hips+Vector3.up*.093f;
-            body.localRotation=Quaternion.Euler(12+v.z*2+20*crouch,yaw,-v.x*2);
+            body.localRotation=Quaternion.Euler(12+v.z*2+20*crouch+absorb*8,yaw,-v.x*2);
             neck.localPosition=body.localPosition+body.localRotation*Vector3.up*.50f;
             head.localPosition=neck.localPosition+new Vector3(0,.167f,.028f);
             head.localRotation=Quaternion.Euler(-10*read,yaw*.4f,0);
@@ -177,7 +188,9 @@ namespace Featherline
                 if(sign*reachSide>0)foot.x+=reachSide*.64f;
                 var root=hips+new Vector3(sign*.108f,0,0);
                 Vector3 knee=Bend(root,foot,.433f,new Vector3(.29f*sign,0,1));
-                Bone(l.thigh,root,knee,.181f);
+                Bone(l.quad,root,knee,.151f);
+                l.knee.localPosition=knee;
+                Bone(l.thigh,root,Vector3.Lerp(root,knee,.61f),.18f);
                 Bone(l.calf,knee,foot,.105f);
                 l.sock.localRotation=l.calf.localRotation;
                 l.sock.localPosition=Vector3.Lerp(foot,knee,.23f);

@@ -44,7 +44,7 @@ namespace Featherline
         {
             if(active)training=practice;
             singles=active;practice=active?duel.Home:training;
-            lag=0;impact=0;paused=false;manual=false;
+            lag=0;paused=false;ResetAim();
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;
             feeder.gameObject.SetActive(!active);
             opponent.root.gameObject.SetActive(active);
@@ -54,7 +54,7 @@ namespace Featherline
         void Rematch(int seed)
         {
             duel=new Singles(true,seed){Difficulty=difficulty};
-            practice=duel.Home;manual=false;impact=0;lag=0;paused=false;
+            practice=duel.Home;ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
         Vector3 HeldBall()
@@ -84,7 +84,7 @@ namespace Featherline
         void Hit(Shot kind)
         {
             bool serve=duel.State==RallyState.Serve && duel.Score.AServes;
-            if(!manual)aim=new Vector2(0,kind==Shot.Drop?1.86f:5.86f);
+            aim=TargetFor(kind);
             duel.Input(kind,aim.x,aim.y);
             if(serve)speaker.PlayOneShot(launch);
         }
@@ -93,7 +93,8 @@ namespace Featherline
             if(verify)return;
 
             if(duel.State==RallyState.Final){
-                if(Input.GetKeyDown(KeyCode.R)||Input.GetKeyDown(KeyCode.Return))Rematch(Environment.TickCount);
+                if(duel.Timer>=.82 && (Input.GetKeyDown(KeyCode.R)||Input.GetKeyDown(KeyCode.Return)))Rematch(Environment.TickCount);
+                else if(duel.Timer<1.3)UpdateRally(Math.Min(.05,Time.deltaTime),0,0,false);
                 return;
             }
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
@@ -102,14 +103,10 @@ namespace Featherline
                 if(duel.State==RallyState.Serve)Hit(Shot.Clear);
                 else if(duel.State!=RallyState.Play){duel.Continue();Present(true);return;}
             }
-            ReadAim();
-            if(Input.GetMouseButtonDown(0))Hit(Shot.Smash);
-            if(Input.GetMouseButtonDown(1))Hit(Shot.Clear);
-            if(Input.GetKeyDown(KeyCode.Q)||Input.GetMouseButtonDown(3))Hit(Shot.Drop);
+            ReadStroke();
             if(Input.GetKeyDown(KeyCode.Space) && duel.State==RallyState.Play)practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
-            if(impact>0){impact-=Time.unscaledDeltaTime;return;}
             UpdateRally(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
         void UpdateRally(double dt,float h,float f,bool sprint)
@@ -125,7 +122,6 @@ namespace Featherline
                         if(duel.Service)speaker.PlayOneShot(launch,.72f);
                         else CourtSound(duel.LastA?duel.Home:duel.Away,duel.LastA?1:.72f);
                     }
-                    if(!duel.Service && duel.LastA)impact=.036f;
                 }
                 if(duel.State==RallyState.Serve && state!=RallyState.Serve)snap=true;
             }
@@ -140,7 +136,7 @@ namespace Featherline
             Fill(26,25,318,3,Mint);
             Fill(26,64,318,1,Hairline);
             Fill(266,65,75,90,new Color(.14f,.30f,.22f,.42f));
-            Words(45,31,169,"FEATHERLINE",17,Mint);
+            Words(45,31,169,"FEATHERLINE",17,Mint,TextAnchor.MiddleLeft,true);
             Words(201,32,61,"局",15,Secondary,TextAnchor.MiddleCenter);
             Words(270,32,61,"分",15,Secondary,TextAnchor.MiddleCenter);
             for(int i=0;i<2;i++){
@@ -157,8 +153,8 @@ namespace Featherline
             string label=point && !s.GameOver?(matchPoint?"赛点":"局点"):s.A==s.B && s.A>=14?"平分":"单打";
             Fill(w-266,25,240,74,Panel);
             Words(w-246,32,204,"第 "+duel.Number+" 局     "+label+"     "+duel.Rally+" 拍",19,white);
-            Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+(s.Swapped?"B":"A")+" 端    /    15 分制",15,Secondary);
-            bool final=state==RallyState.Final;
+            Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+levels[difficulty]+"    /    15 分制",15,Secondary);
+            bool final=state==RallyState.Final && duel.Timer>=.82;
             if(final){
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
                 float left=w*.5f-294,top=h*.5f-171;
@@ -175,6 +171,7 @@ namespace Featherline
             bool playing=state==RallyState.Play;
             string tip;
             if(serve)tip=(s.ServeRight?"右区":"左区")+(s.AServes?"   你发球":"   电脑发球");
+            else if(playing && practice.Path.NetContact.HasValue && practice.Time>=practice.Path.NetContact.Value.Time && practice.Path.Result==Verdict.Net)tip="下网";
             else if(playing)tip=practice.Phase==Stage.Returning?"准备回位":practice.Reached?"现在击球":practice.Armed.HasValue?"已引拍":Hint(0)?"移向蓝圈":"准备接球";
             else{
                 string reason=duel.Reason==Finish.Winner?"落地":duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
@@ -185,17 +182,17 @@ namespace Featherline
                 Fill(26,h-151,249,46,hot?Mint:Panel);
                 Words(26,h-146,249,tip,21,hot?Panel:white,TextAnchor.MiddleCenter);
             }
-            if(state==RallyState.Interval||state==RallyState.BetweenGames){
+            if(duel.Timer>=.77 && (state==RallyState.Interval||state==RallyState.BetweenGames)){
                 string title=state==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
                 Fill(w/2-212,h/2-62,424,124,Panel);
                 Words(w/2-212,h/2-49,424,title,25,Mint,TextAnchor.MiddleCenter);
                 Words(w/2-212,h/2+3,424,s.A+" – "+s.B+"      Enter 提前继续",19,white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-77,w,77,Panel);
-            string controls=serve&&s.AServes?"左键 / Q   发短球             右键 / Enter   发高远球":
-                "WASD  移动      Shift  加速      空格  起跳          左键  进攻      右键  高远      Q  吊球      鼠标  瞄准";
+            string controls=serve&&s.AServes?"左键 / J   发短球          右键 / K   发高远球          回球自动选点，M 切换精瞄":
+                "WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备";
             Words(0,h-73,w,controls,19,white,TextAnchor.MiddleCenter);
-            Words(0,h-39,w,"F1 自由训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
+            Words(0,h-39,w,"Shift 加速      空格 起跳      F1 训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

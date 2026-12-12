@@ -32,6 +32,8 @@ namespace Featherline
         public readonly List<Sample> Path=new List<Sample>();
         public double Peak, Clearance=double.NaN;
         public bool TapeTouch;
+        public Sample? NetContact;
+        public V3 ExitVelocity;
         public static Technique Select(Shot shot,V3 hit)
         {
             if(shot==Shot.Clear)return hit.Y<1.95?Technique.Lift:Technique.Clear;
@@ -44,10 +46,10 @@ namespace Featherline
         public static double Tape(double x){return 1.524+0.026*x*x/(3.05*3.05);}
 
         static V3 Accel(V3 v){return new V3(0,-9.81,0)+v*(-Drag*v.Norm);}
-        static Sample Advance(Sample s)
+        static Sample Advance(Sample s,double dt=Step)
         {
-            V3 mid=s.V+Accel(s.V)*(Step/2);
-            return new Sample(s.P+mid*Step,s.V+Accel(mid)*Step,s.Time+Step);
+            V3 mid=s.V+Accel(s.V)*(dt/2);
+            return new Sample(s.P+mid*dt,s.V+Accel(mid)*dt,s.Time+dt);
         }
         static Sample Mix(Sample a,Sample b,double f)
         {
@@ -59,6 +61,13 @@ namespace Featherline
             if(t>=Last.Time) return Last;
             int i=Math.Min((int)(t/Step),Path.Count-2);
             Sample a=Path[i],b=Path[i+1];
+            if(NetContact.HasValue){
+                var impact=NetContact.Value;
+                if(a.Time<impact.Time && b.Time>=impact.Time){
+                    if(t<impact.Time)b=impact;
+                    else a=new Sample(impact.P,ExitVelocity,impact.Time);
+                }
+            }
             return Mix(a,b,(t-a.Time)/(b.Time-a.Time));
         }
 
@@ -82,6 +91,81 @@ namespace Featherline
         {
             return Solve(origin,shot,x,z,power,null);
         }
+        // Try the requested stroke first. If blocked, raise its trajectory and solve
+        // the launch speed again for the SAME destination. No in-flight steering.
+        public static Flight Guided(V3 origin,Shot shot,double x,double z)
+        {
+            x=Math.Max(-HalfWidth+.001,Math.Min(HalfWidth-.001,x));
+            z=Math.Max(.01,Math.Min(End-.001,z));
+            Flight direct=AimFrom(origin,shot,x,z,1);
+            if(direct.Clearance>=.105 && Matches(direct,x,z))return direct;
+            double depth=-origin.Z;
+            double dx=x-origin.X,dz=z+depth;
+            double d=Math.Sqrt(dx*dx+dz*dz);
+            double netDistance=d*depth/dz;
+            // Seed the search with the slope from a parabola through the tape
+            // and target. Aerodynamic drag changes this slope, so verify by integrating.
+            double slope=((1.73-origin.Y)/netDistance+origin.Y*netDistance/(d*d))/(1-netDistance/d);
+            double angle=Math.Atan(slope);
+            if(shot==Shot.Clear)angle=Math.Max(.57,angle);
+            double low=-.62,high=1.554;
+            for(int i=0;i<11;i++){
+                angle=Math.Min(high,Math.Max(low,angle));
+                Flight candidate=Solve(origin,shot,x,z,1,angle);
+                if(candidate.Clearance>=.085 && Matches(candidate,x,z))return candidate;
+                if(candidate.Result!=Verdict.Net && !Matches(candidate,x,z))high=angle;
+                else low=angle;
+                angle=(low+high)*.5;
+            }
+            // A very tight net target can require a steeper descent than a flat
+            // stroke can produce. Use a cut return with stronger forward drag.
+            return CutReturn(origin,x,z);
+        }
+        static Flight CutReturn(V3 origin,double x,double z)
+        {
+            // Solve both components before launch. Linear damping in Y gives
+            // terminal speed 6.54 m/s. The curved descent still ends at the cursor.
+            const double b=1.5, terminal=9.81/b;
+            double frac=-origin.Z/(z-origin.Z);
+            double duration=1.32;
+            double heightScale=0,arrival=0;
+            for(int i=0;i<18;i++){
+                heightScale=(terminal*duration-origin.Y)/(1-Math.Exp(-b*duration));
+                // Use a slow, rising lift at the foot of the net.
+                arrival=Math.Max(.16,Math.Min(.62,frac))*duration;
+                if(origin.Y+heightScale*(1-Math.Exp(-b*arrival))-terminal*arrival>1.74)break;
+                duration+=.08;
+            }
+            double kLo=.00001,kHi=18;
+            for(int i=0;i<28;i++){
+                double mid=(kLo+kHi)/2;
+                if((1-Math.Exp(-mid*arrival))/(1-Math.Exp(-mid*duration))<frac)kLo=mid;
+                else kHi=mid;
+            }
+            double k=kHi, norm=1-Math.Exp(-k*duration);
+            // In tight lifts the horizontal component builds up during the initial turn.
+            double turn=frac<.16?Math.Log(frac)/Math.Log(.16):1;
+            var f=new Flight{Result=Verdict.In};
+            for(int i=0;;i++){
+                double t=Math.Min(duration,i*Step),u=t/duration;
+                double e=Math.Exp(-k*t),v=Math.Exp(-b*t);
+                double a=turn>1?Math.Pow(u,turn):(1-e)/norm;
+                double speed=turn>1?turn*Math.Pow(u,turn-1)/duration:k*e/norm;
+                V3 p=new V3(origin.X+(x-origin.X)*a,t==duration?0:origin.Y+heightScale*(1-v)-terminal*t,origin.Z+(z-origin.Z)*a);
+                V3 velocity=new V3((x-origin.X)*speed,heightScale*b*v-terminal,(z-origin.Z)*speed);
+                if(i>0 && f.Last.P.Z<0 && p.Z>=0){
+                    var cross=V3.Mix(f.Last.P,p,-f.Last.P.Z/(p.Z-f.Last.P.Z));
+                    f.Clearance=cross.Y-Tape(cross.X);
+                }
+                f.Path.Add(new Sample(p,velocity,t));
+                f.Peak=Math.Max(f.Peak,p.Y);
+                if(t==duration)break;
+            }
+            return f;
+        }
+        static bool Matches(Flight f,double x,double z){
+            return f.Result==Verdict.In && Math.Abs(f.Last.P.X-x)<.002 && Math.Abs(f.Last.P.Z-z)<.002;
+        }
         public static Flight Serve(bool right,bool deep)
         {
             int side=right?1:-1;
@@ -92,6 +176,11 @@ namespace Featherline
         public Flight Opposite()
         {
             var copy=new Flight{Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
+            if(NetContact.HasValue){
+                Sample n=NetContact.Value;
+                copy.NetContact=new Sample(new V3(-n.P.X,n.P.Y,0),new V3(-n.V.X,n.V.Y,-n.V.Z),n.Time);
+                copy.ExitVelocity=new V3(-ExitVelocity.X,ExitVelocity.Y,-ExitVelocity.Z);
+            }
             foreach(var s in Path)
                 copy.Path.Add(new Sample(new V3(-s.P.X,s.P.Y,-s.P.Z),new V3(-s.V.X,s.V.Y,-s.V.Z),s.Time));
             return copy;
@@ -101,14 +190,14 @@ namespace Featherline
             if(!(power>=0.6 && power<=1.4 && z>0 && z<=9 && Math.Abs(x)<=4)) throw new ArgumentOutOfRangeException();
             double dx=x-origin.X, dz=z-origin.Z, distance=Math.Sqrt(dx*dx+dz*dz);
             // Clear and drop: choose elevation and solve speed. Smash: solve angle at fixed speed.
-            bool fast=shot==Shot.Smash;
+            bool fast=shot==Shot.Smash && !elevation.HasValue;
             double lo=fast ? -0.8 : 1, hi=fast ? 0.25 : 85;
             double angle=shot==Shot.Clear ? 0.72 : 0.155;
             if(shot==Shot.Drop && origin.Y<2.55) angle+=Math.Min(.6,(2.55-origin.Y)*.38);
-            if(elevation.HasValue)angle=elevation.Value;
             double speed=origin.Y>=2.7 ? 62 : 36;
             if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
-            if(!elevation.HasValue){
+            if(elevation.HasValue)angle=elevation.Value;
+            else {
                 var kind=Select(shot,origin);
                 if(kind==Technique.Lift)angle=.84;
                 if(kind==Technique.Net || kind==Technique.Drive){
@@ -147,17 +236,20 @@ namespace Featherline
                         if(Math.Abs(hit.P.X)<=3.05)
                         {
                             f.Clearance=hit.P.Y-Tape(hit.P.X);
-                            if(f.Clearance<=0)
-                            {
-                                f.Result=Verdict.Net;
-                                f.Path.Add(hit);
-                                return f;
-                            }
-                            // A shallow brush loses speed at the tape. Keep the fixed tick spacing.
                             if(f.Clearance<.018){
-                                f.TapeTouch=true;
-                                V3 slowed=new V3(hit.V.X*.46,Math.Max(.36,hit.V.Y*.32),hit.V.Z*.42);
-                                n=new Sample(hit.P+slowed*(Step*(1-frac)),slowed,n.Time);
+                                f.NetContact=hit;
+                                f.TapeTouch=f.Clearance>0;
+                                // The mesh absorbs most of the normal momentum. A glancing
+                                // tape strike retains forward travel. Integrate the unused substep.
+                                if(f.TapeTouch){
+                                    f.ExitVelocity=new V3(hit.V.X*.46,Math.Max(.36,hit.V.Y*.32),hit.V.Z*.42);
+                                }else{
+                                    f.Result=Verdict.Net;
+                                    f.ExitVelocity=new V3(hit.V.X*.13,Math.Min(1.2,hit.V.Y*.16),-Math.Min(1.35,hit.V.Z*.047));
+                                }
+                                s=new Sample(hit.P,f.ExitVelocity,hit.Time);
+                                n=Advance(s,Step*(1-frac));
+                                ground=n.P.Y<=0 ? s.P.Y/(s.P.Y-n.P.Y) : double.PositiveInfinity;
                             }
                         }
                     }
@@ -167,7 +259,7 @@ namespace Featherline
                     Sample hit=Mix(s,n,ground);
                     hit.P=new V3(hit.P.X,0,hit.P.Z);
                     f.Path.Add(hit);
-                    f.Result=Inside(hit.P)?Verdict.In:Verdict.Out;
+                    if(f.Result!=Verdict.Net)f.Result=Inside(hit.P)?Verdict.In:Verdict.Out;
                     return f;
                 }
                 f.Peak=Math.Max(f.Peak,n.P.Y);

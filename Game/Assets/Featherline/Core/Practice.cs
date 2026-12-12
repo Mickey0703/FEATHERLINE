@@ -21,6 +21,7 @@ namespace Featherline
         public bool Reached {get {return CanReach(Ball.P);}}
         public bool Returned {get;private set;}
         public double AimX,AimZ;
+        public bool Guided=true;
         public double ReadyTime=1.4;
         double buffer;
         readonly Random random=new Random(612);
@@ -31,10 +32,14 @@ namespace Featherline
         {
             if(Phase!=Stage.Incoming)return;
             Armed=choice;
-            buffer=.44;
-            AimX=Clamp(x,-3.1,3.1);AimZ=Clamp(z,.45,7.15);
+            buffer=Guided?.72:.44;
+            AimX=Guided?Clamp(x,-Flight.HalfWidth,Flight.HalfWidth):Clamp(x,-3.1,3.1);
+            AimZ=Guided?Clamp(z,.01,Flight.End):Clamp(z,.45,7.15);
         }
         public void Leap(){if(Jump>.72)Jump=0;}
+        public void Hold(){
+            if(Armed.HasValue && Phase==Stage.Incoming)buffer=Math.Max(buffer,.15);
+        }
 
         void Feed()
         {
@@ -57,9 +62,18 @@ namespace Featherline
         }
         public void Move(double horizontal,double forward,bool sprint)
         {
+            // Only finish the last short step after the player lets go of movement.
+            if(Guided && Armed.HasValue && Phase==Stage.Incoming && horizontal==0 && forward==0 && !Reached && Height==0){
+                double dx=Landing.X-X,dz=Landing.Z-Z;
+                double distance=Math.Sqrt(dx*dx+dz*dz);
+                if(distance>.15 && distance<1.6 && Time>Path.Last.Time-.84){
+                    horizontal=dx*.55;forward=dz*.55;
+                }
+            }
             double speed=(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
-            double correction=Math.Min(1,Tick*(Height>0?5:27)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
+            bool braking=Guided && horizontal==0 && forward==0;
+            double correction=Math.Min(1,Tick*(Height>0?5:braking?42:27)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
             VX+=ax*correction;VZ+=az*correction;
             X=Clamp(X+VX*Tick,-3.45,3.45);Z=Clamp(Z+VZ*Tick,-7.28,-.38);
             if(Math.Abs(X)>=3.45)VX=0;
@@ -87,7 +101,7 @@ namespace Featherline
                 return;
             }
             if(TryContact()){
-                Path=Flight.AimFrom(Contact,Stroke,AimX,AimZ,1);
+                Path=ReturnFlight();
                 Phase=Stage.Returning;Time=0;
                 return;
             }
@@ -97,6 +111,9 @@ namespace Featherline
                 else Streak=0;
                 Phase=Stage.Rest;Time=0;
             }
+        }
+        public Flight ReturnFlight(){
+            return Guided?Flight.Guided(Contact,Stroke,AimX,AimZ):Flight.AimFrom(Contact,Stroke,AimX,AimZ,1);
         }
     }
 }

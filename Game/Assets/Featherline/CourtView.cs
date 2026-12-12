@@ -126,6 +126,30 @@ namespace Featherline
             Destroy(photo);
             Debug.Log("COURT_PREVIEW_OK "+Screen.width+"x"+Screen.height);
         }
+        void RenderShuttle(Flight path,Sample sample,float rest)
+        {
+            Vector3 p=World(sample.P),v=World(sample.V);
+            Vector3 axis=v.normalized;
+            if(path.NetContact.HasValue){
+                Sample contact=path.NetContact.Value;
+                float t=(float)(sample.Time-contact.Time);
+                if(t>=0)axis=Vector3.Slerp(World(contact.V).normalized,axis,Mathf.SmoothStep(0,1,t/.105f));
+            }
+            if(rest>=0){
+                // First ground contact decides the point. A small cork bounce and tumble are visual only.
+                float speed=Mathf.Min(1.05f,Mathf.Abs(v.y)*.14f);
+                float airtime=2*speed/9.81f;
+                float dt=Mathf.Min(rest,airtime);
+                p.y=.063f+Mathf.Max(0,speed*dt-4.905f*dt*dt);
+                Vector3 slide=Vector3.ProjectOnPlane(v,Vector3.up);
+                p+=Vector3.ClampMagnitude(slide*.08f,.86f)*(.13f*(1-Mathf.Exp(-rest/.13f)));
+                Vector3 final=slide.sqrMagnitude>.01f?slide.normalized:Vector3.right;
+                axis=Vector3.Slerp(axis,(final+Vector3.down*.13f).normalized,Mathf.SmoothStep(0,1,rest/.26f));
+            }
+            p.y=Mathf.Max(p.y,.063f);
+            shuttle.position=p;
+            shuttle.forward=axis;
+        }
         void SetView()
         {
             eye.transform.position=side?new Vector3(9.35f,5.4f,0):new Vector3(0,6.1f,-13);
@@ -151,9 +175,8 @@ namespace Featherline
             }
             if(running)elapsed+=Time.deltaTime*rate;
             Sample s=flight.At(elapsed);
-            shuttle.position=World(s.P);
-            shuttle.forward=World(s.V);
-            if(elapsed>=flight.Last.Time)running=false;
+            RenderShuttle(flight,s,elapsed-(float)flight.Last.Time);
+            if(elapsed>=flight.Last.Time+.5)running=false;
         }
         void OnGUI()
         {

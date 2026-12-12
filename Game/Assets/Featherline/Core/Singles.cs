@@ -31,6 +31,7 @@ namespace Featherline
         public Singles(bool aServes=true,int seed=47)
         {
             Score=new Match(aServes);
+            Away.Guided=false;
             rand=new Random(seed);
             Prepare();
         }
@@ -67,7 +68,7 @@ namespace Featherline
             p.Contact=path.Path[0].P;p.Stroke=deep?Shot.Clear:Shot.Drop;p.Swing=0;
             StartFlight(a,path);
         }
-        void StartFlight(bool a,Flight path)
+        internal void StartFlight(bool a,Flight path)
         {
             State=RallyState.Play;LastA=a;Timer=0;Service=Rally==0;
             Rally++;Longest=Math.Max(Longest,Rally);
@@ -120,6 +121,7 @@ namespace Featherline
 
         public void Continue()
         {
+            if(Home.Height>0 || Away.Height>0)return;
             if(State==RallyState.BetweenGames)Score.NextGame();
             else if(State!=RallyState.Interval && State!=RallyState.Point)return;
             Prepare();
@@ -149,6 +151,8 @@ namespace Featherline
                 return;
             }
             if(State!=RallyState.Play){
+                // Score is locked. Both players still need to land and finish their swings.
+                Home.Move(0,0,false);Away.Move(0,0,false);
                 if((State==RallyState.Point && Timer>=1.55) ||
                     (State==RallyState.Interval && Timer>=4) ||
                     (State==RallyState.BetweenGames && Timer>=5))Continue();
@@ -160,7 +164,7 @@ namespace Featherline
             var next=LastA?Away:Home;
             if(next==Away && judged && !leave && next.Reached)Reply();
             if(!next.TryContact())return;
-            Flight path=Flight.AimFrom(next.Contact,next.Stroke,next.AimX,next.AimZ,1);
+            Flight path=next.ReturnFlight();
             StartFlight(next==Home,path);
         }
     }

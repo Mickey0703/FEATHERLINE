@@ -54,8 +54,8 @@ namespace Featherline.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="0.4.0";
-            string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Preview"));
+            PlayerSettings.bundleVersion="0.4.1";
+            string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Comfort"));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FEATHERLINE.exe"),
                 BuildTarget.StandaloneWindows64, BuildOptions.None);

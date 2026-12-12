@@ -20,9 +20,9 @@ namespace Featherline
                 if(m.Phase==Stage.Incoming && duel.Games.Count!=1){
                     dx=(float)(m.Landing.X-m.X);dz=(float)(m.Landing.Z-m.Z);
                     if(m.Reached){
-                        manual=true;bool drop=duel.Rally%4<2;
+                        bool drop=duel.Rally%4<2;
                         aim=new Vector2(duel.Away.X>0?2.38f:-2.38f,drop?1.4f:5.8f);
-                        Hit(drop?Shot.Drop:Shot.Smash);
+                        duel.Input(drop?Shot.Drop:Shot.Smash,aim.x,aim.y);
                     }
                 }
                 var before=duel.State;

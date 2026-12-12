@@ -16,6 +16,17 @@ static class SinglesChecks
         game.Step(dx/gain,dz/gain,true);
     }
     public static void Run(Action<bool,string> check){
+        var blocked=new Singles();
+        blocked.Home.Leap();
+        for(int k=0;k<24;k++)blocked.Home.Move(0,0,false);
+        var blockedPath=Flight.Launch(new V3(.85,2.84,-2.28),new V3(0,-36,45));
+        blocked.StartFlight(true,blockedPath);
+        while(blocked.State==RallyState.Play && blocked.Timer<2)blocked.Step(0,0,false);
+        check(blocked.Score.B==1 && blocked.Home.Height>.03 && blocked.Reason==Finish.Net,"ground contact scores once while athlete is airborne");
+        blocked.Continue();
+        check(blocked.State==RallyState.Point,"skip cannot cut off landing");
+        for(int k=0;k<80;k++)blocked.Step(0,0,false);
+        check(blocked.Home.Height==0 && blocked.Home.Swing>.5 && blocked.Points==1,"finish descent and swing after scoring");
         foreach(bool right in new[]{true,false})foreach(bool deep in new[]{true,false}){
             Flight f=Flight.Serve(right,deep);
             Console.WriteLine("serve x={0:F2} z={1:F2} net={2:F2}",f.Last.P.X,f.Last.P.Z,f.Clearance);
