@@ -55,35 +55,41 @@ namespace Featherline
         }
 
         // Find a shot for the intended ground distance before testing net interception.
-        static double Range(V3 velocity)
+        static double Range(double height,V3 velocity)
         {
-            Sample s=new Sample(Origin,velocity,0);
+            Sample s=new Sample(new V3(0,height,0),velocity,0);
             for(int i=0;i<2400;i++)
             {
                 Sample n=Advance(s);
-                if(n.P.Y<=0) return Mix(s,n,s.P.Y/(s.P.Y-n.P.Y)).P.Z-Origin.Z;
+                if(n.P.Y<=0) return Mix(s,n,s.P.Y/(s.P.Y-n.P.Y)).P.Z;
                 s=n;
             }
             throw new InvalidOperationException("No ground crossing");
         }
         public static Flight Aim(Shot shot,double x,double z,double power)
         {
+            return AimFrom(Origin,shot,x,z,power);
+        }
+        public static Flight AimFrom(V3 origin,Shot shot,double x,double z,double power)
+        {
             if(!(power>=0.6 && power<=1.4 && z>0 && z<=9 && Math.Abs(x)<=4)) throw new ArgumentOutOfRangeException();
-            double dz=z-Origin.Z, distance=Math.Sqrt(x*x+dz*dz);
+            double dx=x-origin.X, dz=z-origin.Z, distance=Math.Sqrt(dx*dx+dz*dz);
             // Clear and drop: choose elevation and solve speed. Smash: solve angle at fixed speed.
             bool fast=shot==Shot.Smash;
             double lo=fast ? -0.8 : 1, hi=fast ? 0.25 : 85;
             double angle=shot==Shot.Clear ? 0.72 : 0.155;
-            double speed=62;
+            if(shot==Shot.Drop && origin.Y<2.55) angle+=Math.Min(.6,(2.55-origin.Y)*.38);
+            double speed=origin.Y>=2.7 ? 62 : 36;
+            if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
             for(int i=0;i<21;i++)
             {
                 double m=(lo+hi)/2;
                 if(fast) angle=m; else speed=m;
-                if(Range(new V3(0,speed*Math.Sin(angle),speed*Math.Cos(angle)))<distance) lo=m;
+                if(Range(origin.Y,new V3(0,speed*Math.Sin(angle),speed*Math.Cos(angle)))<distance) lo=m;
                 else hi=m;
             }
             double forward=speed*power*Math.Cos(angle);
-            return Launch(Origin,new V3(forward*x/distance,speed*power*Math.Sin(angle),forward*dz/distance));
+            return Launch(origin,new V3(forward*dx/distance,speed*power*Math.Sin(angle),forward*dz/distance));
         }
         public static Flight Launch(V3 p,V3 v)
         {

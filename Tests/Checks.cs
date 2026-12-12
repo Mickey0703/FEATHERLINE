@@ -56,6 +56,40 @@ class Checks
         Check(m.Finished && m.GamesB==2 && m.B==21,"21-20 ends match");
         bool locked=false;try{m.Point(true);}catch(InvalidOperationException){locked=true;}
         Check(locked,"completed score locked");
+        var drill=new Practice();
+        for(int j=0;j<6000 && drill.In<6;j++){
+            if(drill.Reached){
+                Shot kind=(Shot)(drill.Hits%3);
+                drill.Request(kind,.5,kind==Shot.Drop?1.85:6);
+            }
+            drill.Step(0,0,false);
+            if(drill.Swing==0)Console.WriteLine("{0} y={1:F2} z={2:F2} clearance={3:F2}",drill.Stroke,drill.Contact.Y,drill.Contact.Z,drill.Path.Clearance);
+        }
+        Check(drill.In==6 && drill.Streak==6 && drill.Attempts==6,"six consecutive fixed feeds, all three strokes");
+        Check(drill.Returned && (drill.Contact+drill.Path.Path[0].P*(-1)).Norm<.00001,"return starts at actual contact");
+        var mover=new Practice();
+        for(int j=0;j<500;j++)mover.Step(1,-1,true);
+        Check(mover.X<=3.45 && mover.Z>=-7.28 && mover.Hits==0 && mover.Attempts>=1,"player confined to own end, miss recovers");
+        mover.Leap();for(int j=0;j<34;j++)mover.Step(0,0,false);
+        Check(mover.Height>.45,"jump reaches apex");
+        mover.Leap();for(int j=0;j<45;j++)mover.Step(0,0,false);
+        Check(mover.Height==0,"no midair jump");
+        var practice=new Practice{Mode=Drill.Corners};
+        bool bounds=true;
+        for(int j=0;j<120*50 && practice.Hits<8;j++){
+            var p=practice;
+            if(p.Phase==Stage.Ready){p.Step(0,0,false);continue;}
+            double dx=p.Landing.X-p.X,dz=p.Landing.Z-p.Z;
+            if(p.Phase==Stage.Incoming)bounds &= p.Landing.Z<0 && p.Path.Peak>2.4;
+            if(p.Reached)p.Request(Shot.Clear,0,5.3);
+            p.Step(Math.Abs(dx)>.22?Math.Sign(dx):0,Math.Abs(dz)>.22?Math.Sign(dz):0,true);
+        }
+        Check(bounds && practice.Hits==8 && practice.Attempts==8,"cover all four corners twice");
+        var early=new Practice();
+        while(early.Phase==Stage.Ready)early.Step(0,0,false);
+        early.Request(Shot.Clear,0,6);
+        while(early.Phase==Stage.Incoming)early.Step(0,0,false);
+        Check(!early.Returned && early.Hits==0,"early input expires before contact");
         Console.WriteLine("{0} passed, {1} failed",count-failed,failed);
         return failed==0?0:1;
     }

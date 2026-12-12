@@ -4,6 +4,16 @@
 
 独立飞行计算和计分规则用 `pnpm test -- Tests && pnpm build` 验证。程序在 Builds/FlightLab 生成。主动渲染预览可使用 `FEATHERLINE.exe --preview Preview.png`。观察器通过后仍需单独验证 Unity 的导入、重开和打包。
 
+## v0.2 自由训练
+
+Windows x64 独立程序位于 Builds/Training。通过参数 `--training-test` 运行的测试使用程序输入跑位和击球选择。Unity 在本机 RTX 5060 Laptop 上以 1280 × 720 渲染，定点、四角、随机各接到 6 次来球。2,945 个采样点中球心离开镜头的次数为 0。三组统计记录的是触球次数。核心测试还检查定点连续 6 拍回球入界、提前输入过期、起跳与落地、四角两轮，以及实际触球位置与回球起点是否一致。
+
+- [x] 29 项核心测试通过，Unity 退出码 0。中文提示字形与 F2 往返切换通过。
+- [x] 检查跟随、触球、跑动、转播四种相机画面。相机截图不含界面层。
+- [ ] 真人在默认定点模式使用三个基本击球键连续接球，检查手感和时机提示。再切换到四角跑位，观察键位冲突、鼠标瞄准和切换镜头时是否晕动。
+
+日志保存在 Builds/training-checks.log、Builds/TrainingBatch.log 和 Builds/TrainingPlayer.log。
+
 ## v0.4 正式试玩清单
 
 在 Windows 独立包上执行，每项注明构建版本、分辨率、复现步骤、实测数据、截图或日志路径。空框代表尚待验证。

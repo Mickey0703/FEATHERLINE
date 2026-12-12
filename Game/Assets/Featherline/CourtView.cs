@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Featherline
 {
     // First court for comparing the exact same shot in the Windows viewer and in 3D.
-    public sealed class CourtView : MonoBehaviour
+    public sealed partial class CourtView : MonoBehaviour
     {
         public Shader courtShader;
         public Shader lineShader;
@@ -37,9 +37,9 @@ namespace Featherline
             Destroy(go.GetComponent<Collider>());
             return go;
         }
-        void Box(string name,Material mat,float a,float h,float b,float width,float height,float depth)
+        GameObject Box(string name,Material mat,float a,float h,float b,float width,float height,float depth)
         {
-            Piece(name,mat,new Vector3(a,h,b),new Vector3(width,height,depth));
+            return Piece(name,mat,new Vector3(a,h,b),new Vector3(width,height,depth));
         }
         static Vector3 World(V3 v){return new Vector3((float)v.X,(float)v.Y,(float)v.Z);}
         void Start()
@@ -102,15 +102,10 @@ namespace Featherline
             arc.sharedMaterial=bright;
             arc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             arc.widthMultiplier=.046f;
-            Rebuild();
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "--court-preview") >= 0)
-                StartCoroutine(Preview());
+            SetupTraining();
         }
-        System.Collections.IEnumerator Preview()
+        void Capture(string name)
         {
-            running=false;
-            elapsed=(float)flight.Last.Time*.47f;
-            yield return null;
             var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
             var previous=RenderTexture.active;
             eye.targetTexture=buffer;
@@ -122,10 +117,9 @@ namespace Featherline
             eye.targetTexture=null;
             RenderTexture.active=previous;
             RenderTexture.ReleaseTemporary(buffer);
-            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../Court.png"),photo.EncodeToPNG());
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath,"../"+name+".png"),photo.EncodeToPNG());
             Destroy(photo);
             Debug.Log("COURT_PREVIEW_OK "+Screen.width+"x"+Screen.height);
-            Application.Quit();
         }
         void SetView()
         {
@@ -143,6 +137,8 @@ namespace Featherline
         }
         void Update()
         {
+            if(Input.GetKeyDown(KeyCode.F2))SwitchLab();
+            if(!lab){Train();return;}
             if(running)elapsed+=Time.deltaTime*rate;
             Sample s=flight.At(elapsed);
             shuttle.position=World(s.P);
@@ -151,6 +147,7 @@ namespace Featherline
         }
         void OnGUI()
         {
+            if(!lab){TrainingHud();return;}
             if(flight==null)return;
             Event e=Event.current;
             if(e.type==EventType.KeyDown){
