@@ -9,8 +9,9 @@ namespace Featherline
         {
             public Transform thigh,calf,sock,shoe,sole,upper,lower,hand,sleeve;
         }
-        readonly Limb[] limbs={new Limb(),new Limb()};
-        Transform body,hip,head,racket,player,neck;
+        Figure human,opponent;
+        Transform player {get{return human.root;}}
+        void Pose(){human.Pose(practice);}
         Transform Part(Transform parent,string label,Material m,float x,float y,float z,float w,float h,float d,PrimitiveType shape=PrimitiveType.Sphere)
         {
             Transform t=Piece(label,m,Vector3.zero,Vector3.one,shape).transform;
@@ -25,9 +26,27 @@ namespace Featherline
         Material Ink(int rgb){return new Material(lineShader){color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255)};}
         void CreatePlayer()
         {
-            player=Joint(transform,"Athlete");
+            human=new Figure(this,false);
+            opponent=new Figure(this,true);
+            opponent.root.gameObject.SetActive(false);
+        }
+        sealed class Figure
+        {
+        readonly Limb[] limbs={new Limb(),new Limb()};
+        Transform body,hip,head,racket,neck;
+        public readonly Transform root;
+        readonly bool away;
+        public Figure(CourtView court,bool away)
+        {
+            this.away=away;
+            Transform player=root=Joint(court.transform,away?"Rival":"Athlete");
+            if(away)player.localRotation=Quaternion.Euler(0,180,0);
+            Material Surface(int rgb)=>court.Surface(rgb);
+            Transform Part(Transform parent,string label,Material mat,float x,float y,float z,float w,float h,float d,PrimitiveType shape=PrimitiveType.Sphere)
+                =>court.Part(parent,label,mat,x,y,z,w,h,d,shape);
             Material skin=Surface(0xBA7251), hair=Surface(0x140F14), jersey=Surface(0xDBECE8);
-            Material black=Surface(0x142033), accent=Surface(0xC2F23A), frame=Ink(0xEBF96C);
+            Material black=Surface(0x142033), accent=Surface(away?0xFA9863:0xC2F23A), frame=court.Ink(away?0xFF9B69:0xEBF96C);
+            if(away)jersey=Surface(0xEA492D);
             body=Joint(player,"Chest");hip=Joint(player,"Hips");head=Joint(player,"Head");
             Part(hip,"Shorts",black,0,0,0,.39f,.30f,.29f);
             Part(body,"Shirt",jersey,0,.21f,0,.41f,.66f,.29f);
@@ -46,6 +65,8 @@ namespace Featherline
             for(int i=0;i<2;i++){
                 int sign=i*2-1; Limb l=limbs[i];
                 Part(head,"Ear",skin,sign*.105f,-.012f,0,.038f,.068f,.046f);
+                Part(head,"Eye",hair,sign*.043f,.001f,.101f,.019f,.012f,.011f);
+                Part(head,"Brow",hair,sign*.043f,.021f,.102f,.044f,.007f,.009f);
                 l.thigh=Part(player,"Quad",skin,0,0,0,1,1,1);
                 l.calf=Part(player,"Shin",skin,0,0,0,1,1,1);
                 l.sock=Part(player,"Sock",jersey,0,0,0,1,1,1);
@@ -84,16 +105,16 @@ namespace Featherline
             Vector3 d=b-a;
             return (a+b)*.5f+Vector3.ProjectOnPlane(pole,d).normalized*Mathf.Sqrt(Mathf.Max(0,length*length-d.sqrMagnitude*.25f));
         }
-        void Pose()
+        public void Pose(Practice m,bool serving=false)
         {
-            var m=practice;
-            player.localPosition=new Vector3((float)m.X,(float)m.Height,(float)m.Z);
+            var pos=new Vector3((float)m.X,(float)m.Height,(float)m.Z);
+            root.localPosition=away?new Vector3(-pos.x,pos.y,-pos.z):pos;
             Vector3 v=new Vector3((float)m.VX,0,(float)m.VZ);
             float move=Mathf.Clamp01(v.magnitude/4),phase=(float)m.Stride;
             float jump=(float)m.Height;
             float time=(float)m.Swing;
             bool armed=m.Armed.HasValue;
-            Vector3 hit=World(m.Contact)-player.position;
+            Vector3 hit=World(m.Contact)-pos;
             float follow=Mathf.Clamp01(time/.26f),release=Mathf.SmoothStep(0,1,(time-.24f)/.26f);
             float crouch=(1-release)*Mathf.Clamp01((1.32f-hit.y)*1.1f);
             Vector3 hips=new Vector3(0,.89f+.042f*move*Mathf.Cos(2*phase)-crouch*.22f,.01f);
@@ -127,15 +148,21 @@ namespace Featherline
                     Vector3 end=new Vector3(-.21f,1.08f,.51f);
                     hand=Vector3.Lerp(Vector3.Lerp(hit-reach*.52f,end,follow),hand,release);
                     axis=Vector3.Slerp(Vector3.Slerp(reach,new Vector3(-.74f,-.32f,.51f),follow),axis,release);
+                    if(serving){
+                        hand=new Vector3(.39f,1.21f,.27f);
+                        axis=new Vector3(-.64f,-.58f,.5f).normalized;
+                    }
                     racket.localPosition=hand;
                     racket.localRotation=Quaternion.FromToRotation(Vector3.up,axis);
-                }else hand+=Vector3.up*.30f*prep;
+                }else if(serving)hand=new Vector3(-.045f,1.19f,.41f);
+                else hand+=Vector3.up*.30f*prep;
                 Vector3 elbow=Bend(shoulder,hand,.322f,new Vector3(sign*.68f,-1,-.45f));
                 Bone(l.upper,shoulder,elbow,.101f);
                 Bone(l.sleeve,shoulder,Vector3.Lerp(shoulder,elbow,.57f),.151f);
                 Bone(l.lower,elbow,hand,.088f);
                 l.hand.localPosition=hand;
             }
+        }
         }
     }
 }

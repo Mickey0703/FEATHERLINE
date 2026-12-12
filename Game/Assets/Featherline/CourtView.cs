@@ -138,7 +138,11 @@ namespace Featherline
         void Update()
         {
             if(Input.GetKeyDown(KeyCode.F2))SwitchLab();
-            if(!lab){Train();return;}
+            if(!lab){
+                if(!verify && Input.GetKeyDown(KeyCode.F1))SetSingles(!singles);
+                if(singles)PlaySingles();else Train();
+                return;
+            }
             if(running)elapsed+=Time.deltaTime*rate;
             Sample s=flight.At(elapsed);
             shuttle.position=World(s.P);
@@ -147,7 +151,7 @@ namespace Featherline
         }
         void OnGUI()
         {
-            if(!lab){TrainingHud();return;}
+            if(!lab){if(singles)MatchHud();else TrainingHud();return;}
             if(flight==null)return;
             Event e=Event.current;
             if(e.type==EventType.KeyDown){

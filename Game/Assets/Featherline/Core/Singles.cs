@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+
+namespace Featherline
+{
+    public enum RallyState { Serve, Play, Point, Interval, BetweenGames, Final }
+    public enum Finish { Winner, Out, Net, ServiceFault }
+
+    public sealed class Singles
+    {
+        public readonly Match Score;
+        public readonly Practice Home=new Practice(), Away=new Practice();
+        public readonly List<string> Games=new List<string>();
+        public RallyState State {get;private set;}
+        public int Rally,Longest,TotalA,TotalB,WinnersA,WinnersB;
+        public bool LastA,WonA,Service;
+        public Finish Reason;
+        public double Timer;
+        public int Number {get{return Math.Min(3,Games.Count+(Score.GameOver?0:1));}}
+        public int Points {get{return TotalA+TotalB;}}
+        public bool DeciderBreak {get{return Score.Interval && Score.GamesA==1 && Score.GamesB==1;}}
+        public bool NextWins(bool a){
+            int own=a?Score.A:Score.B, other=a?Score.B:Score.A;
+            return own==20 || (own>=14 && own>other);
+        }
+        readonly Random rand;
+        double wantX,wantZ,delay;
+        bool judged,leave;
+
+        public Singles(bool aServes=true,int seed=47)
+        {
+            Score=new Match(aServes);
+            rand=new Random(seed);
+            Prepare();
+        }
+        static void Place(Practice p,bool serving,int sign)
+        {
+            p.X=sign*(serving?.85:1.03);p.Z=serving?-2.63:-3.42;
+            p.VX=p.VZ=p.Time=p.Height=0;
+            p.Jump=p.Swing=2;p.Path=null;p.Phase=Stage.Ready;p.Armed=null;
+        }
+        void Prepare()
+        {
+            int sign=Score.ServeRight?1:-1;
+            Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);
+            State=RallyState.Serve;Rally=0;Timer=0;Service=false;
+        }
+
+        public static bool Legal(Flight path,bool service,bool right)
+        {
+            V3 p=path.Last.P;
+            return path.Result==Verdict.In && (!service ||
+                (p.Z>=1.98 && (right?p.X<=.02:p.X>=-.02)));
+        }
+
+        public void Input(Shot shot,double x,double z)
+        {
+            if(State==RallyState.Serve && Score.AServes)StartServe(shot==Shot.Clear);
+            else if(State==RallyState.Play)Home.Request(shot,x,z);
+        }
+        void StartServe(bool deep)
+        {
+            bool a=Score.AServes;
+            var p=a?Home:Away;
+            Flight path=Flight.Serve(Score.ServeRight,deep);
+            p.Contact=path.Path[0].P;p.Stroke=deep?Shot.Clear:Shot.Drop;p.Swing=0;
+            StartFlight(a,path);
+        }
+        void StartFlight(bool a,Flight path)
+        {
+            State=RallyState.Play;LastA=a;Timer=0;Service=Rally==0;
+            Rally++;Longest=Math.Max(Longest,Rally);
+            var striker=a?Home:Away;var receiver=a?Away:Home;
+            striker.Path=path;receiver.Path=path.Opposite();
+            striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
+            receiver.Landing=receiver.Path.Last.P;
+            striker.Time=receiver.Time=0;striker.Armed=receiver.Armed=null;
+            judged=leave=false;delay=.27+rand.NextDouble()*.15;
+            // A deep or wide recovery costs time. The computer must brake after its swing.
+            wantX=Away.X*.33;wantZ=-3.65;
+        }
+
+        // Observe a launched shuttle only after the reaction delay. No player aim or queued strokes.
+        void Track()
+        {
+            if(Away.Phase==Stage.Incoming && !judged && Timer>=delay){
+                judged=true;
+                Sample s=Away.Ball;
+                var estimate=Flight.Launch(s.P,s.V).Last.P;
+                leave=Math.Abs(estimate.X)>2.68 || estimate.Z< -6.8;
+                wantX=estimate.X+(rand.NextDouble()-.5)*.44;
+                wantZ=estimate.Z-.08;
+            }
+            double dx=wantX-Away.X,dz=wantZ-Away.Z;
+            double dist=Math.Sqrt(dx*dx+dz*dz);
+            double gain=Math.Max(1,dist);
+            double pace=Away.Phase==Stage.Returning && Away.Swing<.33?.3:.81;
+            Away.Move(pace*dx/gain,pace*dz/gain,false);
+        }
+
+        void Reply()
+        {
+            var hit=Away.Ball.P;
+            // Use local court coordinates. A positive home X is on the computer's left.
+            double direction=Math.Abs(Home.X)>.75?Math.Sign(Home.X):(rand.Next(2)==0?-1:1);
+            double depth=-Home.Z;
+            double roll=rand.NextDouble();
+            Shot choice=Shot.Clear;
+            double z=5.15+rand.NextDouble()*.98;
+            if(hit.Y>2.22 && hit.Z>-4.25 && Rally>=4 && roll<.2){
+                choice=Shot.Smash;z=4.85+rand.NextDouble();
+            }else if(hit.Y>1.78 && (depth>4.95 || (depth>3 && roll>.69))){
+                choice=Shot.Drop;z=1.55+rand.NextDouble()*.98;
+            }
+            double x=direction*(.52+rand.NextDouble()*1.12);
+            Away.Request(choice,x,z);
+        }
+
+        public void Continue()
+        {
+            if(State==RallyState.BetweenGames)Score.NextGame();
+            else if(State!=RallyState.Interval && State!=RallyState.Point)return;
+            Prepare();
+        }
+
+        void FinishPoint(Flight path)
+        {
+            bool valid=Legal(path,Service,Score.ServeRight);
+            WonA=LastA==valid;
+            Reason=valid?Finish.Winner:path.Result==Verdict.Net?Finish.Net:
+                path.Result==Verdict.Out?Finish.Out:Finish.ServiceFault;
+            if(WonA)TotalA++;else TotalB++;
+            if(valid){if(WonA)WinnersA++;else WinnersB++;}
+            Score.Point(WonA);Timer=0;
+            Home.Phase=Away.Phase=Stage.Rest;Home.Armed=Away.Armed=null;
+            if(Score.GameOver){
+                Games.Add(Score.A+" – "+Score.B);
+                State=Score.Finished?RallyState.Final:RallyState.BetweenGames;
+            }else State=Score.Interval?RallyState.Interval:RallyState.Point;
+        }
+
+        public void Step(double x,double z,bool sprint)
+        {
+            Timer+=Practice.Tick;
+            if(State==RallyState.Serve){
+                if(!Score.AServes && Timer>=1.45)StartServe(rand.NextDouble()<.54);
+                return;
+            }
+            if(State!=RallyState.Play){
+                if((State==RallyState.Point && Timer>=1.55) ||
+                    (State==RallyState.Interval && Timer>=4) ||
+                    (State==RallyState.BetweenGames && Timer>=5))Continue();
+                return;
+            }
+            Home.Move(x,z,sprint); Track();
+            var hitter=LastA?Home:Away;
+            if(Timer>=hitter.Path.Last.Time){FinishPoint(hitter.Path);return;}
+            var next=LastA?Away:Home;
+            if(next==Away && judged && !leave && next.Reached)Reply();
+            if(!next.TryContact())return;
+            Flight path=Flight.AimFrom(next.Contact,next.Stroke,next.AimX,next.AimZ,1);
+            StartFlight(next==Home,path);
+        }
+    }
+}

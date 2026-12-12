@@ -1,0 +1,72 @@
+using System;
+using Featherline;
+static class SinglesChecks
+{
+    static void Tick(Singles game,bool attack)
+    {
+        if(game.State==RallyState.Serve && game.Score.AServes)game.Input(Shot.Clear,0,5);
+        var p=game.Home;
+        double dx=0,dz=0;
+        if(attack && p.Phase==Stage.Incoming){
+            dx=p.Landing.X-p.X;dz=p.Landing.Z-p.Z;
+            bool drop=game.Rally%4<2;
+            if(p.Reached)game.Input(drop?Shot.Drop:Shot.Smash,game.Away.X>0?2.38:-2.38,drop?1.4:5.8);
+        }
+        double gain=Math.Max(.6,Math.Sqrt(dx*dx+dz*dz));
+        game.Step(dx/gain,dz/gain,true);
+    }
+    public static void Run(Action<bool,string> check){
+        foreach(bool right in new[]{true,false})foreach(bool deep in new[]{true,false}){
+            Flight f=Flight.Serve(right,deep);
+            Console.WriteLine("serve x={0:F2} z={1:F2} net={2:F2}",f.Last.P.X,f.Last.P.Z,f.Clearance);
+            check(Singles.Legal(f,true,right)&& !Singles.Legal(f,true,!right) &&
+                f.Path[0].P.Y<1.15 && f.Clearance>0,"diagonal "+(right?"right":"left")+(deep?" long":" short"));
+        }
+        check(!Singles.Legal(Flight.Aim(Shot.Drop,-1,1.7,1),true,true),"short of service line");
+        var deuce=new Singles(true,81);
+        bool fourteen=false,twenty=false;
+        for(int i=0;i<180000 && deuce.Games.Count==0;i++){
+            if(deuce.Score.A==14 && deuce.Score.B==14)
+                fourteen=!deuce.NextWins(true)&&!deuce.NextWins(false);
+            if(deuce.Score.A==20 && deuce.Score.B==20)
+                twenty=deuce.NextWins(true)&&deuce.NextWins(false);
+            Tick(deuce,deuce.Score.A<=deuce.Score.B);
+        }
+        check(fourteen,"14-all requires two clear");
+        check(twenty,"both players have game point at 20-all");
+        check(deuce.Score.A==21 && deuce.Score.B==20 && deuce.Points==41 &&
+            deuce.State==RallyState.BetweenGames,"live deuce game ends 21-20");
+        deuce.Continue();
+        check(deuce.Score.Swapped && deuce.Score.AServes && deuce.Score.ServeRight &&
+            deuce.Score.A==0 && deuce.Score.B==0 && deuce.Number==2,"winner serves on new end");
+        var game=new Singles();
+        game.Input(Shot.Clear,0,5);
+        for(int i=0;i<1500 && game.Points==0;i++)Tick(game,false);
+        check(game.TotalB==1 && !game.Score.AServes && !game.Score.ServeRight,"rally and change of service");
+        check(game.Rally==2 && game.State==RallyState.Point,"AI returns legal opening serve");
+        game.Continue();
+        check(game.Home.X<0 && game.Away.X<0 && game.State==RallyState.Serve,"left diagonal positions after reception");
+        for(int i=0;i<210;i++)Tick(game,false);
+        check(game.LastA==false && game.Home.Phase==Stage.Incoming,"computer starts next point");
+        bool interval=false,change=false,decider=false;
+        game=new Singles();
+        for(int i=0;i<180000 && !game.Score.Finished;i++){
+            if(game.State==RallyState.Interval){
+                interval=true;if(game.DeciderBreak)decider=game.Score.Swapped;
+            }
+            if(game.State==RallyState.BetweenGames)change=true;
+            Tick(game,game.Games.Count!=1);
+        }
+        Console.WriteLine("games {0} points={1}:{2} longest={3}",string.Join(", ",game.Games.ToArray()),game.TotalA,game.TotalB,game.Longest);
+        check(interval && change,"automatic intervals and game changes");
+        check(game.State==RallyState.Final && game.Games.Count==3 && decider,"three live games with deciding end change");
+        int total=game.Points;
+        game.Continue();game.Input(Shot.Clear,0,5);
+        for(int i=0;i<600;i++)Tick(game,true);
+        check(game.State==RallyState.Final && total==game.Points,"full time locks events");
+        check(game.Longest>=3 && game.TotalA>=game.WinnersA && game.TotalB>=game.WinnersB,"rally and scoring consistency");
+        var straight=new Singles(false,77);
+        for(int i=0;i<60000&&!straight.Score.Finished;i++)Tick(straight,false);
+        check(straight.Games.Count==2 && straight.Score.GamesB==2 && straight.TotalB==30,"straight games finish without third game");
+    }
+}

@@ -8,7 +8,7 @@ namespace Featherline
         Practice practice=new Practice();
         bool lab,paused,broadcast,assists=true,verify;
         double lag;
-        Transform rig,feedRing,aimRing;
+        Transform rig,feedRing,aimRing,feeder;
         Vector3 lastMouse;
         Vector2 aim=new Vector2(0,5.75f);
         bool manual;
@@ -50,13 +50,14 @@ namespace Featherline
             strike=Tap(782,.16f);launch=Tap(371,.11f);
             CreatePlayer();
             rig=Joint(transform,"Feeder and markers");
+            feeder=Joint(rig,"Machine");
             var graphite=Surface(0x142124);var shell=Surface(0xA8BEB7);var lit=Ink(0xC0F75B);
-            Part(rig,"Base",graphite,0,.09f,4.85f,.86f,.16f,.65f,PrimitiveType.Cube);
-            Part(rig,"Pedestal",shell,0,.79f,4.85f,.165f,.71f,.165f,PrimitiveType.Cylinder);
-            Part(rig,"Feeder",graphite,0,1.57f,4.85f,.67f,.60f,.51f,PrimitiveType.Cube);
-            Part(rig,"Magazine",shell,0,1.94f,4.87f,.48f,.17f,.48f,PrimitiveType.Cylinder);
-            Part(rig,"Status",lit,0,1.49f,4.589f,.45f,.037f,.015f,PrimitiveType.Cube);
-            Part(rig,"Outlet",shell,0,1.77f,4.58f,.22f,.1f,.22f,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(90,0,0);
+            Part(feeder,"Base",graphite,0,.09f,4.85f,.86f,.16f,.65f,PrimitiveType.Cube);
+            Part(feeder,"Pedestal",shell,0,.79f,4.85f,.165f,.71f,.165f,PrimitiveType.Cylinder);
+            Part(feeder,"Feeder",graphite,0,1.57f,4.85f,.67f,.60f,.51f,PrimitiveType.Cube);
+            Part(feeder,"Magazine",shell,0,1.94f,4.87f,.48f,.17f,.48f,PrimitiveType.Cylinder);
+            Part(feeder,"Status",lit,0,1.49f,4.589f,.45f,.037f,.015f,PrimitiveType.Cube);
+            Part(feeder,"Outlet",shell,0,1.77f,4.58f,.22f,.1f,.22f,PrimitiveType.Cylinder).localRotation=Quaternion.Euler(90,0,0);
             var ice=Ink(0x8CE6FF);
             // Keep the bright shuttle readable against a dark, enclosed upper bowl.
             var wall=Surface(0x081518);
@@ -90,18 +91,21 @@ namespace Featherline
             lastMouse=Input.mousePosition;
             Pose();SetCamera(true);DrawBall();
             if(verify){Application.runInBackground=true;StartCoroutine(CheckTraining());}
+            else SetupMatch();
         }
         void SwitchLab()
         {
             lab=!lab;player.gameObject.SetActive(!lab);rig.gameObject.SetActive(!lab);
+            opponent.root.gameObject.SetActive(!lab && singles);
             target.gameObject.SetActive(lab);shuttle.gameObject.SetActive(true);
             if(lab){SetView();Rebuild();}
+            else if(singles)Present(true);
             else {SetCamera(true);DrawBall();}
         }
         void SetCamera(bool snap)
         {
             var m=practice;
-            Vector3 ball=World(m.Phase==Stage.Rest?m.Path.Last.P:m.Ball.P);
+            Vector3 ball=singles && duel.State==RallyState.Serve?HeldBall():World(m.Phase==Stage.Rest?m.Path.Last.P:m.Ball.P);
             float rear=(float)m.Z;
             Vector3 dest=broadcast?new Vector3(0,7.2f,-14f):
                 new Vector3((float)m.X*.74f+.64f,2.72f,Mathf.Min(-7.75f,rear-4.45f));
@@ -174,16 +178,8 @@ namespace Featherline
             if(!manual)aim.y=s==Shot.Drop?1.85f:5.75f;
             practice.Request(s,aim.x,aim.y);
         }
-        void Train()
+        void ReadAim()
         {
-            if(verify)return;
-            if(Input.GetKeyDown(KeyCode.Escape))Application.Quit();
-            if(Input.GetKeyDown(KeyCode.P))paused=!paused;
-            if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
-            if(Input.GetKeyDown(KeyCode.H)){assists=!assists;DrawBall();}
-            if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
-            for(int i=0;i<3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
-            if(paused)return;
             Vector3 mouse=Input.mousePosition;
             if((mouse-lastMouse).sqrMagnitude>2){
                 lastMouse=mouse;
@@ -197,6 +193,18 @@ namespace Featherline
                 }
                 if(!manual)aim=new Vector2(0,5.75f);
             }
+        }
+        void Train()
+        {
+            if(verify)return;
+            if(Input.GetKeyDown(KeyCode.Escape))Application.Quit();
+            if(Input.GetKeyDown(KeyCode.P))paused=!paused;
+            if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
+            if(Input.GetKeyDown(KeyCode.H)){assists=!assists;DrawBall();}
+            if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
+            for(int i=0;i<3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
+            if(paused)return;
+            ReadAim();
             if(Input.GetMouseButtonDown(0))Choose(Shot.Smash);
             if(Input.GetMouseButtonDown(1))Choose(Shot.Clear);
             if(Input.GetKeyDown(KeyCode.Q)||Input.GetMouseButtonDown(3))Choose(Shot.Drop);
@@ -206,7 +214,7 @@ namespace Featherline
             if(impact>0){impact-=Time.unscaledDeltaTime;return;}
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
-        void OnApplicationFocus(bool focused){if(!focused && !verify && !lab && practice!=null && practice.Attempts>0)paused=true;}
+        void OnApplicationFocus(bool focused){if(!focused && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
 
         GUIStyle txt;
         void Words(float x,float y,float width,string text,int size,Color color,TextAnchor anchor=TextAnchor.MiddleLeft)
@@ -247,7 +255,7 @@ namespace Featherline
             }
             Fill(0,h-78,w,78,bg);
             Words(0,h-73,w,"WASD  移动      Shift  加速      空格  起跳          左键  进攻      右键  高远      Q  吊球          鼠标瞄准对方场地",19,Color.white,TextAnchor.MiddleCenter);
-            Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F2 飞行测试     Esc 退出",16,dim,TextAnchor.MiddleCenter);
+            Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 退出",16,dim,TextAnchor.MiddleCenter);
         }
     }
 }

@@ -14,6 +14,15 @@ Windows x64 独立程序位于 Builds/Training。通过参数 `--training-test` 
 
 日志保存在 Builds/training-checks.log、Builds/TrainingBatch.log 和 Builds/TrainingPlayer.log。
 
+## v0.3 人机单打
+
+- [x] 运行 `pnpm test -- Tests && pnpm build`，47 项通过。覆盖短球与长球的斜对角发球、发球权、两局结束、决胜局、14 平和 20 平，包含逐拍模拟到 21 比 20 的一整局。
+- [x] E 盘的 Unity 6000.3.30f1 成功打包 Windows x64。独立程序以 `--singles-test` 在 1280 × 720 下跑完 45 个回合，最长 9 拍，3 次间歇、3 次换边。13,386 次相机采样中球心出画 0 次。第二局脚本主动放弃接球，以便检验决胜局。比分仅用于覆盖流程。
+- [x] 赛后进入训练、返回结算和重开通过。用同一个包执行 `--training-test`，定点、四角、随机练习均接到 6 个来球。
+- [ ] 真人检查键鼠反应、完整记分牌遮挡、电脑难度和长时间帧率。相机预览不含操作界面。
+
+日志位于 Builds/singles-checks.log、Builds/SinglesBatch.log、Builds/SinglesPlayer.log 和 Builds/TrainingV3.log。构建日志中的访问令牌刷新和运行日志中的 D3D12 调试队列提示未阻止打包及本次自动回归。
+
 ## v0.4 正式试玩清单
 
 在 Windows 独立包上执行，每项注明构建版本、分辨率、复现步骤、实测数据、截图或日志路径。空框代表尚待验证。

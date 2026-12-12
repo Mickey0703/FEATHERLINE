@@ -72,6 +72,24 @@ namespace Featherline
         }
         public static Flight AimFrom(V3 origin,Shot shot,double x,double z,double power)
         {
+            return Solve(origin,shot,x,z,power,null);
+        }
+        public static Flight Serve(bool right,bool deep)
+        {
+            int side=right?1:-1;
+            return Solve(new V3(side*.85,1.09,-2.22),Shot.Clear,-side*(deep?1.38:.65),
+                deep?6.16:2.45,1,deep?.86:.365);
+        }
+        // Every athlete plays from negative Z in their own frame.
+        public Flight Opposite()
+        {
+            var copy=new Flight{Peak=Peak,Clearance=Clearance,Result=Result};
+            foreach(var s in Path)
+                copy.Path.Add(new Sample(new V3(-s.P.X,s.P.Y,-s.P.Z),new V3(-s.V.X,s.V.Y,-s.V.Z),s.Time));
+            return copy;
+        }
+        static Flight Solve(V3 origin,Shot shot,double x,double z,double power,double? elevation)
+        {
             if(!(power>=0.6 && power<=1.4 && z>0 && z<=9 && Math.Abs(x)<=4)) throw new ArgumentOutOfRangeException();
             double dx=x-origin.X, dz=z-origin.Z, distance=Math.Sqrt(dx*dx+dz*dz);
             // Clear and drop: choose elevation and solve speed. Smash: solve angle at fixed speed.
@@ -79,6 +97,7 @@ namespace Featherline
             double lo=fast ? -0.8 : 1, hi=fast ? 0.25 : 85;
             double angle=shot==Shot.Clear ? 0.72 : 0.155;
             if(shot==Shot.Drop && origin.Y<2.55) angle+=Math.Min(.6,(2.55-origin.Y)*.38);
+            if(elevation.HasValue)angle=elevation.Value;
             double speed=origin.Y>=2.7 ? 62 : 36;
             if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
             for(int i=0;i<21;i++)

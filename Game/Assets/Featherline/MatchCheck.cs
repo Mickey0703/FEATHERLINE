@@ -1,0 +1,57 @@
+using UnityEngine;
+namespace Featherline
+{
+    public sealed partial class CourtView
+    {
+        System.Collections.IEnumerator CheckSingles()
+        {
+            yield return null;
+            foreach(char ch in "玩家电脑局点赛点交换场地总得分制胜分最长回合重开比赛"){
+                if(!ui.HasCharacter(ch)){Debug.LogError("Missing character "+ch);Application.Quit(2);yield break;}
+            }
+            Rematch(47);
+            bool served=false,returned=false,interval=false,swapped=false;
+            int samples=0,outside=0,breaks=0,ends=0;
+            Capture("Service");
+            for(int i=0;i<90000 && duel.State!=RallyState.Final;i++){
+                var m=duel.Home;
+                if(duel.State==RallyState.Serve && duel.Score.AServes)Hit(Shot.Clear);
+                float dx=0,dz=0;
+                if(m.Phase==Stage.Incoming && duel.Games.Count!=1){
+                    dx=(float)(m.Landing.X-m.X);dz=(float)(m.Landing.Z-m.Z);
+                    if(m.Reached){
+                        manual=true;bool drop=duel.Rally%4<2;
+                        aim=new Vector2(duel.Away.X>0?2.38f:-2.38f,drop?1.4f:5.8f);
+                        Hit(drop?Shot.Drop:Shot.Smash);
+                    }
+                }
+                var before=duel.State;
+                float scale=Mathf.Max(.6f,Mathf.Sqrt(dx*dx+dz*dz));
+                UpdateRally(1d/60,dx/scale,dz/scale,true);
+                if(before!=duel.State && duel.State==RallyState.Interval){interval=true;breaks++;}
+                if(before==RallyState.BetweenGames && duel.State==RallyState.Serve)ends++;
+                if(before==RallyState.Interval && duel.State==RallyState.Serve && duel.Score.GamesA==1 && duel.Score.GamesB==1)swapped=duel.Score.Swapped;
+                if(duel.State==RallyState.Play){
+                    var vp=eye.WorldToViewportPoint(shuttle.position);
+                    samples++;
+                    if(vp.z<=0 || vp.x<0 || vp.x>1 || vp.y<0 || vp.y>1)outside++;
+                    if(!served && duel.Rally==1 && duel.Timer>.62){Capture("Singles");served=true;}
+                    if(!returned && duel.Rally>=3 && duel.Timer>.05){Capture("Attack");returned=true;}
+                }
+                if(i%300==0)yield return null;
+            }
+            bool done=duel.Score.Finished && interval && swapped && breaks==3 && ends==2 && served && returned;
+            Debug.Log("MATCH games="+string.Join(" / ",duel.Games.ToArray())+" rallies="+duel.Points+" longest="+duel.Longest+" intervals="+breaks+" endChanges="+(ends+(swapped?1:0)));
+            Debug.Log("SINGLES_CAMERA samples="+samples+" outside="+outside);
+            var original=duel;
+            SetSingles(false);
+            bool drill=feeder.gameObject.activeSelf && !opponent.root.gameObject.activeSelf;
+            SetSingles(true);
+            bool resume=duel==original && duel.Score.Finished;
+            Rematch(81);
+            bool reset=duel.Points==0 && duel.Rally==0 && duel.State==RallyState.Serve && !duel.Score.Swapped;
+            Debug.Log("MATCH_FINISHED="+done+" TRAINING="+drill+" RESUME="+resume+" RESTART="+reset);
+            Application.Quit(done&&drill&&resume&&reset&&outside==0?0:1);
+        }
+    }
+}

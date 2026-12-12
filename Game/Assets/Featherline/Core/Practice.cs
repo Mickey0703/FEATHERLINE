@@ -55,7 +55,7 @@ namespace Featherline
             return Phase==Stage.Incoming && p.Z<-.03 && p.Y>.42+Height &&
                 dx*dx+dz*dz+dy*dy<1.55 && p.Z>Z-.55 && p.Y<=2.58+Height;
         }
-        public void Step(double horizontal,double forward,bool sprint)
+        public void Move(double horizontal,double forward,bool sprint)
         {
             double speed=(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
@@ -67,19 +67,29 @@ namespace Featherline
             Stride+=Math.Sqrt(VX*VX+VZ*VZ)*Tick*4.3;
             Jump+=Tick;Height=Math.Max(0,5.5*Jump*(.59-Jump));
             Swing+=Tick;Time+=Tick;Clock+=Tick;
+        }
+        public bool TryContact()
+        {
+            if(Phase!=Stage.Incoming || !Armed.HasValue)return false;
+            buffer-=Tick;
+            if(Reached){
+                Stroke=Armed.Value;Contact=Ball.P;Swing=0;Hits++;Returned=true;
+                Armed=null;return true;
+            }
+            if(buffer<=0)Armed=null;
+            return false;
+        }
+        public void Step(double horizontal,double forward,bool sprint)
+        {
+            Move(horizontal,forward,sprint);
             if(Phase==Stage.Ready || Phase==Stage.Rest){
                 if(Time>=(Phase==Stage.Ready?ReadyTime:1.04))Feed();
                 return;
             }
-            if(Phase==Stage.Incoming && Armed.HasValue){
-                buffer-=Tick;
-                if(Reached){
-                    Stroke=Armed.Value;Contact=Ball.P;Swing=0;Hits++;Returned=true;
-                    Path=Flight.AimFrom(Contact,Stroke,AimX,AimZ,1);
-                    Armed=null;Phase=Stage.Returning;Time=0;
-                    return;
-                }
-                if(buffer<=0)Armed=null;
+            if(TryContact()){
+                Path=Flight.AimFrom(Contact,Stroke,AimX,AimZ,1);
+                Phase=Stage.Returning;Time=0;
+                return;
             }
             if(Time>=Path.Last.Time){
                 Armed=null;

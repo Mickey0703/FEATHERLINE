@@ -90,6 +90,7 @@ class Checks
         early.Request(Shot.Clear,0,6);
         while(early.Phase==Stage.Incoming)early.Step(0,0,false);
         Check(!early.Returned && early.Hits==0,"early input expires before contact");
+        SinglesChecks.Run(Check);
         Console.WriteLine("{0} passed, {1} failed",count-failed,failed);
         return failed==0?0:1;
     }
