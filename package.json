@@ -1,0 +1,9 @@
+{
+  "name": "featherline",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node Tools/build.mjs test",
+    "build": "node Tools/build.mjs build"
+  }
+}
