@@ -17,16 +17,16 @@ namespace Featherline
             var accent=Ink(swapped?0xF78A55:0xBCEF51);
             var navy=Surface(0x071313);
             for(int i=-2;i<=2;i++){
-                Part(root,"Wall pad",navy,i*2.1f,3.32f,10.37f,2.08f,1.54f,.09f,PrimitiveType.Cube);
-                Part(root,"Line",accent,i*2.1f,2.58f,10.31f,2.08f,.028f,.02f,PrimitiveType.Cube);
+                Part(root,"Wall pad",navy,i*2.1f,1.58f,9.6f,2.08f,1.54f,.09f,PrimitiveType.Cube);
+                Part(root,"Line",accent,i*2.1f,.84f,9.53f,2.08f,.028f,.02f,PrimitiveType.Cube);
             }
             // White inlaid end markers remain visible from the opposite baseline.
             var white=Ink(0xDFEFE7);
             for(int i=-1;i<=1;i++)
-                Part(root,"Logo",accent,i*.31f,3.31f,10.29f,.17f,.88f,.02f,PrimitiveType.Cube).localRotation=Quaternion.Euler(0,0,-22);
+                Part(root,"Logo",accent,i*.31f,1.57f,9.52f,.17f,.88f,.02f,PrimitiveType.Cube).localRotation=Quaternion.Euler(0,0,-22);
             for(int d=-1;d<=1;d+=2){
                 int n=swapped?1:2;
-                for(int i=0;i<n;i++)Part(root,"End index",white,d*3.18f+(i-(n-1)*.5f)*.24f,3.31f,10.27f,.093f,.54f,.025f,PrimitiveType.Cube);
+                for(int i=0;i<n;i++)Part(root,"End index",white,d*3.18f+(i-(n-1)*.5f)*.24f,1.57f,9.5f,.093f,.54f,.025f,PrimitiveType.Cube);
             }
             return root;
         }
@@ -34,7 +34,7 @@ namespace Featherline
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount);
+            duel=new Singles(true,Environment.TickCount){Difficulty=difficulty};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -53,7 +53,7 @@ namespace Featherline
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed);
+            duel=new Singles(true,seed){Difficulty=difficulty};
             practice=duel.Home;manual=false;impact=0;lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -91,14 +91,9 @@ namespace Featherline
         void PlaySingles()
         {
             if(verify)return;
-            if(Input.GetKeyDown(KeyCode.Escape)){Application.Quit();return;}
+
             if(duel.State==RallyState.Final){
                 if(Input.GetKeyDown(KeyCode.R)||Input.GetKeyDown(KeyCode.Return))Rematch(Environment.TickCount);
-                return;
-            }
-            if(Input.GetKeyDown(KeyCode.P))paused=!paused;
-            if(paused){
-                if(Input.GetKeyDown(KeyCode.R))Rematch(Environment.TickCount);
                 return;
             }
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
@@ -126,7 +121,10 @@ namespace Featherline
                 var state=duel.State;
                 duel.Step(h,f,sprint);lag-=Practice.Tick;
                 if(duel.Rally>rally){
-                    if(!verify)speaker.PlayOneShot(duel.Service?launch:strike,duel.LastA?1:.72f);
+                    if(!verify){
+                        if(duel.Service)speaker.PlayOneShot(launch,.72f);
+                        else CourtSound(duel.LastA?duel.Home:duel.Away,duel.LastA?1:.72f);
+                    }
                     if(!duel.Service && duel.LastA)impact=.036f;
                 }
                 if(duel.State==RallyState.Serve && state!=RallyState.Serve)snap=true;
@@ -135,13 +133,13 @@ namespace Featherline
         }
         void MatchHud()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            if(txt==null)txt=new GUIStyle(GUI.skin.label){font=ui,fontStyle=FontStyle.Bold};
-            float scale=Mathf.Min(Screen.width/1440f,Screen.height/900f),w=Screen.width/scale,h=Screen.height/scale;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
             Color white=Color.white;
             Fill(26,25,318,136,Panel);
+            Fill(26,25,318,3,Mint);
+            Fill(26,64,318,1,Hairline);
+            Fill(266,65,75,90,new Color(.14f,.30f,.22f,.42f));
             Words(45,31,169,"FEATHERLINE",17,Mint);
             Words(201,32,61,"局",15,Secondary,TextAnchor.MiddleCenter);
             Words(270,32,61,"分",15,Secondary,TextAnchor.MiddleCenter);
@@ -161,28 +159,28 @@ namespace Featherline
             Words(w-246,32,204,"第 "+duel.Number+" 局     "+label+"     "+duel.Rally+" 拍",19,white);
             Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+(s.Swapped?"B":"A")+" 端    /    15 分制",15,Secondary);
             bool final=state==RallyState.Final;
-            if(paused || final){
+            if(final){
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,588,4,Mint);
-                Words(left,top+19,588,paused?"比赛暂停":s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
                 Words(left,top+76,588,"玩家    "+s.GamesA+"  –  "+s.GamesB+"    电脑",26,white,TextAnchor.MiddleCenter);
                 Words(left,top+123,588,string.Join("       /       ",duel.Games.ToArray()),21,white,TextAnchor.MiddleCenter);
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合    "+duel.Longest+" 拍",18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+276,588,paused?"P 继续       R 重开比赛       Esc 退出":"Enter 再来一场       F1 训练       Esc 退出",20,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+276,588,"Enter 再来一场       F1 训练       Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
                 return;
             }
             bool serve=state==RallyState.Serve;
             bool playing=state==RallyState.Play;
             string tip;
             if(serve)tip=(s.ServeRight?"右区":"左区")+(s.AServes?"   你发球":"   电脑发球");
-            else if(playing)tip=practice.Phase==Stage.Returning?"准备回位":practice.Reached?"现在击球":practice.Armed.HasValue?"已引拍":"移向蓝圈";
+            else if(playing)tip=practice.Phase==Stage.Returning?"准备回位":practice.Reached?"现在击球":practice.Armed.HasValue?"已引拍":Hint(0)?"移向蓝圈":"准备接球";
             else{
                 string reason=duel.Reason==Finish.Winner?"落地":duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
                 tip=(duel.WonA?"玩家":"电脑")+"得分   "+reason;
             }
-            if(assists || !playing){
+            if(Hint(1) || !playing){
                 bool hot=playing&&practice.Reached;
                 Fill(26,h-151,249,46,hot?Mint:Panel);
                 Words(26,h-146,249,tip,21,hot?Panel:white,TextAnchor.MiddleCenter);
@@ -197,7 +195,7 @@ namespace Featherline
             string controls=serve&&s.AServes?"左键 / Q   发短球             右键 / Enter   发高远球":
                 "WASD  移动      Shift  加速      空格  起跳          左键  进攻      右键  高远      Q  吊球      鼠标  瞄准";
             Words(0,h-73,w,controls,19,white,TextAnchor.MiddleCenter);
-            Words(0,h-39,w,"F1 自由训练      Tab 视角      H 提示      P 暂停 / 重开      Esc 退出",16,Secondary,TextAnchor.MiddleCenter);
+            Words(0,h-39,w,"F1 自由训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

@@ -17,7 +17,7 @@ namespace Featherline
         AudioClip strike,launch;
         Font ui;
         readonly string[] drills={"定点喂球","四角步法","随机落点"};
-        readonly string[] strokes={"高远球","吊球","进攻球"};
+
 
         Transform Ring(string label,Material mat,float radius)
         {
@@ -73,8 +73,6 @@ namespace Featherline
                     if(d>0)Box("Rafter",beam,0,11.6f,n*2.6f,22,.46f,.24f).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                     Box("Ceiling lights",ice,d*4.5f,11.29f,n*2.6f,3.2f,.05f,.2f).GetComponent<Renderer>().shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
-                for(int n=0;n<3;n++)
-                    Box("Corner mark",lit,d*7.2f+n*.35f,3.45f,10.38f,.2f,1.4f,.026f).transform.localRotation=Quaternion.Euler(0,0,-21);
             }
             feedRing=Ring("Landing",ice,.46f);
             aimRing=Ring("Aim",lit,.285f);
@@ -89,6 +87,7 @@ namespace Featherline
             }
             RenderSettings.ambientLight=new Color(.43f,.45f,.45f);
             lastMouse=Input.mousePosition;
+            Venue();SoundCheck();
             Pose();SetCamera(true);DrawBall();
             if(verify){Application.runInBackground=true;StartCoroutine(CheckTraining());}
             else SetupMatch();
@@ -142,16 +141,17 @@ namespace Featherline
         }
         void DrawBall()
         {
+            Effects();
             var m=practice;
             Sample sample=m.Phase==Stage.Rest?m.Path.Last:m.Ball;
             shuttle.gameObject.SetActive(m.Phase!=Stage.Ready);
             shuttle.position=World(sample.P);
             shuttle.forward=World(sample.V);
-            feedRing.gameObject.SetActive(assists && m.Phase==Stage.Incoming);
+            feedRing.gameObject.SetActive(Hint(0) && m.Phase==Stage.Incoming);
             feedRing.position=World(m.Landing)+Vector3.up*.025f;
-            aimRing.gameObject.SetActive(assists);
+            aimRing.gameObject.SetActive(Hint(2));
             aimRing.position=new Vector3(aim.x,.023f,aim.y);
-            int n=m.Phase==Stage.Incoming||m.Phase==Stage.Returning?15:0;
+            int n=Hint(3) && (m.Phase==Stage.Incoming||m.Phase==Stage.Returning)?15:0;
             arc.positionCount=n;
             for(int i=0;i<n;i++)arc.SetPosition(i,World(m.Path.At(m.Time-i*.006).P));
         }
@@ -162,7 +162,7 @@ namespace Featherline
                 Stage before=practice.Phase;
                 practice.Step(h,f,sprint);lag-=Practice.Tick;
                 if(before!=practice.Phase){
-                    if(practice.Phase==Stage.Returning){speaker.PlayOneShot(strike);impact=.044f;}
+                    if(practice.Phase==Stage.Returning){CourtSound(practice,1);impact=.044f;}
                     if(practice.Phase==Stage.Incoming)speaker.PlayOneShot(launch,.58f);
                 }
             }
@@ -197,8 +197,8 @@ namespace Featherline
         void Train()
         {
             if(verify)return;
-            if(Input.GetKeyDown(KeyCode.Escape))Application.Quit();
-            if(Input.GetKeyDown(KeyCode.P))paused=!paused;
+
+
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
             if(Input.GetKeyDown(KeyCode.H)){assists=!assists;DrawBall();}
             if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
@@ -214,28 +214,15 @@ namespace Featherline
             if(impact>0){impact-=Time.unscaledDeltaTime;return;}
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
-        void OnApplicationFocus(bool focused){if(!focused && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
+        void OnApplicationFocus(bool focused){if(!focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
 
-        GUIStyle txt;
-        void Words(float x,float y,float width,string text,int size,Color color,TextAnchor anchor=TextAnchor.MiddleLeft)
-        {
-            txt.fontSize=size;txt.normal.textColor=color;txt.alignment=anchor;
-            GUI.Label(new Rect(x,y,width,size*1.6f),text,txt);
-        }
-        static void Fill(float x,float y,float w,float h,Color color)
-        {
-            GUI.color=color;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=Color.white;
-        }
         void TrainingHud()
         {
-            if(Event.current.type!=EventType.Repaint)return;
-            if(txt==null)txt=new GUIStyle(GUI.skin.label){font=ui,fontStyle=FontStyle.Bold};
             var m=practice;
-            float s=Mathf.Min(Screen.width/1440f,Screen.height/900f),w=Screen.width/s,h=Screen.height/s;
-            GUI.matrix=Matrix4x4.Scale(new Vector3(s,s,1));
+            float w=canvasW,h=canvasH;
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
-            Words(44,30,265,"FEATHERLINE    /    02",17,lime);
+            Words(44,30,265,"FEATHERLINE    /    04",17,lime);
             Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};
@@ -246,16 +233,15 @@ namespace Featherline
             }
             string msg=m.Phase==Stage.Ready?"准备接球":m.Phase==Stage.Rest?
                 (!m.Returned?"未接到球":m.Path.Result==Verdict.In?"界内  +1":m.Path.Result==Verdict.Net?"下网":"界外"):
-                m.Phase==Stage.Returning?strokes[(int)m.Stroke]:m.Armed.HasValue?"已引拍":m.Reached?"现在击球":"移向蓝圈";
-            if(paused)msg="已暂停    P  继续";
-            if(assists || paused || m.Phase==Stage.Rest){
+                m.Phase==Stage.Returning?techniques[(int)Flight.Select(m.Stroke,m.Contact)]:m.Armed.HasValue?"已引拍":m.Reached?"现在击球":Hint(0)?"移向蓝圈":"准备接球";
+            if(page==Page.Play && (Hint(1) || m.Phase==Stage.Rest)){
                 bool hot=m.Reached&&!paused;
                 Fill(24,h-154,212,45,hot?lime:bg);
                 Words(24,h-150,212,msg,22,hot?bg:Color.white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-78,w,78,bg);
             Words(0,h-73,w,"WASD  移动      Shift  加速      空格  起跳          左键  进攻      右键  高远      Q  吊球          鼠标瞄准对方场地",19,Color.white,TextAnchor.MiddleCenter);
-            Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 退出",16,dim,TextAnchor.MiddleCenter);
+            Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
         }
     }
 }

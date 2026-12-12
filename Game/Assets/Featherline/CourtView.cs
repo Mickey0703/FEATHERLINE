@@ -23,7 +23,7 @@ namespace Featherline
         {
             var m=new Material(courtShader);
             m.color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
-            m.SetFloat("_Glossiness",gloss);
+            m.SetFloat("_Smoothness",gloss);
             return m;
         }
         GameObject Piece(string label,Material mat,Vector3 position,Vector3 scale,PrimitiveType kind=PrimitiveType.Cube)
@@ -45,6 +45,7 @@ namespace Featherline
         void Start()
         {
             Application.targetFrameRate=120;
+            QualitySettings.vSyncCount=0;
             eye=new GameObject("Baseline").AddComponent<Camera>();
             eye.clearFlags=CameraClearFlags.SolidColor;
             eye.backgroundColor=new Color32(9,20,16,255);
@@ -103,12 +104,16 @@ namespace Featherline
             arc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             arc.widthMultiplier=.046f;
             SetupTraining();
+            StartUI();
+            if(profileTest)StartCoroutine(CheckPreview());
         }
         void Capture(string name)
         {
+            PaintUI();Canvas.ForceUpdateCanvases();
             var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
             var previous=RenderTexture.active;
             eye.targetTexture=buffer;
+            Canvas.ForceUpdateCanvases();
             eye.Render();
             RenderTexture.active=buffer;
             Texture2D photo=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
@@ -123,9 +128,9 @@ namespace Featherline
         }
         void SetView()
         {
-            eye.transform.position=side?new Vector3(15,6,0):new Vector3(0,6.1f,-13);
+            eye.transform.position=side?new Vector3(9.35f,5.4f,0):new Vector3(0,6.1f,-13);
             eye.transform.LookAt(new Vector3(0,side?3.35f:1.95f,0));
-            eye.fieldOfView=side?47:56;
+            eye.fieldOfView=side?64:56;
         }
         void Rebuild()
         {
@@ -137,6 +142,7 @@ namespace Featherline
         }
         void Update()
         {
+            if(UIInput())return;
             if(Input.GetKeyDown(KeyCode.F2))SwitchLab();
             if(!lab){
                 if(!verify && Input.GetKeyDown(KeyCode.F1))SetSingles(!singles);
@@ -151,7 +157,7 @@ namespace Featherline
         }
         void OnGUI()
         {
-            if(!lab){if(singles)MatchHud();else TrainingHud();return;}
+            if(!lab || page!=Page.Play)return;
             if(flight==null)return;
             Event e=Event.current;
             if(e.type==EventType.KeyDown){
@@ -162,7 +168,7 @@ namespace Featherline
                 if(e.keyCode==KeyCode.Space)Rebuild();
                 if(e.keyCode==KeyCode.S){rate=rate==1?.32f:1;Rebuild();}
                 if(e.keyCode==KeyCode.Tab){side=!side;SetView();}
-                if(e.keyCode==KeyCode.Escape)Application.Quit();
+                if(e.keyCode==KeyCode.Escape)SwitchLab();
             }
             if(e.type==EventType.ScrollWheel){
                 power=Math.Max(.7,Math.Min(1.3,power-.05*Math.Sign(e.delta.y)));Rebuild();

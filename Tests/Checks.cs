@@ -17,7 +17,16 @@ class Checks
             Console.WriteLine("z={0:F3}m peak={1:F2}m net={2:F2}m speed={3:F1}m/s time={4:F3}s",f.Last.P.Z,f.Peak,f.Clearance,f.Path[0].V.Norm,f.Last.Time);
         Check(clear.Result==Verdict.In && Math.Abs(clear.Last.P.Z-5.7)<.002,"high clear reaches backcourt");
         Check(drop.Result==Verdict.In && Math.Abs(drop.Last.P.Z-1.6)<.002,"drop lands in forecourt");
-        Check(smash.Result==Verdict.In && Math.Abs(smash.Last.P.Z-4)<.002,"smash reaches target");
+        Check(smash.Result==Verdict.In && smash.TapeTouch && smash.Last.P.Z<4 &&
+            smash.Opposite().TapeTouch,"brushing the tape slows but clears the net");
+        var clean=Flight.Aim(Shot.Smash,0,4.9,1);
+        Check(!clean.TapeTouch && clean.Result==Verdict.In && Math.Abs(clean.Last.P.Z-4.9)<.002,"clean smash reaches target");
+        var low=new V3(0,1.4,-1.6);
+        Check(Flight.Select(Shot.Clear,low)==Technique.Lift && Flight.Select(Shot.Smash,low)==Technique.Drive &&
+            Flight.Select(Shot.Drop,low)==Technique.Net,"low contacts select lift, drive and net shot");
+        Check(Flight.AimFrom(low,Shot.Clear,0,5.7,1).Result==Verdict.In &&
+            Flight.AimFrom(low,Shot.Smash,0,5.7,1).Result==Verdict.In &&
+            Flight.AimFrom(low,Shot.Drop,0,1.3,1).Result==Verdict.In,"low returns clear the net");
         Check(clear.Peak>drop.Peak && clear.Last.Time>drop.Last.Time && drop.Last.Time>smash.Last.Time,"flight profiles differ");
         Check(smash.At(.08).V.Norm<smash.Path[0].V.Norm,"drag slows smash");
         Check(Flight.Aim(Shot.Clear,0,6.4,1.3).Result==Verdict.Out,"overhit clear");

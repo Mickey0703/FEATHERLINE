@@ -14,6 +14,7 @@ namespace Featherline
         public RallyState State {get;private set;}
         public int Rally,Longest,TotalA,TotalB,WinnersA,WinnersB;
         public bool LastA,WonA,Service;
+        public int Difficulty=1;
         public Finish Reason;
         public double Timer;
         public int Number {get{return Math.Min(3,Games.Count+(Score.GameOver?0:1));}}
@@ -75,7 +76,7 @@ namespace Featherline
             striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
             receiver.Landing=receiver.Path.Last.P;
             striker.Time=receiver.Time=0;striker.Armed=receiver.Armed=null;
-            judged=leave=false;delay=.27+rand.NextDouble()*.15;
+            judged=leave=false;delay=.27+rand.NextDouble()*.15+(1-Difficulty)*.10;
             // A deep or wide recovery costs time. The computer must brake after its swing.
             wantX=Away.X*.33;wantZ=-3.65;
         }
@@ -95,6 +96,7 @@ namespace Featherline
             double dist=Math.Sqrt(dx*dx+dz*dz);
             double gain=Math.Max(1,dist);
             double pace=Away.Phase==Stage.Returning && Away.Swing<.33?.3:.81;
+            pace*=1+(Difficulty-1)*.18;
             Away.Move(pace*dx/gain,pace*dz/gain,false);
         }
 
@@ -112,7 +114,7 @@ namespace Featherline
             }else if(hit.Y>1.78 && (depth>4.95 || (depth>3 && roll>.69))){
                 choice=Shot.Drop;z=1.55+rand.NextDouble()*.98;
             }
-            double x=direction*(.52+rand.NextDouble()*1.12);
+            double x=direction*(.52+rand.NextDouble()*1.12)*(1+.32*(Difficulty-1));
             Away.Request(choice,x,z);
         }
 

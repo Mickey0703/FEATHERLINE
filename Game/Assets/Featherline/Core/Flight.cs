@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace Featherline
 {
     public enum Shot { Clear, Drop, Smash }
+    public enum Technique { Clear, Lift, Drop, Net, Smash, Drive }
     public enum Verdict { In, Out, Net }
 
     // Forward is +Z, the floor is Y=0 and the net lies on Z=0. All distances in metres.
@@ -30,6 +31,13 @@ namespace Featherline
         public static readonly V3 Origin=new V3(0,2.82,-4.65);
         public readonly List<Sample> Path=new List<Sample>();
         public double Peak, Clearance=double.NaN;
+        public bool TapeTouch;
+        public static Technique Select(Shot shot,V3 hit)
+        {
+            if(shot==Shot.Clear)return hit.Y<1.95?Technique.Lift:Technique.Clear;
+            if(shot==Shot.Drop)return hit.Z> -2.2?Technique.Net:Technique.Drop;
+            return hit.Y<2.12?Technique.Drive:Technique.Smash;
+        }
         public Verdict Result;
         public Sample Last { get { return Path[Path.Count-1]; } }
         public static bool Inside(V3 p){return Math.Abs(p.X)<=HalfWidth && p.Z>0 && p.Z<=End;}
@@ -83,7 +91,7 @@ namespace Featherline
         // Every athlete plays from negative Z in their own frame.
         public Flight Opposite()
         {
-            var copy=new Flight{Peak=Peak,Clearance=Clearance,Result=Result};
+            var copy=new Flight{Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
             foreach(var s in Path)
                 copy.Path.Add(new Sample(new V3(-s.P.X,s.P.Y,-s.P.Z),new V3(-s.V.X,s.V.Y,-s.V.Z),s.Time));
             return copy;
@@ -100,6 +108,17 @@ namespace Featherline
             if(elevation.HasValue)angle=elevation.Value;
             double speed=origin.Y>=2.7 ? 62 : 36;
             if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
+            if(!elevation.HasValue){
+                var kind=Select(shot,origin);
+                if(kind==Technique.Lift)angle=.84;
+                if(kind==Technique.Net || kind==Technique.Drive){
+                    double run=Math.Max(.12,-origin.Z)*distance/dz;
+                    double slope=(1.63-origin.Y)/run;
+                    double minimum=Math.Atan(slope)+.055;
+                    angle=kind==Technique.Net?Math.Max(minimum+.12,angle):Math.Max(minimum,.08);
+                    angle=Math.Min(angle,1.16);
+                }
+            }
             for(int i=0;i<21;i++)
             {
                 double m=(lo+hi)/2;
@@ -133,6 +152,12 @@ namespace Featherline
                                 f.Result=Verdict.Net;
                                 f.Path.Add(hit);
                                 return f;
+                            }
+                            // A shallow brush loses speed at the tape. Keep the fixed tick spacing.
+                            if(f.Clearance<.018){
+                                f.TapeTouch=true;
+                                V3 slowed=new V3(hit.V.X*.46,Math.Max(.36,hit.V.Y*.32),hit.V.Z*.42);
+                                n=new Sample(hit.P+slowed*(Step*(1-frac)),slowed,n.Time);
                             }
                         }
                     }
