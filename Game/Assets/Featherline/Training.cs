@@ -200,7 +200,7 @@ namespace Featherline
             float w=canvasW,h=canvasH;
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
-            Words(44,30,265,"FEATHERLINE    /    04.1",17,lime);
+            Words(44,30,265,"FEATHERLINE    /    05",17,lime);
             Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};
@@ -212,7 +212,7 @@ namespace Featherline
             string msg=m.Phase==Stage.Ready?"准备接球":m.Phase==Stage.Rest?
                 (!m.Returned?"未接到球":m.Path.Result==Verdict.In?"界内  +1":m.Path.Result==Verdict.Net?"下网":"界外"):
                 m.Path.NetContact.HasValue && m.Time>=m.Path.NetContact.Value.Time?(m.Path.TapeTouch?"擦网过网":"下网"):
-                m.Phase==Stage.Returning?techniques[(int)Flight.Select(m.Stroke,m.Contact)]:m.Armed.HasValue?"已引拍":m.Reached?"现在击球":Hint(0)?"移向蓝圈":"准备接球";
+                m.Phase==Stage.Returning?StrokeName(m):m.Armed.HasValue?"已引拍":m.Reached?"现在击球":Hint(0)?"移向蓝圈":"准备接球";
             if(page==Page.Play && (Hint(1) || m.Phase==Stage.Rest)){
                 bool hot=m.Reached&&!paused;
                 Fill(24,h-154,212,45,hot?lime:bg);

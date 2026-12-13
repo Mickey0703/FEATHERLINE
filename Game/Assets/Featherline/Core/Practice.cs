@@ -4,6 +4,7 @@ namespace Featherline
 {
     public enum Stage { Ready, Incoming, Returning, Rest }
     public enum Drill { Centre, Corners, Shuffle }
+    public enum Variant { Basic, Snap, Power, Jump, Slice, Cross }
     public sealed class Practice
     {
         public const double Tick=1.0/120;
@@ -23,7 +24,26 @@ namespace Featherline
         public double AimX,AimZ;
         public bool Guided=true;
         public double ReadyTime=1.4;
-        double buffer;
+        double buffer,prepare,changeAt;
+        public double Energy=100,Reserve=100;
+        public Shot? Visible;
+        public Variant Style;
+        public bool Deceived,Expired,HadWindow,Commanded;
+        public double Shortfall=99;
+        public double Explosive {get{return .70+.30*Math.Min(1,Energy/48);}}
+        public Practice Snapshot(){return (Practice)MemberwiseClone();}
+        public void NewBall(){
+            Visible=Armed=null;prepare=changeAt=0;Deceived=Expired=HadWindow=Commanded=false;
+            Shortfall=99;Style=Variant.Basic;
+        }
+        public void Rest(double amount,double reserve){
+            Reserve=Math.Min(100,Reserve+reserve);
+            Energy=Math.Min(Reserve,Energy+amount);
+        }
+        void Spend(double amount){
+            Reserve=Math.Max(60,Reserve-amount*.042);
+            Energy=Math.Max(0,Energy-amount);
+        }
         readonly Random random=new Random(612);
         static readonly double[,] corners={{-1.92,5.85},{1.92,5.85},{-1.70,2.25},{1.70,2.25}};
         static double Clamp(double x,double lo,double hi){return Math.Max(lo,Math.Min(hi,x));}
@@ -31,18 +51,28 @@ namespace Featherline
         public void Request(Shot choice,double x,double z)
         {
             if(Phase!=Stage.Incoming)return;
+            Commanded=true;
+            if(!Armed.HasValue || Armed.Value!=choice){
+                if(Visible.HasValue && Visible.Value!=choice)changeAt=Clock;
+                prepare=0;
+            }
             Armed=choice;
             buffer=Guided?.72:.44;
             AimX=Guided?Clamp(x,-Flight.HalfWidth,Flight.HalfWidth):Clamp(x,-3.1,3.1);
             AimZ=Guided?Clamp(z,.01,Flight.End):Clamp(z,.45,7.15);
         }
-        public void Leap(){if(Jump>.72)Jump=0;}
+        double takeoff=1;
+        public void Leap(){
+            if(Jump<=.72)return;
+            takeoff=Explosive;Jump=0;Spend(13);
+        }
         public void Hold(){
             if(Armed.HasValue && Phase==Stage.Incoming)buffer=Math.Max(buffer,.15);
         }
 
         void Feed()
         {
+            NewBall();Rest(10,1);
             int i=Attempts%4;
             double x=0,z=4.78;
             if(Mode==Drill.Corners){x=corners[i,0];z=corners[i,1];}
@@ -70,7 +100,22 @@ namespace Featherline
                     horizontal=dx*.55;forward=dz*.55;
                 }
             }
-            double speed=(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
+            if(Phase==Stage.Incoming){
+                if(Armed.HasValue){
+                    prepare+=Tick;
+                    if(prepare>=.1 && (changeAt==0 || Clock-changeAt>.21))Visible=Armed;
+                }
+                var b=Ball.P;
+                if(b.Z<0){
+                    var d=b+new V3(-X,-Height-1.48,-Z-.29);
+                    Shortfall=Math.Min(Shortfall,Math.Max(0,d.Norm-Math.Sqrt(1.55)));
+                    HadWindow|=CanReach(b);
+                }
+            }
+            double effort=Math.Min(1,Math.Sqrt(horizontal*horizontal+forward*forward));
+            if(effort>.24)Spend(Tick*effort*(sprint?10:2.3));
+            else if(Height==0 && Swing>.32)Rest(6.5*Tick,0);
+            double speed=Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
             bool braking=Guided && horizontal==0 && forward==0;
             double correction=Math.Min(1,Tick*(Height>0?5:braking?42:27)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
@@ -79,7 +124,7 @@ namespace Featherline
             if(Math.Abs(X)>=3.45)VX=0;
             if(Z<=-7.28||Z>=-.38)VZ=0;
             Stride+=Math.Sqrt(VX*VX+VZ*VZ)*Tick*4.3;
-            Jump+=Tick;Height=Math.Max(0,5.5*Jump*(.59-Jump));
+            Jump+=Tick;Height=Math.Max(0,5.5*takeoff*Jump*(.59-Jump));
             Swing+=Tick;Time+=Tick;Clock+=Tick;
         }
         public bool TryContact()
@@ -88,9 +133,16 @@ namespace Featherline
             buffer-=Tick;
             if(Reached){
                 Stroke=Armed.Value;Contact=Ball.P;Swing=0;Hits++;Returned=true;
-                Armed=null;return true;
+                Deceived=Visible.HasValue && Visible.Value!=Stroke;
+                bool overhead=Stroke==Shot.Smash && Contact.Y>=2.12;
+                Style=Variant.Basic;
+                if(overhead)Style=Height>.12?Variant.Jump:prepare>=.23?Variant.Power:Variant.Snap;
+                if(Stroke==Shot.Drop && Contact.Z<=-2.2 && (Deceived||prepare>.23))Style=Variant.Slice;
+                if(Stroke==Shot.Drop && Contact.Z> -2.2 && Contact.X*AimX<0 && Math.Abs(AimX-Contact.X)>1.75)Style=Variant.Cross;
+                Spend((overhead?(Style==Variant.Snap?5:11):2)+(Deceived?4:0));
+                Armed=Visible=null;return true;
             }
-            if(buffer<=0)Armed=null;
+            if(buffer<=0){Armed=Visible=null;Expired=true;changeAt=0;}
             return false;
         }
         public void Step(double horizontal,double forward,bool sprint)
@@ -113,7 +165,9 @@ namespace Featherline
             }
         }
         public Flight ReturnFlight(){
-            return Guided?Flight.Guided(Contact,Stroke,AimX,AimZ):Flight.AimFrom(Contact,Stroke,AimX,AimZ,1);
+            double smash=Style==Variant.Jump?62:Style==Variant.Power?45:36;
+            double? angle=Style==Variant.Slice?.085:Style==Variant.Cross?.36:(double?)null;
+            return Flight.StrokePath(Contact,Stroke,AimX,AimZ,Guided,smash*Explosive,angle);
         }
     }
 }

@@ -166,11 +166,11 @@ namespace Featherline
             float time=(float)m.Swing;
             bool armed=m.Armed.HasValue;
             Vector3 hit=World(m.Contact)-pos;
-            float follow=Mathf.Clamp01(time/.26f),release=Mathf.SmoothStep(0,1,(time-.24f)/.26f);
+            float follow=Mathf.Clamp01(time/(m.Style==Variant.Snap?.18f:m.Style==Variant.Power?.31f:.26f)),release=Mathf.SmoothStep(0,1,(time-.24f)/.26f);
             float crouch=(1-release)*Mathf.Clamp01((1.32f-hit.y)*1.1f);
             Vector3 hips=new Vector3(0,.89f+.042f*move*Mathf.Cos(2*phase)-crouch*.22f-absorb*.083f,.01f);
             float read=m.Phase==Stage.Incoming && m.Ball.P.Z<0 ? Mathf.Clamp01((float)(4.25-m.Ball.P.Y))*Mathf.Clamp01(2.35f-Mathf.Abs((float)m.Ball.P.X-pos.x)):0;
-            float prep=armed?1:read*.66f;
+            float prep=m.Visible==Shot.Drop?.34f:m.Visible==Shot.Smash?1:m.Visible==Shot.Clear?.79f:armed?.55f:read*.66f;
             float reachSide=Mathf.Clamp(hit.x,-.58f,.58f)*(1-release);
             hips.x+=reachSide*.36f;
             float yaw=release*(prep*28+v.x*3)+(1-release)*Mathf.Lerp(-13,m.Stroke==Shot.Drop?-23:-44,follow);
@@ -205,6 +205,9 @@ namespace Featherline
                     Vector3 axis=new Vector3(.42f,1,.27f-.85f*prep).normalized;
                     Vector3 reach=(hit-shoulder).normalized;
                     Vector3 end=m.Stroke==Shot.Drop?new Vector3(.16f,1.26f,.54f):new Vector3(-.21f,1.08f,.51f);
+                    if(m.Style==Variant.Slice)end=new Vector3(-.12f,1.32f,.39f);
+                    if(m.Style==Variant.Cross)end=new Vector3(.32f*Mathf.Sign((float)m.AimX),1.07f,.46f);
+                    if(m.Style==Variant.Snap)end=new Vector3(.09f,1.38f,.5f);
                     if(read>0 && time>.5f && !serving){
                         Vector3 ball=World(m.Ball.P)-pos;
                         Vector3 to=(ball-shoulder).normalized;
@@ -219,7 +222,8 @@ namespace Featherline
                         axis=new Vector3(-.64f,-.58f,.5f).normalized;
                     }
                     racket.localPosition=hand;
-                    racket.localRotation=Quaternion.FromToRotation(Vector3.up,axis);
+                    float cut=m.Style==Variant.Slice?48:m.Style==Variant.Cross?35*Mathf.Sign((float)m.AimX):0;
+                    racket.localRotation=Quaternion.FromToRotation(Vector3.up,axis)*Quaternion.Euler(0,cut*(1-release),0);
                 }else if(serving)hand=new Vector3(-.045f,1.19f,.41f);
                 else hand+=Vector3.up*.30f*prep;
                 Vector3 elbow=Bend(shoulder,hand,.322f,new Vector3(sign*.68f,-1,-.45f));

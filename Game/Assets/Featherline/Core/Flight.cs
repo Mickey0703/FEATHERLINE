@@ -95,9 +95,14 @@ namespace Featherline
         // the launch speed again for the SAME destination. No in-flight steering.
         public static Flight Guided(V3 origin,Shot shot,double x,double z)
         {
+            return StrokePath(origin,shot,x,z,true,0,null);
+        }
+        public static Flight StrokePath(V3 origin,Shot shot,double x,double z,bool guided,double pace,double? elevation)
+        {
+            if(!guided)return Solve(origin,shot,x,z,1,elevation,pace);
             x=Math.Max(-HalfWidth+.001,Math.Min(HalfWidth-.001,x));
             z=Math.Max(.01,Math.Min(End-.001,z));
-            Flight direct=AimFrom(origin,shot,x,z,1);
+            Flight direct=Solve(origin,shot,x,z,1,elevation,pace);
             if(direct.Clearance>=.105 && Matches(direct,x,z))return direct;
             double depth=-origin.Z;
             double dx=x-origin.X,dz=z+depth;
@@ -185,7 +190,7 @@ namespace Featherline
                 copy.Path.Add(new Sample(new V3(-s.P.X,s.P.Y,-s.P.Z),new V3(-s.V.X,s.V.Y,-s.V.Z),s.Time));
             return copy;
         }
-        static Flight Solve(V3 origin,Shot shot,double x,double z,double power,double? elevation)
+        static Flight Solve(V3 origin,Shot shot,double x,double z,double power,double? elevation,double pace=0)
         {
             if(!(power>=0.6 && power<=1.4 && z>0 && z<=9 && Math.Abs(x)<=4)) throw new ArgumentOutOfRangeException();
             double dx=x-origin.X, dz=z-origin.Z, distance=Math.Sqrt(dx*dx+dz*dz);
@@ -194,7 +199,7 @@ namespace Featherline
             double lo=fast ? -0.8 : 1, hi=fast ? 0.25 : 85;
             double angle=shot==Shot.Clear ? 0.72 : 0.155;
             if(shot==Shot.Drop && origin.Y<2.55) angle+=Math.Min(.6,(2.55-origin.Y)*.38);
-            double speed=origin.Y>=2.7 ? 62 : 36;
+            double speed=pace>0?pace:origin.Y>=2.7 ? 62 : 36;
             if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
             if(elevation.HasValue)angle=elevation.Value;
             else {

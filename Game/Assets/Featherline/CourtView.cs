@@ -166,6 +166,7 @@ namespace Featherline
         }
         void Update()
         {
+            if(!verify && FilmInput())return;
             if(UIInput())return;
             if(Input.GetKeyDown(KeyCode.F2))SwitchLab();
             if(!lab){

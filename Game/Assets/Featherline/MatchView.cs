@@ -34,7 +34,7 @@ namespace Featherline
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){Difficulty=difficulty};
+            duel=new Singles(true,Environment.TickCount){Difficulty=difficulty,Adaptive=adaptive};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -53,7 +53,7 @@ namespace Featherline
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){Difficulty=difficulty};
+            duel=new Singles(true,seed){Difficulty=difficulty,Adaptive=adaptive};
             practice=duel.Home;ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -153,7 +153,7 @@ namespace Featherline
             string label=point && !s.GameOver?(matchPoint?"赛点":"局点"):s.A==s.B && s.A>=14?"平分":"单打";
             Fill(w-266,25,240,74,Panel);
             Words(w-246,32,204,"第 "+duel.Number+" 局     "+label+"     "+duel.Rally+" 拍",19,white);
-            Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+levels[difficulty]+"    /    15 分制",15,Secondary);
+            Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+levels[duel.Level]+"    /    15 分制",15,Secondary);
             bool final=state==RallyState.Final && duel.Timer>=.82;
             if(final){
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
@@ -163,8 +163,8 @@ namespace Featherline
                 Words(left,top+76,588,"玩家    "+s.GamesA+"  –  "+s.GamesB+"    电脑",26,white,TextAnchor.MiddleCenter);
                 Words(left,top+123,588,string.Join("       /       ",duel.Games.ToArray()),21,white,TextAnchor.MiddleCenter);
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+212,588,"最长回合    "+duel.Longest+" 拍",18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+276,588,"Enter 再来一场       F1 训练       Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
+                Words(left,top+276,588,"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
                 return;
             }
             bool serve=state==RallyState.Serve;
@@ -189,10 +189,10 @@ namespace Featherline
                 Words(w/2-212,h/2+3,424,s.A+" – "+s.B+"      Enter 提前继续",19,white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-77,w,77,Panel);
-            string controls=serve&&s.AServes?"左键 / J   发短球          右键 / K   发高远球          回球自动选点，M 切换精瞄":
+            string controls=serve&&s.AServes?"左键 / J   发短球          右键 / K   发高远球          按 M 切换落点方式":
                 "WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备";
             Words(0,h-73,w,controls,19,white,TextAnchor.MiddleCenter);
-            Words(0,h-39,w,"Shift 加速      空格 起跳      F1 训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
+            Words(0,h-39,w,"Shift 加速      空格 起跳      V 回放      F1 训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

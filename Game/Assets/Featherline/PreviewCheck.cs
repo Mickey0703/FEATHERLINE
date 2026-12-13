@@ -19,11 +19,11 @@ namespace Featherline
             Debug.Log("PREVIEW pipeline="+GraphicsSettings.currentRenderPipeline+" graphics="+SystemInfo.graphicsDeviceName);
             if(restore){
                 bool kept=sizeIndex==WidePreset && sizes[sizeIndex]==new Vector2Int(3000,2000)
-                    && Screen.width==3000 && Screen.height==2000 && full && aimMode==1;
+                    && Screen.width==3000 && Screen.height==2000 && full && aimMode==1 && adaptive && difficulty==4;
                 Debug.Log("PREFERENCES restored="+kept+" mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height+" aim="+aimNames[aimMode]);
                 Application.Quit(kept?0:1);yield break;
             }
-            sizeIndex=0;quality=1;full=false;difficulty=1;volume=7;aimMode=0;
+            sizeIndex=0;quality=1;full=false;difficulty=1;volume=7;aimMode=0;adaptive=false;
             for(int i=0;i<7;i++)hints[i]=i<4;
             sizeIndex=8;full=true;ApplyOptions(true);
             yield return new WaitForSecondsRealtime(.72f);
@@ -41,7 +41,11 @@ namespace Featherline
                 Change(5+i,1);
             }
             Change(13,1);Change(13,-1);
-            Change(3,1);Change(3,-1);
+            for(int tier=0;tier<5;tier++){
+                Change(3,1);if(duel.Level!=(tier+2)%5)throw new Exception("Difficulty mismatch");
+            }
+            Change(14,1);Capture("Adaptive");Change(14,-1);
+            Debug.Log("DIFFICULTY tiers="+levels.Length+" adaptive="+adaptive);
             SelectItem(12);SelectItem(2);Capture("Controls");SelectItem(0);
             SelectItem(1);yield return null;
             for(int i=0;i<149;i++)Advance(1d/60,0,0,false);
@@ -73,7 +77,7 @@ namespace Featherline
             Open(Page.Pause);Capture("Pause");SelectItem(1);
             if(page!=Page.Play||!singles||duel.Points!=0)throw new Exception("Pause restart failed");
             Debug.Log("UI_FLOW_OK hints=7 help training pause home restart");
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--ui-only")>=0){aimMode=1;SaveOptions();Application.Quit();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--ui-only")>=0){difficulty=4;adaptive=true;aimMode=1;SaveOptions();Application.Quit();yield break;}
             for(int i=0;i<3;i++){
                 quality=i==2?0:1;
                 ApplyOptions(false);
@@ -83,7 +87,7 @@ namespace Featherline
                 Capture("Results");
             }
             Open(Page.Home);SelectItem(3);
-            aimMode=1;ApplyOptions(true);SaveOptions();
+            difficulty=4;adaptive=true;aimMode=1;ApplyOptions(true);SaveOptions();
             yield return new WaitForSecondsRealtime(.8f);
             Debug.Log("SAVED_SETTINGS mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height);
             Application.Quit();

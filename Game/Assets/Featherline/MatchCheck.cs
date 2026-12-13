@@ -10,6 +10,19 @@ namespace Featherline
                 if(!ui.HasCharacter(ch)){Debug.LogError("Missing character "+ch);Application.Quit(2);yield break;}
             }
             Rematch(47);
+            duel.Home.X=duel.Away.X=0;duel.Home.Z=-4.35;duel.Away.Z=-3.65;
+            duel.Rally=1;duel.StartFlight(false,Flight.Aim(Shot.Clear,0,4.78,1));
+            while(!duel.LastA && duel.Home.Path.Last.Time-duel.Timer>.86)duel.Step(0,0,false);
+            Hit(Shot.Smash);
+            while(!duel.LastA && duel.Home.Path.Last.Time-duel.Timer>.52)duel.Step(0,0,false);
+            Present(true);Capture("Windup");
+            Hit(Shot.Drop);
+            for(int i=0;i<360 && !duel.LastA;i++)duel.Step(0,0,false);
+            for(int i=0;i<60;i++)duel.Step(0,0,false);
+            Present(true);Capture("Deception");
+            Debug.Log("DECEPTION wrongSteps="+duel.Brain.WrongSteps+" disguised="+practice.Deceived+" variant="+practice.Style);
+            if(duel.Brain.WrongSteps==0 || !practice.Deceived){Application.Quit(3);yield break;}
+            Rematch(47);
             bool served=false,returned=false,interval=false,swapped=false;
             int samples=0,outside=0,breaks=0,ends=0;
             Capture("Service");
@@ -43,6 +56,13 @@ namespace Featherline
             bool done=duel.Score.Finished && interval && swapped && breaks==3 && ends==2 && served && returned;
             Debug.Log("MATCH games="+string.Join(" / ",duel.Games.ToArray())+" rallies="+duel.Points+" longest="+duel.Longest+" intervals="+breaks+" endChanges="+(ends+(swapped?1:0)));
             Debug.Log("SINGLES_CAMERA samples="+samples+" outside="+outside);
+            int savedPoints=duel.Points;
+            double savedTime=duel.Timer;
+            EnterFilm();playhead=duel.Film.Duration*.72;ShowFrame();Capture("Replay");
+            playhead=duel.Film.Duration;ShowFrame();LeaveFilm();
+            bool preserved=duel.Points==savedPoints && duel.Timer==savedTime && !viewing;
+            Debug.Log("REPLAY restored="+preserved+" frames="+duel.Film.Count+" cause="+duel.LastInsight);
+            done &= preserved;
             var original=duel;
             SetSingles(false);
             bool drill=feeder.gameObject.activeSelf && !opponent.root.gameObject.activeSelf;
