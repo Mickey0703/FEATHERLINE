@@ -23,6 +23,8 @@ namespace Featherline
             Debug.Log("DECEPTION wrongSteps="+duel.Brain.WrongSteps+" disguised="+practice.Deceived+" variant="+practice.Style);
             if(duel.Brain.WrongSteps==0 || !practice.Deceived){Application.Quit(3);yield break;}
             Rematch(47);
+            if(ScoreColor(11,4,false)!=Color.white || ScoreColor(21,20,true)!=GameGold ||
+                ScoreColor(12,15,true)!=Color.white){Application.Quit(5);yield break;}
             bool served=false,returned=false,interval=false,swapped=false;
             int samples=0,outside=0,breaks=0,ends=0;
             Capture("Service");
@@ -41,7 +43,13 @@ namespace Featherline
                 var before=duel.State;
                 float scale=Mathf.Max(.6f,Mathf.Sqrt(dx*dx+dz*dz));
                 UpdateRally(1d/60,dx/scale,dz/scale,true);
-                if(before!=duel.State && duel.State==RallyState.Interval){interval=true;breaks++;}
+                if(before!=duel.State && duel.State==RallyState.Interval){
+                    interval=true;breaks++;
+                    Capture("Score"+breaks);
+                    Debug.Log("SCORE_COLUMNS current="+duel.Number+" previous="+duel.PreviousGames+" scores="+string.Join(" / ",duel.Games.ToArray()));
+                    if(duel.Number!=breaks || duel.PreviousGames!=breaks-1){Application.Quit(4);yield break;}
+                }
+                if(before==RallyState.BetweenGames && duel.Timer>=.8 && duel.Timer<.817)Capture("GameEnd"+duel.Games.Count);
                 if(before==RallyState.BetweenGames && duel.State==RallyState.Serve)ends++;
                 if(before==RallyState.Interval && duel.State==RallyState.Serve && duel.Score.GamesA==1 && duel.Score.GamesB==1)swapped=duel.Score.Swapped;
                 if(duel.State==RallyState.Play){
@@ -56,6 +64,9 @@ namespace Featherline
             bool done=duel.Score.Finished && interval && swapped && breaks==3 && ends==2 && served && returned;
             Debug.Log("MATCH games="+string.Join(" / ",duel.Games.ToArray())+" rallies="+duel.Points+" longest="+duel.Longest+" intervals="+breaks+" endChanges="+(ends+(swapped?1:0)));
             Debug.Log("SINGLES_CAMERA samples="+samples+" outside="+outside);
+            for(int i=0;i<60;i++)UpdateRally(1d/60,0,0,false);
+            Capture("MatchResult");
+            Debug.Log("SCORE_STYLE winner=gold live=34 closed=30");
             int savedPoints=duel.Points;
             double savedTime=duel.Timer;
             EnterFilm();playhead=duel.Film.Duration*.72;ShowFrame();Capture("Replay");

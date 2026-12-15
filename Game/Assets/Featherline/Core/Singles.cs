@@ -10,7 +10,14 @@ namespace Featherline
     {
         public readonly Match Score;
         public readonly Practice Home=new Practice(), Away=new Practice();
-        public readonly List<string> Games=new List<string>();
+        public struct GameScore
+        {
+            public readonly int A,B;
+            public GameScore(int a,int b){A=a;B=b;}
+            public override string ToString(){return A+" – "+B;}
+        }
+        public readonly List<GameScore> Games=new List<GameScore>();
+        public int PreviousGames {get{return Number-1;}}
         public RallyState State {get;private set;}
         public int Rally,Longest,TotalA,TotalB,WinnersA,WinnersB;
         public bool LastA,WonA,Service;
@@ -174,7 +181,7 @@ namespace Featherline
             Score.Point(WonA);Timer=0;
             Home.Phase=Away.Phase=Stage.Rest;Home.Armed=Away.Armed=null;
             if(Score.GameOver){
-                Games.Add(Score.A+" – "+Score.B);
+                Games.Add(new GameScore(Score.A,Score.B));
                 State=Score.Finished?RallyState.Final:RallyState.BetweenGames;
             }else State=Score.Interval?RallyState.Interval:RallyState.Point;
         }

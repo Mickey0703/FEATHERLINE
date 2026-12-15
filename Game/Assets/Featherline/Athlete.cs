@@ -7,7 +7,7 @@ namespace Featherline
     {
         class Limb
         {
-            public Transform thigh,quad,knee,calf,sock,shoe,sole,upper,lower,hand,sleeve;
+            public Transform thigh,quad,knee,calf,sock,shoe,sole,upper,lower,hand,sleeve,elbowCap;
         }
         Figure human,opponent;
         Transform player {get{return human.root;}}
@@ -44,8 +44,11 @@ namespace Featherline
             Material Surface(int rgb)=>court.Surface(rgb);
             Transform Part(Transform parent,string label,Material mat,float x,float y,float z,float w,float h,float d,PrimitiveType shape=PrimitiveType.Sphere)
                 =>court.Part(parent,label,mat,x,y,z,w,h,d,shape);
-            Material skin=Surface(away?0xBD805F:0xC18C6B), hair=Surface(0x140F14), jersey=Surface(0xDBECE8);
-            Material black=Surface(0x122638), accent=Surface(away?0xFA9863:0xC2F23A), frame=court.Ink(away?0xFF9B69:0xEBF96C);
+            Shader fabric=Resources.Load<Shader>("Competition");
+            Material skin=new Material(fabric){color=away?new Color32(180,122,90,255):new Color32(181,120,86,255)};
+            skin.SetFloat("_Skin",1);
+            Material hair=Surface(0x140F14), jersey=Surface(0xF1F4FA);
+            Material black=Surface(0x10182C), accent=Surface(away?0xFA9863:0xC2F23A), frame=court.Ink(away?0xFF9B69:0xEBF96C);
             if(away)jersey=Surface(0xEA492D);
             body=Joint(player,"Chest");hip=Joint(player,"Hips");head=Joint(player,"Head");
             Part(hip,"Shorts",black,0,0,0,.39f,.30f,.29f);
@@ -54,43 +57,28 @@ namespace Featherline
                 new Vector3(-.067f,.211f,.148f),new Vector3(-.044f,.213f,.151f),
                 new Vector3(.055f,.182f,.131f),new Vector3(.12f,.18f,.127f),
                 new Vector3(.295f,.216f,.151f),new Vector3(.392f,.228f,.137f),
-                new Vector3(.435f,.214f,.122f),new Vector3(.49f,.094f,.087f)},36);
+                new Vector3(.435f,.214f,.122f),new Vector3(.49f,.094f,.087f)},80);
             // The pattern follows the actual jersey UVs, including the curved shoulder and hem.
-            var print=new Texture2D(512,256,TextureFormat.RGBA32,true);
-            var texture=new Color32[512*256];
-            for(int y=0;y<256;y++)for(int x=0;x<512;x++){
-                float u=(x-256)/512f,v=y/256f;
-                float side=Mathf.Abs(u);
-                bool trim=v>.62f+.28f*side || v<.035f || side>.17f&&side<.25f;
-                bool band=Mathf.Abs(v-.60f-.28f*side)<.012f || Mathf.Abs(side-.158f)<.007f;
-                float slant=-u-(v-.4f)*.052f;
-                bool number=v>.34f && v<.54f && (
-                    (slant>-.084f && slant<-.013f && (slant<-.065f || slant>-.032f || v<.364f || v>.516f)) ||
-                    (slant>.005f && slant<.082f && (v>.516f||Mathf.Abs(slant-.032f-.23f*(v-.34f))<.010f)));
-                Color panel=Color.Lerp(jersey.color,black.color,.20f*Mathf.SmoothStep(1,0,v*3.2f)+.03f*Mathf.Sin(x*1.65f)*Mathf.Cos(y*2.5f));
-                if(v<.31f && Mathf.Repeat((v+.35f*side)*42f,1)<.24f)panel*=.90f;
-                texture[y*512+x]=number?(away?Color.white:black.color):band?accent.color:trim?black.color:panel;
-            }
-            print.SetPixels32(texture);print.Apply(true,true);
-            var cloth=new Material(jersey);cloth.color=Color.white;cloth.mainTexture=print;
+            var print=Resources.Load<Texture2D>(away?"Away":"Home");
+            var cloth=new Material(fabric);cloth.color=Color.white;cloth.mainTexture=print;
             shirt.GetComponent<MeshRenderer>().sharedMaterial=cloth;
-            Part(body,"Shoulder yoke",black,0,.406f,0,.51f,.21f,.265f);
-            Part(body,"Collar",accent,0,.48f,0,.218f,.066f,.205f);
+            Part(body,"Shoulder yoke",black,0,.40f,0,.44f,.17f,.238f);
+            Part(body,"Collar",accent,0,.481f,0,.218f,.034f,.205f);
             neck=Part(player,"Neck",skin,0,0,0,.15f,.23f,.15f);
             Part(head,"Head",skin,0,0,0,.211f,.265f,.22f);
             Part(head,"Hair",hair,0,.052f,-.024f,.24f,.232f,.245f);
             Part(head,"Fade",hair,0,-.013f,-.078f,.196f,.151f,.137f);
-            Part(head,"Headband",accent,0,.048f,0,.123f,.015f,.133f,PrimitiveType.Cylinder).localScale=new Vector3(.249f,.015f,.27f);
+            Part(head,"Headband",accent,0,.048f,0,.123f,.015f,.133f,PrimitiveType.Cylinder).localScale=new Vector3(.228f,.009f,.241f);
             Part(head,"Nose",skin,0,-.02f,.108f,.031f,.051f,.028f);
             Part(head,"Expression",hair,0,-.065f,.099f,.052f,.008f,.008f);
             var strands=Surface(away?0x39201B:0x232334);
-            for(int j=0;j<20;j++){
+            for(int j=0;j<54;j++){
                 float a=j*2.4f;
-                var strand=Part(head,"Hair lock",strands,.064f*Mathf.Cos(a),.123f+.017f*Mathf.Sin(j*3.2f),.079f*Mathf.Sin(a)-.016f,.059f,.082f,.135f);
+                var strand=Part(head,"Hair lock",strands,.064f*Mathf.Cos(a),.129f+.013f*Mathf.Sin(j*3.2f),.079f*Mathf.Sin(a)-.016f,.031f,.052f,.113f);
                 strand.localRotation=Quaternion.Euler(20,15*j,away?16:-28);
             }
             var shorts=Sections("Shorts",new[]{new Vector3(-.48f,.56f,.5f),new Vector3(-.4f,.54f,.5f),new Vector3(.31f,.56f,.52f),new Vector3(.47f,.48f,.45f)});
-            var calf=Sections("Calf",new[]{new Vector3(-.49f,.32f,.32f),new Vector3(-.24f,.39f,.39f),new Vector3(.17f,.56f,.54f),new Vector3(.4f,.49f,.45f),new Vector3(.49f,.28f,.29f)});
+            var calf=Sections("Calf",new[]{new Vector3(-.49f,.32f,.32f),new Vector3(-.24f,.39f,.39f),new Vector3(-.09f,.515f,.524f),new Vector3(.07f,.462f,.448f),new Vector3(.4f,.361f,.33f),new Vector3(.49f,.28f,.29f)});
             for(int i=0;i<2;i++){
                 int sign=i*2-1; Limb l=limbs[i];
                 Part(head,"Ear",skin,sign*.105f,-.012f,0,.038f,.068f,.046f);
@@ -98,7 +86,7 @@ namespace Featherline
                 Part(head,"Brow",hair,sign*.043f,.021f,.102f,.044f,.007f,.009f);
                 l.thigh=Part(player,"Shorts",black,0,0,0,1,1,1);
                 l.quad=Part(player,"Thigh",skin,0,0,0,1,1,1);
-                l.knee=Part(player,"Knee",skin,0,0,0,.118f,.129f,.124f);
+                l.knee=Part(player,"Knee",skin,0,0,0,.123f,.145f,.128f);
                 Part(l.thigh,"Team stripe",accent,sign*.535f,-.05f,.012f,.045f,.76f,.11f,PrimitiveType.Cube);
                 l.calf=Part(player,"Shin",skin,0,0,0,1,1,1);
                 l.sock=Part(player,"Sock",jersey,0,0,0,1,1,1,PrimitiveType.Cylinder);
@@ -107,20 +95,34 @@ namespace Featherline
                 l.upper=Part(player,"Arm",skin,0,0,0,1,1,1);
                 l.sleeve=Part(player,"Sleeve",black,0,0,0,1,1,1);
                 l.lower=Part(player,"Forearm",skin,0,0,0,1,1,1);
-                l.hand=Part(player,"Grip",skin,0,0,0,.097f,.128f,.108f);
+                l.elbowCap=Part(player,"Elbow",skin,0,0,0,.083f,.087f,.084f);
+                l.hand=Part(player,"Grip",skin,0,0,0,.084f,.115f,.096f);
+                for(int digit=0;digit<4;digit++)
+                    Part(l.hand,"Finger",skin,.14f*sign,.255f-digit*.163f,.237f,.72f,.192f,.65f);
+                Part(l.hand,"Thumb",skin,-.27f*sign,.18f,.15f,.49f,.54f,.52f);
+                Part(l.shoe,"Toe bumper",black,0,-.214f,.338f,.72f,.202f,.29f);
+                Part(l.shoe,"Midsole",jersey,0,-.293f,0,1.056f,.33f,1.05f);
+                Part(l.shoe,"Heel tab",accent,0,.17f,-.454f,.22f,.48f,.051f,PrimitiveType.Cube);
+                l.upper.GetComponent<MeshFilter>().sharedMesh=Sections("Biceps",new[]{new Vector3(-.5f,.34f,.32f),new Vector3(-.33f,.44f,.45f),new Vector3(.06f,.57f,.56f),new Vector3(.42f,.6f,.62f),new Vector3(.5f,.42f,.44f)});
+                l.lower.GetComponent<MeshFilter>().sharedMesh=Sections("Forearm",new[]{new Vector3(-.5f,.37f,.39f),new Vector3(-.24f,.52f,.54f),new Vector3(.13f,.46f,.43f),new Vector3(.43f,.32f,.32f),new Vector3(.5f,.34f,.33f)});
+                l.sleeve.GetComponent<MeshFilter>().sharedMesh=Sections("Cuff",new[]{new Vector3(-.5f,.18f,.22f),new Vector3(-.28f,.55f,.53f),new Vector3(.40f,.49f,.47f),new Vector3(.5f,.5f,.48f)});
+                Part(l.sleeve,"Piping",accent,0,.43f,0,1.01f,.024f,.98f,PrimitiveType.Cylinder);
+                l.quad.GetComponent<MeshFilter>().sharedMesh=Sections("Quadriceps",new[]{new Vector3(-.5f,.48f,.49f),new Vector3(-.18f,.56f,.55f),new Vector3(.14f,.51f,.51f),new Vector3(.37f,.381f,.39f),new Vector3(.48f,.33f,.32f)});
                 l.thigh.GetComponent<MeshFilter>().sharedMesh=shorts;
                 l.calf.GetComponent<MeshFilter>().sharedMesh=calf;
                 Part(l.shoe,"Laces",black,0,.395f,.035f,.49f,.17f,.28f);
                 Part(l.shoe,"Heel",black,0,.15f,-.34f,.77f,.65f,.24f);
                 Part(l.sock,"Cuff",black,0,.813f,0,1.02f,.055f,1.02f,PrimitiveType.Cylinder);
-                Part(l.lower,"Wristband",accent,0,-.28f,0,1.02f,.097f,1.02f,PrimitiveType.Cylinder);
+                Part(l.lower,"Wristband",accent,0,.31f,0,.85f,.083f,.85f,PrimitiveType.Cylinder);
                 Part(l.shoe,"Side panel",black,sign*.45f,.01f,-.022f,.10f,.36f,.36f);
                 Part(l.shoe,"Logo",accent,sign*.504f,.038f,-.012f,.018f,.12f,.23f,PrimitiveType.Cube);
                 for(int row=0;row<3;row++)
                     Part(l.shoe,"Lace",jersey,0,.45f,.12f-.093f*row,.41f,.05f,.045f,PrimitiveType.Cube);
             }
             racket=Joint(player,"Racket");
-            Part(racket,"Handle",black,0,.02f,0,.037f,.106f,.037f,PrimitiveType.Cylinder);
+            Part(racket,"Handle",jersey,0,.018f,0,.034f,.098f,.034f,PrimitiveType.Cylinder);
+            Part(racket,"Cone",accent,0,.107f,0,.036f,.019f,.036f,PrimitiveType.Cylinder);
+            Part(racket,"Ferrule",black,0,.129f,0,.021f,.007f,.021f,PrimitiveType.Cylinder);
             Part(racket,"Shaft",frame,0,.244f,0,.011f,.159f,.011f,PrimitiveType.Cylinder);
             for(int i=0;i<24;i++){
                 float t=i*Mathf.PI/12;
@@ -155,82 +157,71 @@ namespace Featherline
             head.localRotation=Quaternion.Euler(-7,20+12*Mathf.Sin(t*2),3);
             body.localPosition+=Vector3.up*.008f*Mathf.Sin(t*6);
         }
-        public void Pose(Practice m,bool serving=false)
+        public void Feet(Vector4[] a,int i){
+            for(int k=0;k<2;k++)a[i+k]=root.gameObject.activeSelf?limbs[k].sole.position:Vector3.down*10;
+        }
+        public Vector3 SweetSpot=>racket.position+racket.up*.52f;
+        public Quaternion RacketRotation=>racket.rotation;
+        public void Pose(Practice m,bool serving=false,float until=10,Vector3 outgoing=default)
         {
             var pos=new Vector3((float)m.X,(float)m.Height,(float)m.Z);
             root.localPosition=away?new Vector3(-pos.x,pos.y,-pos.z):pos;
             Vector3 v=new Vector3((float)m.VX,0,(float)m.VZ);
-            float move=Mathf.Clamp01(v.magnitude/4),phase=(float)m.Stride;
+            float move=Mathf.Clamp01(v.magnitude/(until==10?4:1.9f)),phase=(float)m.Stride;
             float jump=(float)m.Height;
-            float absorb=Mathf.Clamp01(1-Mathf.Abs((float)m.Jump-.645f)/.082f);
-            float time=(float)m.Swing;
-            bool armed=m.Armed.HasValue;
-            Vector3 hit=World(m.Contact)-pos;
-            float follow=Mathf.Clamp01(time/(m.Style==Variant.Snap?.18f:m.Style==Variant.Power?.31f:.26f)),release=Mathf.SmoothStep(0,1,(time-.24f)/.26f);
-            float crouch=(1-release)*Mathf.Clamp01((1.32f-hit.y)*1.1f);
-            Vector3 hips=new Vector3(0,.89f+.042f*move*Mathf.Cos(2*phase)-crouch*.22f-absorb*.083f,.01f);
-            float read=m.Phase==Stage.Incoming && m.Ball.P.Z<0 ? Mathf.Clamp01((float)(4.25-m.Ball.P.Y))*Mathf.Clamp01(2.35f-Mathf.Abs((float)m.Ball.P.X-pos.x)):0;
-            float prep=m.Visible==Shot.Drop?.34f:m.Visible==Shot.Smash?1:m.Visible==Shot.Clear?.79f:armed?.55f:read*.66f;
-            float reachSide=Mathf.Clamp(hit.x,-.58f,.58f)*(1-release);
-            hips.x+=reachSide*.36f;
-            float yaw=release*(prep*28+v.x*3)+(1-release)*Mathf.Lerp(-13,m.Stroke==Shot.Drop?-23:-44,follow);
-            hip.localPosition=hips; hip.localRotation=Quaternion.Euler(0,yaw*.35f,0);
+            float absorb=Mathf.SmoothStep(0,1,1-Mathf.Abs((float)m.Jump-.645f)/.082f);
+            var stroke=new StrokeMotion(m,pos,until,outgoing,serving);
+            float prep=stroke.coil*stroke.high;
+            float crouch=stroke.weight*Mathf.Clamp01((1.35f-stroke.contact.y)*1.62f);
+            float reachSide=Mathf.Clamp(stroke.contact.x,-.58f,.58f)*stroke.weight;
+            float dip=prep*(1-stroke.extend)*.065f;
+            Vector3 hips=new Vector3(reachSide*.29f,.865f+.036f*move*Mathf.Cos(2*phase)-crouch*.22f-absorb*.083f-dip,.01f);
+            float yaw=stroke.turn+(1-stroke.weight)*(v.x*5+move*9*Mathf.Sin(phase));
+            hip.localPosition=hips; hip.localRotation=Quaternion.Euler(0,yaw*.54f-stroke.extend*8,0);
             body.localPosition=hips+Vector3.up*.093f;
-            body.localRotation=Quaternion.Euler(12+v.z*2+20*crouch+absorb*8,yaw,-v.x*2);
+            body.localRotation=Quaternion.Euler(13-prep*22+v.z*2+25*crouch+absorb*8+stroke.weight*Ease(stroke.time/.18f)*12,yaw,-v.x*2+stroke.extend*stroke.high*14);
             neck.localPosition=body.localPosition+body.localRotation*Vector3.up*.50f;
             head.localPosition=neck.localPosition+new Vector3(0,.167f,.028f);
-            head.localRotation=Quaternion.Euler(-10*read,yaw*.4f,0);
+            head.localRotation=Quaternion.Euler(-24*prep-13*stroke.high*stroke.extend,yaw*.17f+stroke.weight*stroke.yaw*.31f,0);
             for(int i=0;i<2;i++){
                 var l=limbs[i];int sign=i*2-1;
-                float step=Mathf.Sin(phase)*sign*move;
-                Vector3 foot=new Vector3(sign*(.256f+.13f*crouch),.105f+Mathf.Max(0,Mathf.Cos(phase)*sign)*.16f*move+.14f*jump,.07f-i*.13f+sign*crouch*.23f);
-                foot+=v.normalized*step*.245f;
-                if(sign*reachSide>0)foot.x+=reachSide*.64f;
-                var root=hips+new Vector3(sign*.108f,0,0);
-                Vector3 knee=Bend(root,foot,.433f,new Vector3(.29f*sign,0,1));
-                Bone(l.quad,root,knee,.151f);
+                float cycle=Mathf.Repeat(phase/(2*Mathf.PI)+i*.5f,1);
+                float stance=until==10?.55f:Mathf.Lerp(.56f,.39f,Mathf.Clamp01(v.magnitude/3.8f));
+                float step=(cycle<stance?1-2*cycle/stance:Mathf.SmoothStep(-1,1,(cycle-stance)/(1-stance)))*move;
+                float lift=Mathf.Sin(Mathf.PI*Mathf.Clamp01((cycle-stance)/(1-stance)))*move;
+                Vector3 foot=new Vector3(sign*(.256f-.075f*crouch-.09f*move),.105f+lift*.165f+jump*(i==0?.31f:.1f),.07f-i*.13f+sign*crouch*.56f-sign*jump*.65f-sign*prep*.235f);
+                float halfStep=until==10?.31f:(.41f+.119f*v.magnitude)*stance;
+                foot+=v.normalized*step*halfStep;
+                if(sign*reachSide>0)foot.x+=reachSide*.41f;
+                var root=hips+hip.localRotation*new Vector3(sign*.108f,0,0);
+                Vector3 knee=Bend(root,foot,.433f,new Vector3(.38f*sign+v.x*.1f,0,1));
+                Bone(l.quad,root,knee,.16f);
                 l.knee.localPosition=knee;
                 Bone(l.thigh,root,Vector3.Lerp(root,knee,.61f),.18f);
-                Bone(l.calf,knee,foot,.105f);
+                Bone(l.calf,knee,foot,.117f);
                 l.sock.localRotation=l.calf.localRotation;
                 l.sock.localPosition=Vector3.Lerp(foot,knee,.23f);
-                l.sock.localScale=new Vector3(.122f,(knee-foot).magnitude*.255f,.122f);
-                l.shoe.localPosition=foot+new Vector3(0,-.019f,.046f);
+                l.sock.localScale=new Vector3(.129f,(knee-foot).magnitude*.245f,.129f);
+                l.shoe.localPosition=foot+new Vector3(0,-.021f,.046f);
                 l.sole.localPosition=l.shoe.localPosition-Vector3.up*.051f;
-                l.shoe.localRotation=l.sole.localRotation=Quaternion.Euler(0,sign*12,0);
+                l.shoe.localRotation=l.sole.localRotation=Quaternion.Euler(lift*27,sign*12+v.x*4+prep*32,0);
                 Vector3 shoulder=body.localPosition+body.localRotation*new Vector3(.213f*sign,.405f,0);
-                Vector3 hand=shoulder+new Vector3(.136f*sign,-.207f,.394f-step*.085f);
-                if(i==1){
-                    hand+=new Vector3(.144f*prep,.439f*prep,-.44f*prep);
-                    Vector3 axis=new Vector3(.42f,1,.27f-.85f*prep).normalized;
-                    Vector3 reach=(hit-shoulder).normalized;
-                    Vector3 end=m.Stroke==Shot.Drop?new Vector3(.16f,1.26f,.54f):new Vector3(-.21f,1.08f,.51f);
-                    if(m.Style==Variant.Slice)end=new Vector3(-.12f,1.32f,.39f);
-                    if(m.Style==Variant.Cross)end=new Vector3(.32f*Mathf.Sign((float)m.AimX),1.07f,.46f);
-                    if(m.Style==Variant.Snap)end=new Vector3(.09f,1.38f,.5f);
-                    if(read>0 && time>.5f && !serving){
-                        Vector3 ball=World(m.Ball.P)-pos;
-                        Vector3 to=(ball-shoulder).normalized;
-                        float blend=read*Mathf.Clamp01((1.62f-(ball-shoulder).magnitude)*2.1f);
-                        hand=Vector3.Lerp(hand,shoulder+to*.54f,blend);
-                        axis=Vector3.Slerp(axis,to,blend);
-                    }
-                    hand=Vector3.Lerp(Vector3.Lerp(hit-reach*.52f,end,follow),hand,release);
-                    axis=Vector3.Slerp(Vector3.Slerp(reach,new Vector3(-.74f,-.32f,.51f),follow),axis,release);
-                    if(serving){
-                        hand=new Vector3(.39f,1.21f,.27f);
-                        axis=new Vector3(-.64f,-.58f,.5f).normalized;
-                    }
-                    racket.localPosition=hand;
-                    float cut=m.Style==Variant.Slice?48:m.Style==Variant.Cross?35*Mathf.Sign((float)m.AimX):0;
-                    racket.localRotation=Quaternion.FromToRotation(Vector3.up,axis)*Quaternion.Euler(0,cut*(1-release),0);
-                }else if(serving)hand=new Vector3(-.045f,1.19f,.41f);
-                else hand+=Vector3.up*.30f*prep;
-                Vector3 elbow=Bend(shoulder,hand,.322f,new Vector3(sign*.68f,-1,-.45f));
+                if(i==1)shoulder+=stroke.extend*new Vector3(0,.054f*stroke.high,.063f);
+                Vector3 hand=shoulder+new Vector3(.136f*sign,-.207f-move*.084f,.394f+step*.152f);
+                if(i==1)stroke.Swing(shoulder,ref hand,racket);
+                else if(serving)hand=Vector3.Lerp(new Vector3(-.045f,1.19f,until==10?.41f:.65f),hand,until==10?0:Ease((stroke.time+.17f)/.17f));
+                else {
+                    var guide=new Vector3(-.12f,.36f,.41f);
+                    hand=Vector3.Lerp(hand,shoulder+guide,prep);
+                    hand+=new Vector3(-.23f*crouch,-.09f*stroke.extend,-.41f*crouch-.23f*stroke.extend);
+                }
+                Vector3 elbow=Bend(shoulder,hand,.322f,new Vector3(sign*(.68f+prep*.62f),-1+prep*.71f,-.45f-.57f*prep));
+                l.elbowCap.localPosition=elbow;
                 Bone(l.upper,shoulder,elbow,.101f);
                 Bone(l.sleeve,shoulder,Vector3.Lerp(shoulder,elbow,.57f),.151f);
                 Bone(l.lower,elbow,hand,.088f);
                 l.hand.localPosition=hand;
+                l.hand.localRotation=i==1?racket.localRotation:Quaternion.Euler(0,yaw,0);
             }
         }
         }

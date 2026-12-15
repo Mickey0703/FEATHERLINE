@@ -71,6 +71,8 @@ static class SinglesChecks
         Console.WriteLine("games {0} points={1}:{2} longest={3}",string.Join(", ",game.Games.ToArray()),game.TotalA,game.TotalB,game.Longest);
         check(interval && change,"automatic intervals and game changes");
         check(game.State==RallyState.Final && game.Games.Count==3 && decider,"three live games with deciding end change");
+        check(game.PreviousGames==2 && game.Number==3 && game.Games[2].A==game.Score.A && game.Games[2].B==game.Score.B,"final third game appears only once");
+        check(game.Games[0].A==15 && game.Games[1].B==15,"history retains both players across end changes");
         int total=game.Points;
         game.Continue();game.Input(Shot.Clear,0,5);
         for(int i=0;i<600;i++)Tick(game,true);
@@ -78,6 +80,7 @@ static class SinglesChecks
         check(game.Longest>=3 && game.TotalA>=game.WinnersA && game.TotalB>=game.WinnersB,"rally and scoring consistency");
         var straight=new Singles(false,77);
         for(int i=0;i<60000&&!straight.Score.Finished;i++)Tick(straight,false);
+        check(straight.PreviousGames==1 && straight.Number==2,"straight games show only two columns");
         check(straight.Games.Count==2 && straight.Score.GamesB==2 && straight.TotalB==30,"straight games finish without third game");
     }
 }

@@ -33,7 +33,7 @@ namespace Featherline
         Texture2D fade;
         static readonly Color Frost=new Color32(177,202,196,255);
         static readonly Color InkBlack=new Color32(7,20,20,255);
-        static readonly Color Solid=new Color32(11,31,29,247);
+        static readonly Color Solid=new Color32(12,15,29,248);
         static readonly Color Hairline=new Color32(145,194,162,65);
         readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
@@ -47,7 +47,9 @@ namespace Featherline
             GameObject go=new GameObject("Match graphics",typeof(RectTransform),typeof(Canvas));
             overlay=go.GetComponent<Canvas>();overlay.renderMode=RenderMode.ScreenSpaceCamera;
             overlay.worldCamera=eye;overlay.planeDistance=.096f;overlay.sortingOrder=8;
-            brand=Font.CreateDynamicFontFromOSFont(new[]{"Bahnschrift","Segoe UI","Arial"},52);
+            brand=Resources.Load<Font>("Type/BarlowSemiCondensed-Bold");
+            overlay.pixelPerfect=true;
+            GraphicsKit();MakeArcArt();quiet=PlayerPrefs.GetInt(pref+"reducedMotion",0)==1;
             fade=new Texture2D(128,1,TextureFormat.RGBA32,false);
             for(int x=0;x<128;x++)fade.SetPixel(x,0,new Color(1,1,1,1-Mathf.SmoothStep(0,1,x/127f)));
             fade.wrapMode=TextureWrapMode.Clamp;fade.Apply();
@@ -120,17 +122,18 @@ namespace Featherline
         }
         void Words(float x,float y,float width,string value,int size,Color color,TextAnchor align=TextAnchor.MiddleLeft,bool sport=false){
             var text=Block<Text>(x,y,width,size*1.6f,color);
-            text.font=sport?brand:ui;text.fontSize=Mathf.RoundToInt(size*unit);
-            text.fontStyle=sport?FontStyle.BoldAndItalic:size>=20?FontStyle.Bold:FontStyle.Normal;
+            text.font=sport?brand:size>=23?chineseTitle:ui;text.fontSize=Mathf.RoundToInt(size*unit);
+            text.fontStyle=FontStyle.Normal;
             text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
             text.text=value;
         }
-        void LateUpdate(){PaintUI();}
+        void LateUpdate(){MixLevels();FootShadows();PaintUI();}
         void PaintUI()
         {
             if(overlay==null)return;
             Measure();itemCount=0;
-            if(viewing){FilmHud();}
+            if(feature){FeatureScore();}
+            else if(viewing){FilmHud();}
             else if(!lab){
                 if(page!=Page.Play)PanelUI();
                 else if(singles)MatchHud();else TrainingHud();
@@ -140,11 +143,11 @@ namespace Featherline
         }
         void Open(Page next){
             if(next==Page.Help||next==Page.Settings)back=page;
-            page=next;selected=0;paused=next==Page.Pause||((next==Page.Help||next==Page.Settings)&&back==Page.Pause);
+            page=next;opened=NowUI;paintedSelection=-1;selected=0;paused=next==Page.Pause||((next==Page.Help||next==Page.Settings)&&back==Page.Pause);
             lastMouse=Input.mousePosition;
             if(!verify && theme!=null){
-                if(next==Page.Play || paused)theme.Stop();
-                else if(!theme.isPlaying)theme.Play();
+                if(next==Page.Home)stands.Stop();
+                if(!theme.isPlaying)theme.Play();
             }
             if(next==Page.Play){
                 if(singles)Present(true);else {Pose();SetCamera(true);DrawBall();}
@@ -215,6 +218,7 @@ namespace Featherline
                 return false;
             }
             if(!paused)Lobby();
+            if(Input.GetKeyDown(KeyCode.F8)){quiet=!quiet;PlayerPrefs.SetInt(pref+"reducedMotion",quiet?1:0);PlayerPrefs.Save();}
             if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P)&&page==Page.Pause){
                 if(page==Page.Pause)Open(Page.Play);else if(page!=Page.Home)Open(back);
                 return true;
@@ -222,6 +226,7 @@ namespace Featherline
             if(page==Page.Pause && Input.GetKeyDown(KeyCode.R)){Begin(singles);return true;}
             int step=Input.GetKeyDown(KeyCode.UpArrow)?-1:Input.GetKeyDown(KeyCode.DownArrow)?1:0;
             if(step!=0){
+                instantKeys=true;
                 if(page==Page.Settings){
                     int[] order={0,1,2,3,4,13,14,5,6,7,8,9,10,11,12};
                     selected=order[(Array.IndexOf(order,selected)+Rows+step)%Rows];
@@ -232,6 +237,7 @@ namespace Featherline
             Vector2 pos=new Vector2(p.x/unit,(Screen.height-p.y)/unit);
             bool click=Input.GetMouseButtonDown(0);
             if(click || (p-lastMouse).sqrMagnitude>1){
+                instantKeys=false;
                 lastMouse=p;
                 for(int i=0;i<Rows;i++)if(Row(i).Contains(pos)){
                     selected=i;
@@ -244,21 +250,46 @@ namespace Featherline
             else if(page==Page.Settings && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.RightArrow)))SelectItem(selected,Input.GetKeyDown(KeyCode.LeftArrow)?-1:1);
             return true;
         }
+        string SettingHint(int row){
+            switch(row){
+                case 0: return "选择画面的宽度和高度。分辨率越高，细节越清晰，对显卡的要求也越高。";
+                case 1: return "窗口模式方便切换应用，无边框全屏让游戏画面铺满屏幕。";
+                case 2: return "竞技优先保证流畅，标准兼顾画质和帧率，精细让物体边缘更平滑、远处阴影更清晰。";
+                case 3: return "难度越高，电脑反应越快，也越擅长预判你的回球和寻找空当。";
+                case 4: return "同时调节菜单音乐、击球声、脚步声和观众声。调至 0% 可静音。";
+                case 5: return "蓝圈标出对方来球的预计落点，方便你提前跑位。";
+                case 6: return "当羽毛球进入你能击到的范围时，画面会提示你挥拍。";
+                case 7: return "显示你准备把球打到哪里，并在右侧小球场标出目标。";
+                case 8: return "在飞行的羽毛球后方显示一小段轨迹，方便追踪高速来球。";
+                case 9: return "在脚边画出大致的接球范围，帮助你判断还要不要再迈一步。";
+                case 10: return "来球预计会落在界外时，提前提示你可以让球落地。";
+                case 11: return "击球后短暂显示本拍使用的技术和触球高度，方便你调整下一拍的时机。";
+                case 12: return "返回上一页。刚才的设置已自动保存。";
+                case 13: return aimMode==1?"直接指向对方场地选点。鼠标移出有效区域时，保留上一次的落点。":
+                    aimMode==2?"用屏幕中间区域控制落点。镜头移动时，选中的位置保持不变。":
+                    "系统自动选择空当。左右移动鼠标可以指定线路，击球键决定远近。";
+                case 14: return "连续赢或输三分后，电脑会在回合之间调整难度，最多比手动选择高或低一档。";
+                default: return "";
+            }
+        }
         void PanelUI(){
+            Retarget();
             float y=canvasH*.5f;
-            Fill(0,0,canvasW,canvasH,new Color(.005f,.04f,.04f,paused?.62f:.12f));
-            Block<RawImage>(0,0,Mathf.Max(970,canvasW*.71f),canvasH,new Color(.012f,.056f,.05f,.99f)).texture=fade;
+            Fill(0,0,canvasW,canvasH,new Color(.05f,.009f,.024f,paused?.62f:.12f));
+            Block<RawImage>(0,0,Mathf.Max(970,canvasW*.71f),canvasH,new Color(.043f,.028f,.069f,.99f)).texture=fade;
             bool settings=page==Page.Settings,guide=page==Page.Help;
-            if(settings)Fill(canvasW*.5f-620,y-384,1240,762,Solid);
+            if(settings){
+                float edge=canvasW*.5f-620;
+                Fill(edge,y-384,1240,762,Solid);
+                Fill(edge,y-384,1240,2,Hairline);
+                Fill(edge,y-384,110,3,Signal);
+                Fill(edge+1118,y-384,122,3,Hot);
+                Fill(edge+49,y+205,3,19,Cyan);
+                Fill(edge+619,y-216,1,410,Hairline);
+            }
             else if(guide)Fill(58,y-391,624,783,Solid);
             else{
-                for(int i=0;i<3;i++)Fill(104+i*22,y-312,14,60,Mint,-22);
-                Words(87,y-247,760,page==Page.Home?"FEATHERLINE":"暂停",page==Page.Home?79:61,Color.white,TextAnchor.MiddleLeft,page==Page.Home);
-                if(page==Page.Home){
-                    Words(90,y-140,430,"羽毛球单打",19,Color.white);
-                    Words(399,y-137,123,"v0.5",16,Frost,TextAnchor.MiddleRight);
-                }
-                Words(90,canvasH-85,550,"方向键  选择        Enter  确认",17,Frost);
+                MenuRail(y);
             }
             if(settings){
                 float left=canvasW*.5f-570;
@@ -267,10 +298,7 @@ namespace Featherline
                 Fill(left,y-278,1140,1,Hairline);
                 Words(left+15,y-266,500,"显示与操作",18,Mint);
                 Words(left+614,y-266,500,"击球辅助",18,Mint);
-                string caption=selected==0?"左右切换分辨率。屏幕等高时自动使用无边框全屏。":
-                    aimMode==1?"直接指向对方球场，移出场地保留上一个落点。":aimMode==2?"鼠标在屏幕中间区域选点，右侧小球场同步显示。":"自动选择空当，左键进攻、右键压后场、Q 放网前。";
-                if(selected==14)caption="连赢或连输三分后，电脑在下一分最多上调或下调一档。";
-                Words(left,y+203,1140,caption,16,Frost);
+                Words(left+19,y+202,1118,SettingHint(selected),16,Frost);
                 Fill(left,y+239,1140,1,Hairline);
                 Words(left+370,y+293,770,"↑ ↓ 选择项目       ← → 调整选项       M 比赛时切换瞄准",17,Frost,TextAnchor.MiddleRight);
             }
@@ -282,26 +310,7 @@ namespace Featherline
                     Words(90,y-218+i*100,565,steps[i*2+1],19,Color.white);
                 }
             }
-            for(int i=0;i<Rows;i++){
-                Rect r=Row(i);bool active=selected==i;
-                if(active)Fill(r.x,r.y,r.width,r.height,Mint);
-                else if(settings)Fill(r.x,r.y,r.width,r.height,new Color(.065f,.151f,.137f,.88f));
-                else Fill(r.x,r.y+r.height-1,r.width,1,Hairline);
-                Color c=active?InkBlack:Color.white;
-                if(settings){
-                    string name=i<5?new[]{"分辨率","显示模式","画质","电脑难度","音量"}[i]:i==12?"返回":i==13?"落点控制":i==14?"动态难度":hintNames[i-5];
-                    Words(r.x+17,r.y+11,266,name,19,c);
-                    if(i!=12){
-                        string val=i==14?(adaptive?"开":"关"):i==13?aimNames[aimMode]:i==0?sizes[sizeIndex].x+" × "+sizes[sizeIndex].y:i==1?(full?"无边框全屏":"窗口"):i==2?modes[quality]:i==3?levels[difficulty]:i==4?volume*10+"%":hints[i-5]?"开":"关";
-                        Words(r.x+296,r.y+11,210,val,19,c,TextAnchor.MiddleCenter);
-                        Words(r.x+281,r.y+7,40,"‹",23,c);Words(r.x+508,r.y+7,30,"›",23,c);
-                    }
-                }else{
-                    if(!guide)Words(r.x+21,r.y+18,54,(i+1).ToString("00"),18,active?InkBlack:Frost,TextAnchor.MiddleLeft,true);
-                    Words(r.x+(guide?24:74),r.y+13,300,guide?"返回":(page==Page.Home?homeOptions:pauseOptions)[i],23,c);
-                    if(active)Words(r.x+r.width-52,r.y+7,42,"›",31,c);
-                }
-            }
+            for(int i=0;i<Rows;i++)DrawChoice(i,settings,guide);
         }
     }
 }

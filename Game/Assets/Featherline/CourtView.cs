@@ -83,8 +83,8 @@ namespace Featherline
                         Box("Panel",mesh,j*2,.76f,10.46f,1.93f,1.42f,.04f);
                 }
             }
-            for(int i=-50;i<=50;i++)Box("Cord",mesh,i*.061f,1.15f,0,.006f,.76f,.006f);
-            for(int i=0;i<13;i++)Box("Cord",mesh,0,.77f+.061f*i,0,6.1f,.006f,.006f);
+            var net=new Material(Resources.Load<Shader>("Weave"));
+            Piece("Knotted net",net,new Vector3(0,1.15f,0),new Vector3(6.1f,.78f,1),PrimitiveType.Quad);
             for(int i=0;i<20;i++){
                 float a=-3.05f+.305f*(i+.5f);
                 Box("Tape",white,a,(float)Flight.Tape(a)-.02f,0,.306f,.04f,.02f);
@@ -105,6 +105,8 @@ namespace Featherline
             arc.widthMultiplier=.046f;
             SetupTraining();
             StartUI();
+            InitFeature();
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(profileTest)StartCoroutine(CheckPreview());
         }
         void Capture(string name)
@@ -166,6 +168,7 @@ namespace Featherline
         }
         void Update()
         {
+            if(testingAudio || FeatureInput())return;
             if(!verify && FilmInput())return;
             if(UIInput())return;
             if(Input.GetKeyDown(KeyCode.F2))SwitchLab();

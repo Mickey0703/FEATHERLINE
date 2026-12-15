@@ -11,6 +11,9 @@ namespace Featherline
     {
         IEnumerator CheckPreview(){
             verify=true;Application.runInBackground=true;
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-motion")>=0){
+                yield return ArcPreview();yield break;
+            }
             bool restore=Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0;
             yield return null;yield return null;
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--net-check")>=0){

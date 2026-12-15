@@ -13,7 +13,7 @@ namespace Featherline
         Vector2 aim=new Vector2(0,5.75f);
         AudioSource speaker;
         AudioClip strike,launch;
-        Font ui;
+        Font ui,chineseTitle;
         readonly string[] drills={"定点喂球","四角步法","随机落点"};
 
 
@@ -42,7 +42,8 @@ namespace Featherline
         void SetupTraining()
         {
             verify=Array.IndexOf(Environment.GetCommandLineArgs(),"--training-test")>=0;
-            ui=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei UI","Microsoft YaHei","SimHei","Arial"},22);
+            ui=Resources.Load<Font>("Type/CourtSC");
+            chineseTitle=Resources.Load<Font>("Type/CourtDisplay");
             eye.gameObject.AddComponent<AudioListener>();
             speaker=gameObject.AddComponent<AudioSource>();
             strike=Tap(782,.16f);launch=Tap(371,.11f);
@@ -192,7 +193,7 @@ namespace Featherline
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
-        void OnApplicationFocus(bool focused){if(!focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
+        void OnApplicationFocus(bool focused){if(!testingAudio && !focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
 
         void TrainingHud()
         {

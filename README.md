@@ -2,6 +2,23 @@
 
 一款以预判、跑位、击球时机和落点为核心的 Windows 羽毛球单打游戏。玩家用三种基本击球打完整场比赛，再逐渐掌握假动作和节奏变化。
 
+## v0.5.5 Arc
+
+完整解压 Windows 试玩包，双击 FEATHERLINE.exe。开发机的主程序为 Builds/Arc/FEATHERLINE.exe。后续开发以 main 分支的 v0.5.5 为起点。
+
+- 在菜单里移动鼠标或用方向键选择，Enter 确认。F8 切换简化动效。选中设置项后，面板下方会显示该项的用途。
+- 主菜单、训练和单打都会播放音乐。开赛后配乐自动降低，音量设置同时控制音乐与球场效果。
+- 左上角逐局显示比分。深蓝底记录已结束的局，黄字标记该局胜方。亮蓝底白字显示正在进行的一局。黄色圆点指示发球方。
+- WASD 跑位，左 Shift 加速，空格起跳。左键或 J 进攻，右键或 K 打深，Q 或 L 放短。M 切换落点模式，V 回看上一分，P 或 Esc 暂停。
+
+## 中央球场比赛演示
+
+运行 `Builds/Arc/FEATHERLINE.exe`，在主菜单按 F3 播放 20.5 秒的第三人称单打演示。按 Enter 可直接开一场新的单打，按 Esc 或等到片尾返回主菜单。也可以使用启动参数 `--centre-court`。成片位于 `Builds/FEATHERLINE-Arc.mp4`。
+
+演示双方按照预先编排的路线完成 13 拍，使用独立的球路、机位和立体声录音轨。进入比赛后使用原有的实时物理、电脑对手、瞄准和机位。两种模式共用场地、人物和球拍。Unity 的 BuildCourt.Windows 会输出到 Arc 目录，保留原有的 Pulse、CentreCourt 和 Tactics 构建。
+
+如需修改演示，先在 Feature.cs 调整触球时刻与位置，再核对 Tools/bake_point.py 中两人的回位、起跳和落地时间。在项目根目录运行 `python Tools/bake_point.py`，用同一时间轴重新生成步态和声音。脚本需要 NumPy 和 SciPy。重新生成音频所用的素材与处理顺序见 Docs/ASSETS.md。构建后以 `--film-export` 启动，程序会把 60 帧逐帧画面输出到 Builds/ArcFrames。合成时使用 Resources/FinalPoint.wav 作为立体声音轨。
+
 ## v0.5 单打与战术
 
 完整解压后双击 FEATHERLINE.exe。开发机上的独立程序位于 `Builds/Tactics/FEATHERLINE.exe`。保留同目录的数据和运行库。游戏默认使用自动选点，按 M 可换成场地直指或区域精瞄。每次来球重新按一次击球键。
@@ -118,7 +135,7 @@
 
 ## 重建三维球场
 
-用 Unity 6000.3.30f1 打开 `Game`，打开 `Assets/Featherline/FlightCourt.unity` 后进入播放模式。选用菜单 FEATHERLINE → Build Windows flight court 构建 Windows 程序。当前构建输出到 Builds/Tactics。用 `--singles-test` 和 `--training-test` 分别启动独立程序，可自动复测三局单打和三种训练。运行 `--preview-check --ui-only` 执行菜单与落点测试，随后使用 `--verify-settings` 在新进程检查测试偏好。运行 `--net-check` 可导出两段固定测试球路。测试将截图放在程序同级目录，使用独立的测试偏好键。
+用 Unity 6000.3.30f1 打开 `Game`，打开 `Assets/Featherline/FlightCourt.unity` 后进入播放模式。选用菜单 FEATHERLINE → Build Windows flight court 构建 Windows 程序。当前构建输出到 Builds/Arc。用 `--singles-test` 和 `--training-test` 分别启动独立程序，可自动复测三局单打和三种训练。运行 `--preview-check --ui-only` 执行菜单与落点测试，随后使用 `--verify-settings` 在新进程检查测试偏好。运行 `--net-check` 可导出两段固定测试球路。测试将截图放在程序同级目录，使用独立的测试偏好键。
 
 v0.4 使用 URP 17.3。飞行测试场的键位仅用于比较三种轨迹。
 

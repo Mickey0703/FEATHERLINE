@@ -8,26 +8,14 @@ namespace Featherline
         Singles duel;
         Practice training;
         Transform hallA,hallB;
-        static readonly Color Mint=new Color32(199,250,83,255),Coral=new Color32(255,149,106,255),
-            Secondary=new Color32(190,208,204,255),Panel=new Color32(6,19,17,237);
+        static readonly Color Mint=new Color32(247,246,57,255),Coral=new Color32(255,149,106,255),
+            Secondary=new Color32(185,209,224,255),Panel=new Color32(9,13,26,241);
 
         Transform EndPanel(bool swapped)
         {
             Transform root=Joint(rig,"End "+(swapped?"A":"B"));
-            var accent=Ink(swapped?0xF78A55:0xBCEF51);
-            var navy=Surface(0x071313);
-            for(int i=-2;i<=2;i++){
-                Part(root,"Wall pad",navy,i*2.1f,1.58f,9.6f,2.08f,1.54f,.09f,PrimitiveType.Cube);
-                Part(root,"Line",accent,i*2.1f,.84f,9.53f,2.08f,.028f,.02f,PrimitiveType.Cube);
-            }
-            // White inlaid end markers remain visible from the opposite baseline.
-            var white=Ink(0xDFEFE7);
-            for(int i=-1;i<=1;i++)
-                Part(root,"Logo",accent,i*.31f,1.57f,9.52f,.17f,.88f,.02f,PrimitiveType.Cube).localRotation=Quaternion.Euler(0,0,-22);
-            for(int d=-1;d<=1;d+=2){
-                int n=swapped?1:2;
-                for(int i=0;i<n;i++)Part(root,"End index",white,d*3.18f+(i-(n-1)*.5f)*.24f,1.57f,9.5f,.093f,.54f,.025f,PrimitiveType.Cube);
-            }
+            for(int i=-2;i<=2;i++)
+                Board(root,i*2.1f,.49f,9.45f,2.075f,.94f,0,i==0?"Final":i%2==0?"Vector":"Club");
             return root;
         }
         void SetupMatch()
@@ -132,22 +120,8 @@ namespace Featherline
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
             Color white=Color.white;
-            Fill(26,25,318,136,Panel);
-            Fill(26,25,318,3,Mint);
-            Fill(26,64,318,1,Hairline);
-            Fill(266,65,75,90,new Color(.14f,.30f,.22f,.42f));
-            Words(45,31,169,"FEATHERLINE",17,Mint,TextAnchor.MiddleLeft,true);
-            Words(201,32,61,"局",15,Secondary,TextAnchor.MiddleCenter);
-            Words(270,32,61,"分",15,Secondary,TextAnchor.MiddleCenter);
-            for(int i=0;i<2;i++){
-                bool a=i==0;float yy=65+45*i;
-                Color color=a?Mint:Coral;
-                Fill(26,yy,5,41,color);
-                Words(45,yy+3,97,a?"玩家":"电脑",21,white);
-                if(a==s.AServes && state!=RallyState.Final)Words(146,yy+8,54,"发球",15,color);
-                Words(201,yy+2,61,(a?s.GamesA:s.GamesB).ToString(),22,Secondary,TextAnchor.MiddleCenter);
-                Words(270,yy-4,61,(a?s.A:s.B).ToString(),30,color,TextAnchor.MiddleCenter);
-            }
+            ScoreGraphic(26,25,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,0);
+            Type(29,121,132,30,"玩家 WU   电脑 LIN",14,ui,Frost);
             bool point=duel.NextWins(true)||duel.NextWins(false);
             bool matchPoint=duel.NextWins(true)&&s.GamesA==1||duel.NextWins(false)&&s.GamesB==1;
             string label=point && !s.GameOver?(matchPoint?"赛点":"局点"):s.A==s.B && s.A>=14?"平分":"单打";
@@ -160,8 +134,11 @@ namespace Featherline
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,588,4,Mint);
                 Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,"玩家    "+s.GamesA+"  –  "+s.GamesB+"    电脑",26,white,TextAnchor.MiddleCenter);
-                Words(left,top+123,588,string.Join("       /       ",duel.Games.ToArray()),21,white,TextAnchor.MiddleCenter);
+                Words(left,top+76,588,"玩家 WU     /     电脑 LIN",26,white,TextAnchor.MiddleCenter);
+                for(int j=0;j<duel.Games.Count;j++){
+                    var result=duel.Games[j];
+                    FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
+                }
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+276,588,"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
@@ -186,7 +163,10 @@ namespace Featherline
                 string title=state==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
                 Fill(w/2-212,h/2-62,424,124,Panel);
                 Words(w/2-212,h/2-49,424,title,25,Mint,TextAnchor.MiddleCenter);
-                Words(w/2-212,h/2+3,424,s.A+" – "+s.B+"      Enter 提前继续",19,white,TextAnchor.MiddleCenter);
+                if(state==RallyState.BetweenGames){
+                    FinishedPair(w/2-85,h/2+1,s.A,s.B);
+                    Words(w/2-6,h/2+4,193,"Enter 提前继续",19,white);
+                }else Words(w/2-212,h/2+3,424,s.A+" – "+s.B+"      Enter 提前继续",19,white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-77,w,77,Panel);
             string controls=serve&&s.AServes?"左键 / J   发短球          右键 / K   发高远球          按 M 切换落点方式":

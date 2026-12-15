@@ -1,5 +1,14 @@
 # 试玩验收记录
 
+## v0.5.5 Arc
+
+2026-12-15，Windows x64，Unity 6000.3.30f1。执行 `pnpm test -- Tests && pnpm build`，90 项通过。独立程序使用 Unity 的 StandaloneWindows64 构建。
+
+- 逐局比分通过两局结束、三局结束、换边保留与末局去重测试。独立程序分别显示 0、1、2 列已结束局，核对胜负双方颜色、当前局底色和赛后结算。三局合计 45 回合，镜头采样 11,109 次，球心出画 0 次。测试脚本第二局主动放弃回球。
+- 界面测试覆盖 14 个选项和返回提示、快速连续悬停、简化动效以及 3,000 × 2,000 无边框全屏。训练采样 3,265 次无出画，F2 往返通过。
+- 游戏监听器录音约 17.56 秒，峰值 0.5695。训练触发 8 次鞋底接触，其中 1 次为跳跃落地。普通得分、多拍和局末依次触发 ClapsA、CheerA 和 Final。F3 播放与返回菜单后的音乐恢复均通过。
+- 本地验证命令行参数为 `--singles-test`、`--training-test`、`--preview-check --ui-only`、`--preview-check --arc-motion` 和 `--arc-audio-check`。每次只用一组。日志位于 Builds/Arc055-*.log，画面和录音位于 Builds/Arc055Checks。
+
 ## v0.5 战术单打
 
 2026-12-13，Windows x64，Unity 6000.3.30f1，E 盘仓库 main 分支从 c0cd912 开始开发。运行 `pnpm test -- Tests && pnpm build`，87 项通过。用 BuildCourt.Windows 另行打包 Unity 程序，目录为 Builds/Tactics。

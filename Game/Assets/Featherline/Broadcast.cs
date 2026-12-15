@@ -1,0 +1,78 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Featherline {
+ public sealed partial class CourtView {
+    static readonly Color Signal=new Color32(247,246,57,255), Cyan=new Color32(83,237,250,255),
+        Hot=new Color32(255,81,77,255), Glass=new Color32(10,13,26,244);
+    Font displayFont,codeFont;
+    Texture2D serveDot,notch;
+    float opened,selectedAt;
+    int paintedSelection=-1;
+    void GraphicsKit(){
+        displayFont=Resources.Load<Font>("Type/BarlowCondensed-ExtraBoldItalic");
+        codeFont=Resources.Load<Font>("Type/BarlowSemiCondensed-SemiBold");
+        serveDot=new Texture2D(64,64,TextureFormat.RGBA32,true);
+        notch=new Texture2D(256,64,TextureFormat.RGBA32,true);
+        for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+            float r=Vector2.Distance(new Vector2(x,y),new Vector2(31.5f,31.5f));
+            serveDot.SetPixel(x,y,new Color(1,1,1,Mathf.Clamp01(30-r)));
+        }
+        for(int y=0;y<64;y++)for(int x=0;x<256;x++)
+            notch.SetPixel(x,y,x-y>239?Color.clear:Color.white);
+        serveDot.Apply(true,true);notch.Apply(true,true);
+    }
+    void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
+              TextAnchor align=TextAnchor.MiddleLeft,bool headline=false){
+        var e=Block<Text>(x,y,width,height,tint);
+        e.font=headline && font==ui?chineseTitle:font;e.fontStyle=FontStyle.Normal;
+        e.fontSize=Mathf.RoundToInt(px*unit);e.alignment=align;
+        e.horizontalOverflow=HorizontalWrapMode.Overflow;e.verticalOverflow=VerticalWrapMode.Overflow;
+        e.text=value;
+    }
+    void Slice(float x,float y,float width,float height,Color tint){
+        Block<RawImage>(x,y,width,height,tint).texture=notch;
+    }
+    static readonly Color CompletedCell=new Color32(21,34,56,255);
+    static readonly Color LiveCell=new Color32(47,79,112,255);
+    static readonly Color GameGold=new Color32(255,222,57,255);
+    static Color ScoreColor(int own,int other,bool complete){
+        return complete && own>other ? GameGold : Color.white;
+    }
+    void ScoreGraphic(float x,float y,int a,int b,int server,bool exhibition,float pulse){
+        int previous=exhibition?0:duel.PreviousGames;
+        bool lastComplete=exhibition?a==21:duel.Score.GameOver;
+        float column=x+194;
+        float right=column+previous*54+68;
+        Fill(x,y,right-x,96,new Color32(9,20,40,250));
+        for(int i=0;i<2;i++){
+            float top=y+48*i;
+            Fill(x,top,7,48,i==0?new Color32(50,123,255,255):new Color32(245,66,37,255));
+            Type(x+22,top-1,68,48,i==0?"WU":"LIN",29,brand,Color.white);
+            Type(x+91,top,63,48,"CHN",24,codeFont,Color.white);
+            Block<RawImage>(x+166,top+17,14,14,!lastComplete && server==i?GameGold:Color.clear).texture=serveDot;
+        }
+        for(int j=0;j<=previous;j++){
+            bool last=j==previous,complete=!last||lastComplete;
+            float width=last?68:54;
+            int home=last?a:duel.Games[j].A,away=last?b:duel.Games[j].B;
+            Fill(column+1,y,width-1,96,complete?CompletedCell:LiveCell);
+            for(int row=0;row<2;row++){
+                int value=row==0?home:away;
+                Type(column,y+row*48-1,width,48,value.ToString(),complete?30:34,brand,
+                    ScoreColor(value,row==0?away:home,complete),TextAnchor.MiddleCenter);
+            }
+            if(!exhibition)Type(column,y+97,width,26,"第"+(j+1)+"局",14,ui,complete?Frost:Cyan,TextAnchor.MiddleCenter);
+            column+=width;
+        }
+        Fill(x+7,y+47.5f,right-x-7,1,new Color32(118,149,178,127));
+        if(exhibition)Fill(right-68,y+45,68*pulse,3,Signal);
+    }
+    void FinishedPair(float center,float y,int a,int b){
+        Fill(center-59,y,118,38,CompletedCell);
+        Type(center-55,y,36,38,a.ToString(),25,brand,ScoreColor(a,b,true),TextAnchor.MiddleCenter);
+        Type(center-18,y,36,38,"-",21,brand,Frost,TextAnchor.MiddleCenter);
+        Type(center+19,y,36,38,b.ToString(),25,brand,ScoreColor(b,a,true),TextAnchor.MiddleCenter);
+    }
+ }
+}
