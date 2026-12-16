@@ -41,6 +41,7 @@ namespace Featherline
             Energy=Math.Min(Reserve,Energy+amount);
         }
         void Spend(double amount){
+            amount*=.64;
             Reserve=Math.Max(60,Reserve-amount*.042);
             Energy=Math.Max(0,Energy-amount);
         }

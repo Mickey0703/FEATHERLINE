@@ -30,6 +30,9 @@ namespace Featherline
         bool baited;
         public Finish Reason;
         public double Timer;
+        public const double BreakIntro=.77;
+        public int BreakSeconds {get{return State==RallyState.Interval?15:State==RallyState.BetweenGames?30:0;}}
+        public int Remaining {get{return Math.Max(0,BreakSeconds-(int)Math.Max(0,Timer-BreakIntro));}}
         public int Number {get{return Math.Min(3,Games.Count+(Score.GameOver?0:1));}}
         public int Points {get{return TotalA+TotalB;}}
         public bool DeciderBreak {get{return Score.Interval && Score.GamesA==1 && Score.GamesB==1;}}
@@ -143,19 +146,32 @@ namespace Featherline
             Shot choice=Shot.Clear;
             double z=5.15+rand.NextDouble()*.98;
             bool pressure=Math.Max(Score.A,Score.B)>=13;
-            double aggression=.12+.08*Level;
-            if(Level==4 && (pressure||Home.Energy<38))aggression+=.18;
-            if(hit.Y>2.22 && hit.Z>-4.25 && Rally>=4 && roll<aggression && Away.Energy>22){
-                choice=Shot.Smash;z=4.85+rand.NextDouble();
-            }else if(hit.Y>1.78 && (depth>4.95 || (depth>3 && roll>.69))){
-                choice=Shot.Drop;z=1.55+rand.NextDouble()*.98;
+            int level=Level;
+            if(level>=3 && Math.Abs(Home.VX)>2.5 && Home.VX*Home.X<0 && rand.NextDouble()<.55)
+                direction=-Math.Sign(Home.X);
+            double x=direction*Math.Min(2.26,(.52+rand.NextDouble()*1.12)*(1+.22*(level-1)));
+            // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
+            double aggression=.07+.16*level;
+            if(level>=3 && (pressure||Home.Energy<38))aggression+=.09;
+            bool overhead=hit.Y>=2.12;
+            bool drive=level>=2 && hit.Y>=1.45 && !overhead && hit.Z>-3.8;
+            if(Away.Energy>24 && (overhead || drive) && roll<aggression*(drive?.64:1)){
+                double lane=rand.NextDouble();
+                double target=x;
+                if(level>=2 && lane<.22)target=Math.Max(-2.2,Math.Min(2.2,-Home.X-.12*Home.VX));
+                else if(level>=3 && lane<.49)target=hit.X<0?-2.1:2.1;
+                double length=Math.Min(6.36,3.55-.4*hit.Z+rand.NextDouble()*1.1);
+                var path=Flight.StrokePath(hit,Shot.Smash,target,length,false,36*Away.Explosive,null);
+                if(path.Result==Verdict.In && path.Clearance>.045){
+                    Away.Request(Shot.Smash,target,length);
+                    return;
+                }
             }
-            if(Level>=2 && depth>4.3 && hit.Y>1.92 && Away.Energy>24 && roll>.4){
-                choice=Shot.Drop;z=1.46+.63*roll;
+            if(Away.Energy>24 && hit.Y>1.1 && rand.NextDouble()<(depth>4.3?.38:.12)+.08*level){
+                choice=Shot.Drop;
+                z=1.38+rand.NextDouble()*.89;
+                if(level>=2 && hit.Z>-2.2 && Math.Abs(hit.X)>.65)x=-Math.Sign(hit.X)*2.12;
             }
-            if(Level>=3 && Away.Energy<24){choice=Shot.Clear;z=6.05;}
-            if(Level>=3 && Math.Abs(Home.VX)>2.5 && Home.VX*Home.X<0)direction=-Math.Sign(Home.X);
-            double x=direction*Math.Min(2.26,(.52+rand.NextDouble()*1.12)*(1+.22*(Level-1)));
             Away.Request(choice,x,z);
         }
 
@@ -197,8 +213,7 @@ namespace Featherline
                 // Score is locked. Both players still need to land and finish their swings.
                 Home.Move(0,0,false);Away.Move(0,0,false);
                 if((State==RallyState.Point && Timer>=1.55) ||
-                    (State==RallyState.Interval && Timer>=4) ||
-                    (State==RallyState.BetweenGames && Timer>=5))Continue();
+                    (BreakSeconds>0 && Remaining==0))Continue();
                 return;
             }
             Home.Move(x,z,sprint); Track();

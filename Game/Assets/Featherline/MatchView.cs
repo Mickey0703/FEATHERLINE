@@ -95,7 +95,8 @@ namespace Featherline
             if(Input.GetKeyDown(KeyCode.Space) && duel.State==RallyState.Play)practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
-            UpdateRally(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
+            double dt=duel.BreakSeconds>0?Time.unscaledDeltaTime:Math.Min(.05,Time.deltaTime)*.85;
+            UpdateRally(dt,h,f,Input.GetKey(KeyCode.LeftShift));
         }
         void UpdateRally(double dt,float h,float f,bool sprint)
         {
@@ -120,14 +121,14 @@ namespace Featherline
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
             Color white=Color.white;
-            ScoreGraphic(26,25,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,0);
-            Type(29,121,132,30,"玩家 WU   电脑 LIN",14,ui,Frost);
+            bool playing=state==RallyState.Play,serve=state==RallyState.Serve;
+            float t=quiet||playing||serve?1:Mathf.Clamp01((float)duel.Timer/.38f);
+            float pulse=Mathf.Sin(2*Mathf.PI*t)*(1-t)*(1-t)*1.52f;
+            ScoreGraphic(26,25,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,pulse);
             bool point=duel.NextWins(true)||duel.NextWins(false);
             bool matchPoint=duel.NextWins(true)&&s.GamesA==1||duel.NextWins(false)&&s.GamesB==1;
-            string label=point && !s.GameOver?(matchPoint?"赛点":"局点"):s.A==s.B && s.A>=14?"平分":"单打";
-            Fill(w-266,25,240,74,Panel);
-            Words(w-246,32,204,"第 "+duel.Number+" 局     "+label+"     "+duel.Rally+" 拍",19,white);
-            Words(w-246,65,206,(broadcast?"转播":"跟随")+"    /    "+levels[duel.Level]+"    /    15 分制",15,Secondary);
+            if(point && !s.GameOver)
+                Words(w-231,105,196,matchPoint?"赛点":"局点",19,Mint,TextAnchor.MiddleRight);
             bool final=state==RallyState.Final && duel.Timer>=.82;
             if(final){
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
@@ -144,35 +145,31 @@ namespace Featherline
                 Words(left,top+276,588,"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
                 return;
             }
-            bool serve=state==RallyState.Serve;
-            bool playing=state==RallyState.Play;
-            string tip;
-            if(serve)tip=(s.ServeRight?"右区":"左区")+(s.AServes?"   你发球":"   电脑发球");
-            else if(playing && practice.Path.NetContact.HasValue && practice.Time>=practice.Path.NetContact.Value.Time && practice.Path.Result==Verdict.Net)tip="下网";
-            else if(playing)tip=practice.Phase==Stage.Returning?"准备回位":practice.Reached?"现在击球":practice.Armed.HasValue?"已引拍":Hint(0)?"移向蓝圈":"准备接球";
-            else{
-                string reason=duel.Reason==Finish.Winner?"落地":duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
-                tip=(duel.WonA?"玩家":"电脑")+"得分   "+reason;
+            if(serve && s.A+s.B==0 && duel.Timer<3){
+                string opening="第 "+duel.Number+" 局    "+(s.AServes?"左键 / J   发短球      右键 / K   发高远球":"电脑发球");
+                float opacity=Mathf.Clamp01((3-(float)duel.Timer)*2);
+                Fill(w/2-230,h-85,460,46,Panel*new Color(1,1,1,opacity));
+                Words(w/2-230,h-78,460,opening,19,new Color(1,1,1,opacity),TextAnchor.MiddleCenter);
             }
-            if(Hint(1) || !playing){
-                bool hot=playing&&practice.Reached;
-                Fill(26,h-151,249,46,hot?Mint:Panel);
-                Words(26,h-146,249,tip,21,hot?Panel:white,TextAnchor.MiddleCenter);
+            if(playing && Hint(1) && practice.Reached){
+                Fill(26,h-83,145,42,Mint);
+                Words(26,h-78,145,"现在击球",20,Panel,TextAnchor.MiddleCenter);
             }
-            if(duel.Timer>=.77 && (state==RallyState.Interval||state==RallyState.BetweenGames)){
+            if(state==RallyState.Point && duel.Timer<1.1 && duel.Reason!=Finish.Winner){
+                string reason=duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
+                Words(w/2-110,h-82,220,reason,22,white,TextAnchor.MiddleCenter);
+            }
+            if(duel.BreakSeconds>0 && duel.Timer>=Singles.BreakIntro){
                 string title=state==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
-                Fill(w/2-212,h/2-62,424,124,Panel);
-                Words(w/2-212,h/2-49,424,title,25,Mint,TextAnchor.MiddleCenter);
+                Fill(w/2-212,h/2-88,424,176,Panel);
+                Words(w/2-212,h/2-76,424,title,25,white,TextAnchor.MiddleCenter);
+                Type(w/2-110,h/2-35,220,58,"00:"+duel.Remaining.ToString("00"),46,ui,Mint,TextAnchor.MiddleCenter);
                 if(state==RallyState.BetweenGames){
-                    FinishedPair(w/2-85,h/2+1,s.A,s.B);
-                    Words(w/2-6,h/2+4,193,"Enter 提前继续",19,white);
-                }else Words(w/2-212,h/2+3,424,s.A+" – "+s.B+"      Enter 提前继续",19,white,TextAnchor.MiddleCenter);
+                    FinishedPair(w/2-85,h/2+32,s.A,s.B);
+                    Words(w/2-6,h/2+35,193,"Enter 提前继续",19,white);
+                }else Words(w/2-212,h/2+35,424,"Enter 提前继续",19,Secondary,TextAnchor.MiddleCenter);
+                Fill(w/2-212,h/2+85,424*(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds),3,Mint);
             }
-            Fill(0,h-77,w,77,Panel);
-            string controls=serve&&s.AServes?"左键 / J   发短球          右键 / K   发高远球          按 M 切换落点方式":
-                "WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备";
-            Words(0,h-73,w,controls,19,white,TextAnchor.MiddleCenter);
-            Words(0,h-39,w,"Shift 加速      空格 起跳      V 回放      F1 训练      Tab 视角      H 提示      P 暂停      Esc 菜单",16,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

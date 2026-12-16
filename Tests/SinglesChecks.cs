@@ -47,6 +47,9 @@ static class SinglesChecks
         check(twenty,"both players have game point at 20-all");
         check(deuce.Score.A==21 && deuce.Score.B==20 && deuce.Points==41 &&
             deuce.State==RallyState.BetweenGames,"live deuce game ends 21-20");
+        check(deuce.Remaining==30,"game break starts with 30 seconds");
+        for(int i=0;i<1200;i++)deuce.Step(0,0,false);
+        check(deuce.Remaining==21,"break clock includes settling time");
         deuce.Continue();
         check(deuce.Score.Swapped && deuce.Score.AServes && deuce.Score.ServeRight &&
             deuce.Score.A==0 && deuce.Score.B==0 && deuce.Number==2,"winner serves on new end");
@@ -60,15 +63,17 @@ static class SinglesChecks
         for(int i=0;i<210;i++)Tick(game,false);
         check(game.LastA==false && game.Home.Phase==Stage.Incoming,"computer starts next point");
         bool interval=false,change=false,decider=false;
+        int intervalTicks=0,betweenTicks=0;
         game=new Singles();
         for(int i=0;i<180000 && !game.Score.Finished;i++){
             if(game.State==RallyState.Interval){
-                interval=true;if(game.DeciderBreak)decider=game.Score.Swapped;
+                intervalTicks++;interval=true;if(game.DeciderBreak)decider=game.Score.Swapped;
             }
-            if(game.State==RallyState.BetweenGames)change=true;
+            if(game.State==RallyState.BetweenGames){betweenTicks++;change=true;}
             Tick(game,game.Games.Count!=1);
         }
         Console.WriteLine("games {0} points={1}:{2} longest={3}",string.Join(", ",game.Games.ToArray()),game.TotalA,game.TotalB,game.Longest);
+        check(Math.Abs(intervalTicks/360.0-15-Singles.BreakIntro)<.01 && Math.Abs(betweenTicks/240.0-30-Singles.BreakIntro)<.01,"full countdowns expire and resume automatically");
         check(interval && change,"automatic intervals and game changes");
         check(game.State==RallyState.Final && game.Games.Count==3 && decider,"three live games with deciding end change");
         check(game.PreviousGames==2 && game.Number==3 && game.Games[2].A==game.Score.A && game.Games[2].B==game.Score.B,"final third game appears only once");

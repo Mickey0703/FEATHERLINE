@@ -18,17 +18,25 @@ namespace Featherline
             Fill(x+12+(float)p.Reserve*1.96f,y+31,2,12,Color.white);
         }
         void TacticalHud(){
-            if(singles && duel.State==RallyState.Final)return;
-            Meter(practice,26,singles?168:117,"体力",Mint);
-            if(singles)Meter(duel.Away,canvasW-257,107,duel.Adaptive?"电脑 · 动态":"电脑",Coral);
+            if(singles){
+                if(duel.State==RallyState.Final)return;
+                for(int i=0;i<2;i++){
+                    var p=i==0?practice:duel.Away;
+                    float x=i==0?26:canvasW-288;
+                    float y=i==0?126:30;
+                    Fill(x,y,262,8,Panel);
+                    Fill(x+1,y+1,(float)p.Energy*2.6f,6,i==0?Mint:Coral);
+                    Fill(x+(float)p.Reserve*2.6f,y,2,8,Color.white);
+                }
+                return;
+            }
+            Meter(practice,26,117,"体力",Mint);
             string message="";
-            if(singles && practice.Phase==Stage.Rest)message=duel.LastInsight+"    V 回放";
-            else if(practice.Phase==Stage.Returning && practice.Swing<1.04 && (!singles || !duel.Service)){
+            if(practice.Phase==Stage.Returning && practice.Swing<1.04){
                 message=(practice.Deceived?"变招  ·  ":"")+StrokeName(practice);
-                if(singles && duel.Brain.Fooled && practice.Deceived && duel.Timer>.45)message+="    对手反向启动";
             }
             else if(practice.Visible==Shot.Smash)message="进攻引拍   /   触球前按 L 改吊";
-            else if(practice.Phase==Stage.Ready && !singles)message="按住 J 引拍，触球前按 L 变招";
+            else if(practice.Phase==Stage.Ready)message="按住 J 引拍，触球前按 L 变招";
             if(message.Length>0){
                 float w=Mathf.Max(252,message.Length*20+38);
                 Fill((canvasW-w)*.5f,canvasH-151,w,44,Panel);

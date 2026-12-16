@@ -12,6 +12,27 @@ static class TacticsChecks
         while(m.State==RallyState.Play && !m.LastA && m.Home.Path.Last.Time-m.Timer>remaining)m.Step(0,0,false);
     }
     public static void Run(Action<bool,string> check){
+        int previous=-1;
+        for(int level=0;level<=4;level++){
+            int smashes=0,drops=0,clears=0,legal=0;
+            for(int i=0;i<120;i++){
+                var game=new Singles(true,100+i){Difficulty=level};
+                game.Away.X=0;game.Away.Z=-3.65;game.Rally=2;
+                game.StartFlight(true,Flight.Aim(Shot.Clear,(i%3-1)*.85,4.15+(i%4)*.45,1));
+                while(game.State==RallyState.Play && game.LastA)game.Step(0,0,false);
+                if(game.LastA)continue;
+                var p=game.Away;
+                if(p.Stroke==Shot.Smash && p.Contact.Y>=2.12){
+                    smashes++;
+                    if(p.Path.Result==Verdict.In)legal++;
+                }else if(p.Stroke==Shot.Drop)drops++;
+                else if(p.Stroke==Shot.Clear)clears++;
+            }
+            Console.WriteLine("level {0}: smash={1} legal={2} drop={3} clear={4}",level,smashes,legal,drops,clears);
+            check(smashes>previous && smashes==legal && drops>0 && clears>0,"legal attacks increase with level "+level);
+            previous=smashes;
+        }
+        check(previous>=60,"world class punishes at least half of attackable high balls");
         var a=Feed();var b=Feed();var c=Feed();
         foreach(var m in new[]{a,b,c})Advance(m,.86);
         a.Input(Shot.Smash,1.8,5);b.Input(Shot.Smash,-1.9,6);c.Input(Shot.Drop,1.8,1.8);
@@ -32,6 +53,8 @@ static class TacticsChecks
         check(learner.SideBias<0 && learner.ReadDepth(null,4)>-3.65,"recent pattern overrides older reads");
         var fatigue=new Practice();
         for(int i=0;i<900;i++)fatigue.Move(i%120<60?1:-1,0,true);
+        check(Math.Abs(fatigue.Energy-52)<.01 && fatigue.Explosive==1,"sprint lasts 7.5 seconds before slowdown");
+        for(int i=0;i<360;i++)fatigue.Move(i%120<60?1:-1,0,true);
         double energy=fatigue.Energy,cap=fatigue.Reserve;
         check(energy<40 && cap<100 && fatigue.Explosive<1,"repeated sprints reduce both reserves and acceleration");
         for(int i=0;i<2000;i++)fatigue.Move(0,0,false);

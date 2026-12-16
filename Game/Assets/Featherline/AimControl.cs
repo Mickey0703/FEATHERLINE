@@ -94,7 +94,7 @@ namespace Featherline
                 }
             }
             float x=canvasW-205,y=canvasH*.5f-132,w=144,h=178;
-            Fill(x-17,y-44,w+34,h+92,new Color(.018f,.074f,.066f,.87f));
+            Fill(x-17,y-44,w+34,h+(singles?60:92),new Color(.018f,.074f,.066f,.87f));
             string title=locked?"落点已锁定":Fine?aimNames[ActiveAim]:Lane==autoLane && mouseLane==0?"自动选点":Lane<0?"左路":"右路";
             Words(x,y-36,w,title,16,Mint,TextAnchor.MiddleCenter);
             Fill(x,y,w,h,new Color(.04f,.25f,.19f,1));
@@ -115,7 +115,7 @@ namespace Featherline
                 Mark(TargetFor(Shot.Smash),"进攻",Mint);
                 Mark(TargetFor(Shot.Drop),"轻放",Color.white);
             }
-            Words(x,y+h+9,w,"M  切换模式",15,Secondary,TextAnchor.MiddleCenter);
+            if(!singles)Words(x,y+h+9,w,"M  切换模式",15,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

@@ -49,6 +49,8 @@ namespace Featherline
                     Debug.Log("SCORE_COLUMNS current="+duel.Number+" previous="+duel.PreviousGames+" scores="+string.Join(" / ",duel.Games.ToArray()));
                     if(duel.Number!=breaks || duel.PreviousGames!=breaks-1){Application.Quit(4);yield break;}
                 }
+                if(before==RallyState.Interval && duel.Timer>=.08 && duel.Timer<.0967)Capture("Bounce"+breaks);
+                if(before==RallyState.Interval && duel.Timer>=1 && duel.Timer<1.0167)Capture("Break"+breaks);
                 if(before==RallyState.BetweenGames && duel.Timer>=.8 && duel.Timer<.817)Capture("GameEnd"+duel.Games.Count);
                 if(before==RallyState.BetweenGames && duel.State==RallyState.Serve)ends++;
                 if(before==RallyState.Interval && duel.State==RallyState.Serve && duel.Score.GamesA==1 && duel.Score.GamesB==1)swapped=duel.Score.Swapped;

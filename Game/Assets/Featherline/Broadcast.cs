@@ -59,10 +59,10 @@ namespace Featherline {
             Fill(column+1,y,width-1,96,complete?CompletedCell:LiveCell);
             for(int row=0;row<2;row++){
                 int value=row==0?home:away;
-                Type(column,y+row*48-1,width,48,value.ToString(),complete?30:34,brand,
+                float bounce=!exhibition && last && (row==0)==duel.WonA?pulse:0;
+                Type(column,y+row*48-1-4*bounce,width,48,value.ToString(),(complete?30:34)+Mathf.RoundToInt(6*bounce),brand,
                     ScoreColor(value,row==0?away:home,complete),TextAnchor.MiddleCenter);
             }
-            if(!exhibition)Type(column,y+97,width,26,"第"+(j+1)+"局",14,ui,complete?Frost:Cyan,TextAnchor.MiddleCenter);
             column+=width;
         }
         Fill(x+7,y+47.5f,right-x-7,1,new Color32(118,149,178,127));
