@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Featherline {
     public sealed class RoomRelay : MatchLink {
-        public const string Endpoint="wss://featherline-rooms.mickey0703.workers.dev/v1/";
+        public const string Endpoint="wss://featherline-play.pages.dev/v1/";
         public volatile bool Registered,Direct;
         public volatile string Failure="";
         readonly WindowsSocket socket=new WindowsSocket();
@@ -41,6 +41,7 @@ namespace Featherline {
         void Run(Uri uri){
             try{
                 socket.Connect(uri);
+                if(test)UnityEngine.Debug.Log("ROOM_CONNECTED host="+uri.Host+" proxy=none");
                 if(Closed){socket.Dispose();return;}
                 var buffer=new byte[Host?128:60000];
                 while(!Closed){

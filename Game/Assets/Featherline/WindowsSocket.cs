@@ -1,12 +1,11 @@
 using System;
 using System.IO;
-using System.Net;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.ComponentModel;
 
 namespace Featherline {
-    // Windows player: use the OS proxy and certificate store. Synchronous calls only on worker threads.
+    // Windows player: connect directly with the OS certificate store. Synchronous calls only on worker threads.
     internal sealed class WindowsSocket : IDisposable {
         const string Lib="winhttp.dll";
         [DllImport(Lib,CharSet=CharSet.Unicode,SetLastError=true,ExactSpelling=true)]
@@ -32,10 +31,8 @@ namespace Featherline {
         static IntPtr Handle(IntPtr h){Check(h!=zero);return h;}
         public void Connect(Uri uri){
             bool secure=uri.Scheme=="wss";
-            var site=new UriBuilder(uri){Scheme=secure?"https":"http"}.Uri;
-            var proxy=WebRequest.GetSystemWebProxy().GetProxy(site);
-            string address=secure && proxy!=null && proxy!=site && proxy.Scheme=="http"?proxy.Authority:null;
-            session=Handle(WinHttpOpen("FEATHERLINE/0.6",secure?(address==null?4u:3u):1u,address,null,0));
+            const uint NoProxy=1;
+            session=Handle(WinHttpOpen("FEATHERLINE/0.6",NoProxy,null,null,0));
             Check(WinHttpSetTimeouts(session,6000,7000,6000,12000));
             connection=Handle(WinHttpConnect(session,uri.Host,(ushort)uri.Port,0));
             var req=Handle(WinHttpOpenRequest(connection,"GET",uri.PathAndQuery,null,null,zero,secure?0x800000u:0));

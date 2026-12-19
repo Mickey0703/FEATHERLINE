@@ -1,5 +1,11 @@
 # 试玩验收记录
 
+## v0.6.0-rc.2 免代理联机
+
+2026-12-20，Windows 本机 WLAN。仅验收六位码公网联机路径。游戏通过 WinHTTP 的 NO_PROXY 模式直连 featherline-play.pages.dev，保留 TLS 证书验证。两个独立游戏进程都连接至 2606:4700:310c::ac42:2f52 的 443 端口，均记录 proxy=none 和 relay=True。首球发生两拍，客机得分并取得发球权。后续加速至 30 分，双方进入第 2 场。客机主动退出后房主收到 1000 Left。另以 IPv4 WebSocket 双端验证建房、加入、证书和双向消息，地址为 172.66.44.174。地址仅为当次观测值，未写入游戏。日志见 Builds/Arc06RC2-host.log 和 Builds/Arc06RC2-guest.log。
+
+本次没有两台异地设备，也未验证其他运营商。
+
 ## v0.6.0 Arc
 
 2026-12-19，Unity 6000.3.30f1，Windows x64。核心测试 111 项通过，FlightLab 和 Unity 独立版构建成功。
