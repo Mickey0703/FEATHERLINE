@@ -28,6 +28,9 @@ namespace Featherline
             bool served=false,returned=false,interval=false,swapped=false;
             int samples=0,outside=0,breaks=0,ends=0;
             Capture("Service");
+            bool motion=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--score-motion")>=0;
+            if(motion)System.IO.Directory.CreateDirectory(System.IO.Path.Combine(Application.dataPath,"../ScoreMotion"));
+            int frame=0;
             for(int i=0;i<90000 && duel.State!=RallyState.Final;i++){
                 var m=duel.Home;
                 if(duel.State==RallyState.Serve && duel.Score.AServes)Hit(Shot.Clear);
@@ -43,13 +46,16 @@ namespace Featherline
                 var before=duel.State;
                 float scale=Mathf.Max(.6f,Mathf.Sqrt(dx*dx+dz*dz));
                 UpdateRally(1d/60,dx/scale,dz/scale,true);
+                if(motion && duel.State==RallyState.BetweenGames && duel.Games.Count==2 && frame<72)
+                    Capture("ScoreMotion/Score"+(frame++).ToString("000"));
                 if(before!=duel.State && duel.State==RallyState.Interval){
                     interval=true;breaks++;
                     Capture("Score"+breaks);
                     Debug.Log("SCORE_COLUMNS current="+duel.Number+" previous="+duel.PreviousGames+" scores="+string.Join(" / ",duel.Games.ToArray()));
                     if(duel.Number!=breaks || duel.PreviousGames!=breaks-1){Application.Quit(4);yield break;}
                 }
-                if(before==RallyState.Interval && duel.Timer>=.08 && duel.Timer<.0967)Capture("Bounce"+breaks);
+                if(before==RallyState.Interval && duel.Timer>=.18 && duel.Timer<.1967)Capture("Bounce"+breaks);
+                if(before==RallyState.Interval && duel.Timer>=.5 && duel.Timer<.517)Capture("Transition"+breaks);
                 if(before==RallyState.Interval && duel.Timer>=1 && duel.Timer<1.0167)Capture("Break"+breaks);
                 if(before==RallyState.BetweenGames && duel.Timer>=.8 && duel.Timer<.817)Capture("GameEnd"+duel.Games.Count);
                 if(before==RallyState.BetweenGames && duel.State==RallyState.Serve)ends++;

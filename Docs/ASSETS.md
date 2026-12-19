@@ -10,7 +10,7 @@
 | 球馆与声音 | 场馆与配乐由项目生成，脚步及观众声使用 CC0 录音 | 见下方 Arc 录音清单 |
 | 试玩版字体 | Arc 使用随包字体 | 许可随安装包提供 |
 | [思源黑体](https://github.com/adobe-fonts/source-han-sans)、[Inter](https://rsms.me/inter/)、[Barlow Condensed](https://github.com/google/fonts/tree/main/ofl/barlowcondensed) | 候选，尚未随测试场分发 | 归档具体版本、授权原文和字形覆盖报告 |
-| 联机与云服务 | 未开通 | 先查适用地区、连接质量、免费额度和费用，再决定服务 |
+| 联机与云服务 | Cloudflare Workers Free，房间中继使用 SQLite Durable Objects | 不开通付费。免费额度按账号共享，耗尽时保留局域网直连 |
 
 新增素材必须记录作者、原始链接、版本、许可证明、本地路径和可否上传源码库。编辑器安装文件与工作缓存不纳入游戏发行包。
 

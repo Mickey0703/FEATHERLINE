@@ -9,7 +9,7 @@ namespace Featherline
 {
     public sealed partial class CourtView
     {
-        enum Page { Play,Home,Settings,Help,Pause }
+        enum Page { Play,Home,Settings,Help,Pause,Room }
         Page page,back;
         int selected,quality=1,sizeIndex=1,difficulty=1,volume=7;
         bool full,profileTest,adaptive;
@@ -29,13 +29,14 @@ namespace Featherline
         Canvas overlay;
         readonly List<Graphic> items=new List<Graphic>();
         int itemCount;
+        float paintAlpha=1;
         Font brand;
         Texture2D fade;
         static readonly Color Frost=new Color32(177,202,196,255);
         static readonly Color InkBlack=new Color32(7,20,20,255);
         static readonly Color Solid=new Color32(12,15,29,248);
         static readonly Color Hairline=new Color32(145,194,162,65);
-        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","退出游戏"};
+        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
         string pref="fl04.";
         void StartUI()
@@ -96,17 +97,22 @@ namespace Featherline
         }
         T Block<T>(float x,float y,float w,float h,Color c,float angle=0) where T:Graphic
         {
+            // Reuse the nearest matching graphic. Swapping layouts must not destroy a canvas full of nodes.
             if(itemCount==items.Count || !(items[itemCount] is T)){
-                var node=new GameObject(typeof(T).Name,typeof(RectTransform),typeof(CanvasRenderer),typeof(T));
-                node.transform.SetParent(overlay.transform,false);
-                T g=node.GetComponent<T>();g.raycastTarget=false;
-                if(itemCount==items.Count)items.Add(g);
-                else {
-                    var old=items[itemCount].gameObject;
-                    old.SetActive(false);old.transform.SetParent(null);Destroy(old);
-                    items[itemCount]=g;node.transform.SetSiblingIndex(itemCount);
+                int reuse=itemCount+1;
+                while(reuse<items.Count && !(items[reuse] is T))reuse++;
+                T g;
+                if(reuse<items.Count){
+                    g=(T)items[reuse];
+                    items.RemoveAt(reuse);
+                }else{
+                    var node=new GameObject(typeof(T).Name,typeof(RectTransform),typeof(CanvasRenderer),typeof(T));
+                    node.transform.SetParent(overlay.transform,false);
+                    g=node.GetComponent<T>();g.raycastTarget=false;
+                    g.rectTransform.anchorMin=g.rectTransform.anchorMax=new Vector2(0,1);
                 }
-                g.rectTransform.anchorMin=g.rectTransform.anchorMax=new Vector2(0,1);
+                items.Insert(itemCount,g);
+                g.transform.SetSiblingIndex(itemCount);
             }
             T element=(T)items[itemCount++];
             if(!element.gameObject.activeSelf)element.gameObject.SetActive(true);
@@ -114,7 +120,7 @@ namespace Featherline
             rect.anchoredPosition=new Vector2((x+w*.5f)*unit,-(y+h*.5f)*unit);
             rect.sizeDelta=new Vector2(w*unit,h*unit);
             rect.localRotation=Quaternion.Euler(0,0,angle);
-            element.color=c;
+            element.color=Alpha(c,paintAlpha);
             return element;
         }
         void Fill(float x,float y,float w,float h,Color c,float angle=0){
@@ -135,9 +141,9 @@ namespace Featherline
             if(feature){FeatureScore();}
             else if(viewing){FilmHud();}
             else if(!lab){
-                if(page!=Page.Play)PanelUI();
+                if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
                 else if(singles)MatchHud();else TrainingHud();
-                if(page==Page.Play){Coach();AimMap();TacticalHud();}
+                if(page==Page.Play && (!singles || duel.BreakSeconds==0)){Coach();AimMap();TacticalHud();}
             }
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
@@ -168,7 +174,7 @@ namespace Featherline
             if(game)Rematch(Environment.TickCount);else SetDrill(Drill.Centre);
             Open(Page.Play);
         }
-        int Rows {get{return page==Page.Settings?15:page==Page.Help?1:5;}}
+        int Rows {get{return page==Page.Settings?15:page==Page.Help?1:page==Page.Home?6:5;}}
         Rect Row(int i){
             float y=canvasH*.5f;
             if(page==Page.Help)return new Rect(88,y+277,292,58);
@@ -178,7 +184,7 @@ namespace Featherline
                 if(i<=4 || i>=13)return new Rect(left,y-222+(i>=13?i-8:i)*61,541,55);
                 return new Rect(left+599,y-222+(i-5)*61,541,55);
             }
-            return new Rect(88,y-94+i*75,439,67);
+            return page==Page.Home?new Rect(88,y-108+i*70,439,64):new Rect(88,y-94+i*75,439,67);
         }
         void Change(int i,int delta){
             switch(i){
@@ -205,7 +211,8 @@ namespace Featherline
                 case 1:Begin(page==Page.Pause && singles);break;
                 case 2:Open(Page.Help);break;
                 case 3:Open(Page.Settings);break;
-                case 4:if(page==Page.Pause)Open(Page.Home);else Application.Quit();break;
+                case 4:if(page==Page.Pause)Open(Page.Home);else ShowRoom();break;
+                case 5:Application.Quit();break;
             }
         }
         bool UIInput(){

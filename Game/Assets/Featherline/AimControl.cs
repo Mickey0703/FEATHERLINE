@@ -50,6 +50,7 @@ namespace Featherline
             bool held=practice.Armed==Shot.Smash?Input.GetMouseButton(0)||Input.GetKey(KeyCode.J):
                 practice.Armed==Shot.Clear?Input.GetMouseButton(1)||Input.GetKey(KeyCode.K):
                 Input.GetKey(KeyCode.Q)||Input.GetMouseButton(3)||Input.GetKey(KeyCode.L);
+            holdInput=held;
             if(held)practice.Hold();
         }
         void ReadStroke(){

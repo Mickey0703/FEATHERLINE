@@ -193,7 +193,7 @@ namespace Featherline
             float f=(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0);
             Advance(Math.Min(.05,Time.deltaTime)*.85,h,f,Input.GetKey(KeyCode.LeftShift));
         }
-        void OnApplicationFocus(bool focused){if(!testingAudio && !focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
+        void OnApplicationFocus(bool focused){if(link==null && !testingAudio && !focused && page==Page.Play && !verify && !lab && practice!=null && (singles||practice.Attempts>0))paused=true;}
 
         void TrainingHud()
         {

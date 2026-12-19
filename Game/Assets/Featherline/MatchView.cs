@@ -73,8 +73,9 @@ namespace Featherline
         {
             bool serve=duel.State==RallyState.Serve && duel.Score.AServes;
             aim=TargetFor(kind);
+            if(link!=null && !link.Host){guestShot=kind;return;}
             duel.Input(kind,aim.x,aim.y);
-            if(serve)speaker.PlayOneShot(launch);
+            if(serve && !duel.Friends)speaker.PlayOneShot(launch);
         }
         void PlaySingles()
         {
@@ -89,6 +90,7 @@ namespace Featherline
             if(Input.GetKeyDown(KeyCode.H))assists=!assists;
             if(Input.GetKeyDown(KeyCode.Return)){
                 if(duel.State==RallyState.Serve)Hit(Shot.Clear);
+                else if(duel.BreakSeconds>0)duel.SkipBreak();
                 else if(duel.State!=RallyState.Play){duel.Continue();Present(true);return;}
             }
             ReadStroke();
@@ -120,11 +122,22 @@ namespace Featherline
         {
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
+            if(link!=null && NowUI-opened<3)
+                Words(w-293,58,260,ViaRelay?"好友对战   /   中继":"好友对战   /   直连",17,Frost,TextAnchor.MiddleRight);
+            if(link!=null && NowUI<exitUntil)Words(w/2-220,42,440,"再次按 Esc 退出房间",20,Mint,TextAnchor.MiddleCenter);
             Color white=Color.white;
             bool playing=state==RallyState.Play,serve=state==RallyState.Serve;
-            float t=quiet||playing||serve?1:Mathf.Clamp01((float)duel.Timer/.38f);
-            float pulse=Mathf.Sin(2*Mathf.PI*t)*(1-t)*(1-t)*1.52f;
-            ScoreGraphic(26,25,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,pulse);
+            float t=(float)duel.Timer;
+            float pulse=quiet||playing||serve?1:Mathf.Clamp01(t/.53f);
+            float expand=0;
+            if(duel.BreakSeconds>0){
+                float left=(float)Singles.BreakIntro+duel.BreakSeconds-t;
+                expand=quiet?1:Mathf.Min(Response((t-.29f)/.48f,.44f,.01f,.21f,1),Response(left/.36f,.45f,0,.3f,1));
+            }
+            paintAlpha=Mathf.Clamp01(1-expand*1.7f);
+            if(paintAlpha>0)ScoreGraphic(26-66*expand,25-18*expand,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,pulse);
+            paintAlpha=1;
+            if(duel.BreakSeconds>0){BreakBoard(expand);return;}
             bool point=duel.NextWins(true)||duel.NextWins(false);
             bool matchPoint=duel.NextWins(true)&&s.GamesA==1||duel.NextWins(false)&&s.GamesB==1;
             if(point && !s.GameOver)
@@ -135,18 +148,18 @@ namespace Featherline
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,588,4,Mint);
                 Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,"玩家 WU     /     电脑 LIN",26,white,TextAnchor.MiddleCenter);
+                Words(left,top+76,588,duel.Friends?"玩家 WU     /     好友 LIN":"玩家 WU     /     电脑 LIN",26,white,TextAnchor.MiddleCenter);
                 for(int j=0;j<duel.Games.Count;j++){
                     var result=duel.Games[j];
                     FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
                 }
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+276,588,"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+276,588,duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
                 return;
             }
             if(serve && s.A+s.B==0 && duel.Timer<3){
-                string opening="第 "+duel.Number+" 局    "+(s.AServes?"左键 / J   发短球      右键 / K   发高远球":"电脑发球");
+                string opening="第 "+duel.Number+" 局    "+(s.AServes?"左键 / J   发短球      右键 / K   发高远球":duel.Friends?"好友发球":"电脑发球");
                 float opacity=Mathf.Clamp01((3-(float)duel.Timer)*2);
                 Fill(w/2-230,h-85,460,46,Panel*new Color(1,1,1,opacity));
                 Words(w/2-230,h-78,460,opening,19,new Color(1,1,1,opacity),TextAnchor.MiddleCenter);
@@ -159,17 +172,46 @@ namespace Featherline
                 string reason=duel.Reason==Finish.Net?"下网":duel.Reason==Finish.Out?"界外":"发球违例";
                 Words(w/2-110,h-82,220,reason,22,white,TextAnchor.MiddleCenter);
             }
-            if(duel.BreakSeconds>0 && duel.Timer>=Singles.BreakIntro){
-                string title=state==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
-                Fill(w/2-212,h/2-88,424,176,Panel);
-                Words(w/2-212,h/2-76,424,title,25,white,TextAnchor.MiddleCenter);
-                Type(w/2-110,h/2-35,220,58,"00:"+duel.Remaining.ToString("00"),46,ui,Mint,TextAnchor.MiddleCenter);
-                if(state==RallyState.BetweenGames){
-                    FinishedPair(w/2-85,h/2+32,s.A,s.B);
-                    Words(w/2-6,h/2+35,193,"Enter 提前继续",19,white);
-                }else Words(w/2-212,h/2+35,424,"Enter 提前继续",19,Secondary,TextAnchor.MiddleCenter);
-                Fill(w/2-212,h/2+85,424*(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds),3,Mint);
+        }
+
+        void BreakBoard(float expand){
+            var s=duel.Score;
+            float a=Mathf.Clamp01((expand-.15f)/.85f);
+            if(a<=0)return;
+            paintAlpha=a;
+            float x=canvasW/2-304,y=canvasH/2-162+(1-a)*46;
+            Fill(0,0,canvasW,canvasH,new Color(0,.02f,.06f,.32f));
+            Fill(x,y,608,324,Solid);
+            Fill(x,y,608,3,Cyan);
+            string title=duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
+            Words(x+29,y+19,396,title,27,Color.white);
+            Type(x+424,y+9,154,62,"00:"+duel.Remaining.ToString("00"),43,brand,Mint,TextAnchor.MiddleRight);
+            int cols=duel.Number;
+            float cell=330f/cols;
+            for(int j=0;j<cols;j++){
+                float cx=x+248+j*cell;
+                Type(cx,y+78,cell,36,"第 "+(j+1)+" 局",17,ui,Frost,TextAnchor.MiddleCenter);
             }
+            for(int i=0;i<2;i++){
+                float top=y+117+i*61;
+                Fill(x+28,top,550,59,CompletedCell);
+                Fill(x+28,top,5,59,i==0?new Color32(50,123,255,255):Hot);
+                Type(x+54,top,92,59,i==0?"WU":"LIN",30,brand,Color.white);
+                Type(x+139,top,100,59,i==0?"玩家":duel.Friends?"好友":"电脑",17,ui,Frost);
+                for(int j=0;j<cols;j++){
+                    bool done=j<duel.Games.Count;
+                    int home=done?duel.Games[j].A:s.A,away=done?duel.Games[j].B:s.B;
+                    float cx=x+248+j*cell;
+                    Fill(cx,top,cell,59,done?CompletedCell:LiveCell);
+                    Fill(cx,top,1,59,Hairline);
+                    Type(cx,top,cell,59,(i==0?home:away).ToString(),done?32:36,brand,
+                        ScoreColor(i==0?home:away,i==0?away:home,done),TextAnchor.MiddleCenter);
+                }
+            }
+            Words(x+28,y+262,550,duel.Friends && duel.ReadyHome?"等待好友":"Enter 提前继续",18,Frost,TextAnchor.MiddleCenter);
+            float ratio=Mathf.Clamp01(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds);
+            Fill(x,y+320,608*ratio,4,Mint);
+            paintAlpha=1;
         }
     }
 }

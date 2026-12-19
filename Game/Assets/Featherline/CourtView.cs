@@ -104,7 +104,12 @@ namespace Featherline
             arc.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             arc.widthMultiplier=.046f;
             SetupTraining();
+            string[] args=Environment.GetCommandLineArgs();
+            probeHost=Array.IndexOf(args,"--friend-host-check")>=0;
+            probeRoom=probeHost || Array.IndexOf(args,"--friend-guest-check")>=0;
+            if(probeRoom){verify=true;Application.runInBackground=true;}
             StartUI();
+            if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
             if(profileTest)StartCoroutine(CheckPreview());
@@ -169,6 +174,7 @@ namespace Featherline
         void Update()
         {
             if(testingAudio || FeatureInput())return;
+            if(page==Page.Room || link!=null){RoomUpdate();return;}
             if(!verify && FilmInput())return;
             if(UIInput())return;
             if(Input.GetKeyDown(KeyCode.F2))SwitchLab();

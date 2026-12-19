@@ -92,7 +92,7 @@ namespace Featherline
             Fill(x+w-48,y+h-5,23,1,Alpha(accent,.75f*opacity));
             Art(gleam,x+(w-97)*Response(trail,.32f,.72f,0,1),y+2,96,h-6,
                 Alpha(Color.white,.41f*Mathf.Sin(trail*Mathf.PI)*f*opacity));
-            int symbol=settings?5+i:guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i;
+            int symbol=settings?5+i:guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?4:i;
             float sz=settings?27:34;
             float ix=x+19+(settings?0:2),iy=y+(h-sz)*.5f;
             Art(marks[symbol],ix+1.6f,iy+1.7f,sz,sz,Alpha(f>.5f?Color.white:Hot,.39f*opacity));
@@ -109,7 +109,7 @@ namespace Featherline
             }else{
                 if(!guide)Type(x+84,y,44,h,(i+1).ToString("00"),17,codeFont,Alpha(Color.Lerp(Hot,InkBlack,f),opacity));
                 Words(x+(guide?86:129)+follow*6,y+8,255,guide?"返回":(page==Page.Home?homeOptions:pauseOptions)[i],29,tint);
-                if(!guide)Art(marks[i==4?4:20],x+w-50+follow*5,y+22,23,23,Alpha(ink,.74f*f*opacity));
+                if(!guide)Art(marks[i==(page==Page.Home?5:4)?4:20],x+w-50+follow*5,y+22,23,23,Alpha(ink,.74f*f*opacity));
             }
         }
         System.Collections.IEnumerator ArcPreview(){

@@ -50,6 +50,8 @@ static class SinglesChecks
         check(deuce.Remaining==30,"game break starts with 30 seconds");
         for(int i=0;i<1200;i++)deuce.Step(0,0,false);
         check(deuce.Remaining==21,"break clock includes settling time");
+        deuce.SkipBreak();
+        check(deuce.Remaining==1 && deuce.State==RallyState.BetweenGames,"skip preserves board exit transition");
         deuce.Continue();
         check(deuce.Score.Swapped && deuce.Score.AServes && deuce.Score.ServeRight &&
             deuce.Score.A==0 && deuce.Score.B==0 && deuce.Number==2,"winner serves on new end");
@@ -83,6 +85,15 @@ static class SinglesChecks
         for(int i=0;i<600;i++)Tick(game,true);
         check(game.State==RallyState.Final && total==game.Points,"full time locks events");
         check(game.Longest>=3 && game.TotalA>=game.WinnersA && game.TotalB>=game.WinnersB,"rally and scoring consistency");
+        var elite=new Singles(true,47){Difficulty=4,Adaptive=true};
+        int errors=0;
+        for(int i=0;i<240000 && !elite.Score.Finished;i++){
+            int points=elite.Points;
+            Tick(elite,true);
+            if(elite.Points>points && !elite.LastA && elite.WonA)errors++;
+        }
+        Console.WriteLine("ELITE games={0} points={1}:{2} faults={3} longest={4} energy={5:F1}",string.Join(", ",elite.Games.ToArray()),elite.TotalA,elite.TotalB,errors,elite.Longest,elite.Away.Energy);
+        check(elite.Score.GamesB==2 && elite.Level==4 && errors==0,"elite defeats attacking script without unforced errors");
         var straight=new Singles(false,77);
         for(int i=0;i<60000&&!straight.Score.Finished;i++)Tick(straight,false);
         check(straight.PreviousGames==1 && straight.Number==2,"straight games show only two columns");

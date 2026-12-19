@@ -6,7 +6,7 @@ namespace Featherline
     public enum RallyState { Serve, Play, Point, Interval, BetweenGames, Final }
     public enum Finish { Winner, Out, Net, ServiceFault }
 
-    public sealed class Singles
+    public sealed partial class Singles
     {
         public readonly Match Score;
         public readonly Practice Home=new Practice(), Away=new Practice();
@@ -23,8 +23,15 @@ namespace Featherline
         public bool LastA,WonA,Service;
         public readonly Opponent Brain=new Opponent();
         public int Difficulty=1;
+        public bool Friends,RemoteSprint;
+        public double RemoteX,RemoteZ;
+        public void RemoteHit(Shot shot,double x,double z){
+            if(!Friends)return;
+            if(State==RallyState.Serve && !Score.AServes)StartServe(shot==Shot.Clear);
+            else if(State==RallyState.Play)Away.Request(shot,x,z);
+        }
         public bool Adaptive;
-        public int Level {get{return Math.Max(0,Math.Min(4,Difficulty+(Adaptive?Brain.Adjustment:0)));}}
+        public int Level {get{return Math.Max(0,Math.Min(4,Difficulty+(Adaptive && Difficulty<4?Brain.Adjustment:0)));}}
         public readonly RallyFilm Film=new RallyFilm();
         public string LastInsight="";
         bool baited;
@@ -63,6 +70,7 @@ namespace Featherline
             double pause=State==RallyState.BetweenGames?42:State==RallyState.Interval?28:8;
             double rest=State==RallyState.BetweenGames?8:State==RallyState.Interval?4:0;
             Home.Rest(pause,rest);Away.Rest(pause,rest);
+            ReadyHome=ReadyAway=false;
             baited=false;
             int sign=Score.ServeRight?1:-1;
             Place(Home,Score.AServes,sign);Place(Away,!Score.AServes,sign);
@@ -100,7 +108,7 @@ namespace Featherline
             striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
             receiver.Landing=receiver.Path.Last.P;
             striker.Time=receiver.Time=0;striker.Armed=receiver.Armed=null;
-            judged=leave=false;delay=.27+rand.NextDouble()*.15+(1-Level)*.062;
+            judged=leave=false;delay=.27+rand.NextDouble()*.12+(1-Level)*.073;
             Film.Record(this,true);
             // A deep or wide recovery costs time. The computer must brake after its swing.
             if(!a || Service){wantX=Away.X*.33;wantZ=-3.65;}
@@ -116,7 +124,8 @@ namespace Featherline
             if(Away.Phase==Stage.Incoming && !judged && Timer>=delay){
                 judged=true;
                 Sample s=Away.Ball;
-                var estimate=Flight.Launch(s.P,s.V).Last.P;
+                var forecast=Flight.Launch(s.P,s.V);
+                var estimate=forecast.Last.P;
                 leave=Math.Abs(estimate.X)>2.68 || estimate.Z< -6.8;
                 if(!Service && !leave && estimate.Z<0){
                     Brain.Resolve(Home.Deceived,Away.VZ,wantZ,estimate.Z);
@@ -125,15 +134,28 @@ namespace Featherline
                 }
                 wantX=estimate.X+(rand.NextDouble()-.5)*(.52-.08*Level);
                 wantZ=estimate.Z-.08;
+                // Meet the shuttle at a reachable height instead of chasing its shadow.
+                if(Level>=2 && !leave){
+                    for(double t=.03;t<forecast.Last.Time;t+=.025){
+                        var intercept=forecast.At(t).P;
+                        if(intercept.Z>-.15 || intercept.Y>2.52 || intercept.Y<.5)continue;
+                        double rx=intercept.X-Away.X,rz=intercept.Z-.32-Away.Z;
+                        if(Math.Sqrt(rx*rx+rz*rz)>t*(Level==4?5.65:4.55)+.55)continue;
+                        wantX=intercept.X;wantZ=intercept.Z-.32;
+                        break;
+                    }
+                }
             }
             if(Away.Phase==Stage.Incoming && judged && !leave && Away.Ball.P.Z<0 && Away.Ball.P.Y>2.55 && Level>=2)
                 Away.Visible=Shot.Smash;
             double dx=wantX-Away.X,dz=wantZ-Away.Z;
             double dist=Math.Sqrt(dx*dx+dz*dz);
-            double gain=Math.Max(1,dist);
+            double gain=Math.Max(Level>=3?.48:.93,dist);
             double pace=Away.Phase==Stage.Returning && Away.Swing<.33?.3:.81;
             pace=Math.Min(1,pace*(1+(Level-1)*.13));
-            Away.Move(pace*dx/gain,pace*dz/gain,false);
+            bool rush=Level>=2 && dist>(Level==4?.85:Level==3?1.35:1.95) && Away.Energy>18 &&
+                (Away.Phase==Stage.Incoming && judged || Level==4 && Away.Swing>.32);
+            Away.Move(pace*dx/gain,pace*dz/gain,rush);
         }
 
         void Reply()
@@ -149,30 +171,39 @@ namespace Featherline
             int level=Level;
             if(level>=3 && Math.Abs(Home.VX)>2.5 && Home.VX*Home.X<0 && rand.NextDouble()<.55)
                 direction=-Math.Sign(Home.X);
-            double x=direction*Math.Min(2.26,(.52+rand.NextDouble()*1.12)*(1+.22*(level-1)));
+            double x=direction*Math.Min(2.44,.78+.34*level+rand.NextDouble()*.91);
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
-            double aggression=.07+.16*level;
+            double aggression=.15+.18*level;
             if(level>=3 && (pressure||Home.Energy<38))aggression+=.09;
             bool overhead=hit.Y>=2.12;
-            bool drive=level>=2 && hit.Y>=1.45 && !overhead && hit.Z>-3.8;
-            if(Away.Energy>24 && (overhead || drive) && roll<aggression*(drive?.64:1)){
+            bool drive=level>=1 && hit.Y>=1.52-.09*level && !overhead && hit.Z>-3.8;
+            if(Away.Energy>24-5*level && (overhead || drive) && roll<aggression*(drive?.59+.08*level:1)){
                 double lane=rand.NextDouble();
                 double target=x;
-                if(level>=2 && lane<.22)target=Math.Max(-2.2,Math.Min(2.2,-Home.X-.12*Home.VX));
-                else if(level>=3 && lane<.49)target=hit.X<0?-2.1:2.1;
-                double length=Math.Min(6.36,3.55-.4*hit.Z+rand.NextDouble()*1.1);
+                if(level>=1 && lane<.16)target=Math.Max(-2.2,Math.Min(2.2,-Home.X-.12*Home.VX));
+                else if(level>=2 && lane<.37)target=hit.X<0?-2.1:2.1;
+                if(level>=3 && lane>.72)target=direction*2.41;
+                double length=Math.Min(6.36,3.32-.4*hit.Z+rand.NextDouble()*1.35);
                 var path=Flight.StrokePath(hit,Shot.Smash,target,length,false,36*Away.Explosive,null);
                 if(path.Result==Verdict.In && path.Clearance>.045){
                     Away.Request(Shot.Smash,target,length);
                     return;
                 }
             }
-            if(Away.Energy>24 && hit.Y>1.1 && rand.NextDouble()<(depth>4.3?.38:.12)+.08*level){
+            if((Away.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<(depth>4.3?.38:.12)+.08*level){
                 choice=Shot.Drop;
-                z=1.38+rand.NextDouble()*.89;
+                z=1.36-.16*level+rand.NextDouble()*.85;
                 if(level>=2 && hit.Z>-2.2 && Math.Abs(hit.X)>.65)x=-Math.Sign(hit.X)*2.12;
             }
+            if(level>=3 && hit.Y<=1.1 && hit.Z>-2.7 && depth>2.4 && roll<.72){
+                choice=Shot.Drop;z=.82+.52*roll;x=direction*2.36;
+            }
+            if(choice==Shot.Clear && level>=2)z=6.12+rand.NextDouble()*.39;
             Away.Request(choice,x,z);
+        }
+
+        public void SkipBreak(){
+            if(BreakSeconds>0 && Timer>=BreakIntro)Timer=Math.Max(Timer,BreakIntro+BreakSeconds-.36);
         }
 
         public void Continue()
@@ -206,7 +237,7 @@ namespace Featherline
         {
             Timer+=Practice.Tick;
             if(State==RallyState.Serve){
-                if(!Score.AServes && Timer>=1.45)StartServe(rand.NextDouble()<.54);
+                if(!Friends && !Score.AServes && Timer>=1.45)StartServe(rand.NextDouble()<.54);
                 return;
             }
             if(State!=RallyState.Play){
@@ -216,14 +247,24 @@ namespace Featherline
                     (BreakSeconds>0 && Remaining==0))Continue();
                 return;
             }
-            Home.Move(x,z,sprint); Track();
+            Home.Move(x,z,sprint);
+            if(Friends)Away.Move(RemoteX,RemoteZ,RemoteSprint);else Track();
             Film.Record(this,false);
             var hitter=LastA?Home:Away;
             if(Timer>=hitter.Path.Last.Time){FinishPoint(hitter.Path);return;}
             var next=LastA?Away:Home;
-            if(next==Away && judged && !leave && next.Reached)Reply();
+            if(!Friends && next==Away && judged && !leave && next.Reached)Reply();
             if(!next.TryContact())return;
             Flight path=next.ReturnFlight();
+            if(!Friends && next==Away && Level>=2 && (path.Result!=Verdict.In || path.Clearance<.025)){
+                // Recheck the actual shot after stamina cost and slice selection.
+                path=Flight.Guided(Away.Contact,Away.Stroke,Away.AimX,Away.AimZ);
+                if(path.Result!=Verdict.In || path.Clearance<.02){
+                    Away.Stroke=Shot.Clear;Away.Style=Variant.Basic;
+                    Away.AimX=0;Away.AimZ=5.65;
+                    path=Flight.Guided(Away.Contact,Shot.Clear,0,5.65);
+                }
+            }
             StartFlight(next==Home,path);
         }
     }

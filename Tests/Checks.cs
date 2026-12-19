@@ -110,6 +110,7 @@ class Checks
         SinglesChecks.Run(Check);
         PlacementChecks.Run(Check);
         TacticsChecks.Run(Check);
+        FriendChecks.Run(Check);
         Console.WriteLine("{0} passed, {1} failed",count-failed,failed);
         return failed==0?0:1;
     }

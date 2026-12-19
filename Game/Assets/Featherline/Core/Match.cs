@@ -16,6 +16,9 @@ namespace Featherline
         public bool GameOver {get{return Math.Max(A,B)==21 || (Math.Max(A,B)>=15 && Math.Abs(A-B)>=2);}}
 
         public Match(bool aServes){AServes=aServes;}
+        internal void Restore(int a,int b,int gamesA,int gamesB,bool server,bool swapped,bool interval){
+            A=a;B=b;GamesA=gamesA;GamesB=gamesB;AServes=server;Swapped=swapped;Interval=interval;
+        }
         public void Point(bool aWon)
         {
             if(GameOver || Finished) throw new InvalidOperationException("Game is over");

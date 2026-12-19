@@ -1,0 +1,21 @@
+name = "featherline-rooms"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "COURT"
+class_name = "Court"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Court"]
+
+[[ratelimits]]
+name = "ENTRIES"
+namespace_id = "45860"
+simple = { limit = 24, period = 60 }
+
+[observability]
+enabled = false

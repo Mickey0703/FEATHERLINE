@@ -59,9 +59,23 @@ namespace Featherline {
             Fill(column+1,y,width-1,96,complete?CompletedCell:LiveCell);
             for(int row=0;row<2;row++){
                 int value=row==0?home:away;
-                float bounce=!exhibition && last && (row==0)==duel.WonA?pulse:0;
-                Type(column,y+row*48-1-4*bounce,width,48,value.ToString(),(complete?30:34)+Mathf.RoundToInt(6*bounce),brand,
-                    ScoreColor(value,row==0?away:home,complete),TextAnchor.MiddleCenter);
+                int size=complete?30:34;
+                Color ink=ScoreColor(value,row==0?away:home,complete);
+                float top=y+row*48;
+                if(!exhibition && last && (row==0)==duel.WonA && pulse<1){
+                    // The outgoing digit drops as the new digit lands above a travelling highlight.
+                    float enter=Response(pulse/.60f,.22f,.84f,.24f,1.24f);
+                    float fade=Response(pulse/.32f);
+                    float flash=Mathf.Sin(Mathf.PI*pulse);
+                    Fill(column+1,top+1,width-2,46,Alpha(GameGold,.21f*flash));
+                    Type(column,top-1+12*fade,width,48,(value-1).ToString(),size,brand,Alpha(Color.white,1-fade),TextAnchor.MiddleCenter);
+                    Type(column,top-1-15*(1-enter),width,48,value.ToString(),size+Mathf.RoundToInt(6*flash),brand,
+                        Alpha(Color.Lerp(ink,GameGold,flash),fade),TextAnchor.MiddleCenter);
+                    float sweep=Response(pulse,.24f,.04f,.17f,1);
+                    Fill(column+2+(width-4)*sweep*sweep,top+44,(width-4)*2*sweep*(1-sweep),3,Alpha(GameGold,flash),-4);
+                    for(int k=0;k<3;k++)
+                        Fill(column+width+3+k*6+12*sweep,top+24-(k+1)*8*sweep,3,6+6*flash,Alpha(GameGold,flash*(1-.26f*k)),28);
+                }else Type(column,top-1,width,48,value.ToString(),size,brand,ink,TextAnchor.MiddleCenter);
             }
             column+=width;
         }
