@@ -12,6 +12,7 @@ namespace Featherline {
     public sealed class RoomRelay : MatchLink {
         public const string Endpoint="wss://featherline-play.pages.dev/v1/";
         public volatile bool Registered,Direct;
+        public MatchLink Transport=>Direct?candidate:this;
         public volatile string Failure="";
         readonly WindowsSocket socket=new WindowsSocket();
         readonly CancellationTokenSource stop=new CancellationTokenSource();
@@ -49,7 +50,8 @@ namespace Featherline {
                     int used=socket.Receive(buffer,out text);
                     if(!text){
                         if(!Ready || used<1 || inbox.Count>=150 || (Host && used>64))throw new InvalidDataException();
-                        byte[] data=new byte[used];Buffer.BlockCopy(buffer,0,data,0,used);inbox.Enqueue(data);
+                        byte[] data=new byte[used];Buffer.BlockCopy(buffer,0,data,0,used);
+                        if(!Timing(data))inbox.Enqueue(data);
                         continue;
                     }
                     if(Ready)throw new InvalidDataException();

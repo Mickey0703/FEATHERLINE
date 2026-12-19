@@ -12,7 +12,46 @@ static class FriendChecks {
         }
         throw new Exception("Peer timeout");
     }
+    public static void Latency(Action<bool,string> check){
+        var old=new Singles();old.FriendMatch(1);
+        var host=new Singles();host.FriendMatch(1);
+        var guest=new Singles();guest.FriendMatch(1);
+        guest.Mirror(host.Snapshot());
+        var input=guest.Controls(1,0,false,false,false,null,0,4);
+        host.AcceptControls(input);
+        Array.Resize(ref input,input.Length-8);
+        old.AcceptControls(input);
+        check(!old.FastPeer && host.FastPeer && guest.FastPeer,"negotiate compact flights with compatible peers only");
+        old.Input(Shot.Clear,0,4);host.Input(Shot.Clear,0,4);
+        var legacy=old.Snapshot();var compact=host.Snapshot();
+        Console.WriteLine("serve: legacy={0} compact={1}",legacy.Length-8,compact.Length);
+        guest.Mirror(compact);
+        check(compact.Length<600 && guest.Acknowledged==guest.InputSequence,"compact launch and input acknowledgement");
+        bool exact=true;
+        foreach(bool home in new[]{true,false}){
+            foreach(var shot in new[]{Shot.Clear,Shot.Drop,Shot.Smash}){
+                var path=Flight.Aim(shot,1.3,shot==Shot.Drop?1.6:5.5,1);
+                host.StartFlight(home,path);guest.Mirror(host.Snapshot());
+                var expected=host.Away.Path;var actual=guest.Home.Path;
+                exact &= expected.Last.Time==actual.Last.Time && expected.Result==actual.Result;
+                for(double t=0;t<expected.Last.Time;t+=.013)
+                    exact &= (expected.At(t).P+actual.At(t).P*(-1)).Norm<.0001;
+            }
+        }
+        check(exact,"both court orientations preserve timing, flight and verdict");
+        host.StartFlight(true,Flight.Launch(new V3(.85,2.84,-2.28),new V3(0,-36,45)));
+        guest.Mirror(host.Snapshot());
+        check(guest.Home.Path.NetContact.HasValue && guest.Home.Path.Last.Time==host.Away.Path.Last.Time,"net impact retains full trajectory");
+        using(var a=new CourtLink(IPAddress.Loopback,0))
+        using(var b=new CourtLink(a.Invite)){
+            for(int i=0;i<1500 && !(a.Ready && b.Ready);i++)Thread.Sleep(1);
+            a.Probe();b.Probe();
+            for(int i=0;i<1500 && (a.Rtt<0 || b.Rtt<0);i++)Thread.Sleep(1);
+            check(a.Rtt>0 && b.Rtt>0 && a.Receive()==null && b.Receive()==null,"direct RTT handled outside match packets");
+        }
+    }
     public static void Run(Action<bool,string> check){
+        Latency(check);
         var host=new Singles();host.FriendMatch(1);
         var guest=new Singles();guest.FriendMatch(1);
         using(var a=new CourtLink(IPAddress.Loopback,0)){

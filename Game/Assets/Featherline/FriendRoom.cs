@@ -15,7 +15,13 @@ namespace Featherline {
         int adapter;
         bool backgroundBefore,holdInput,peerSeen;
         float exitUntil,nextPacket;
-        Shot? guestShot;
+        Shot? guestShot,pendingStroke;
+        int strokeSequence,jumpSequence;
+        double pendingJump;
+        Vector2 pendingAim,lastDirection;
+        bool lastSprint,lastHold;
+        float nextProbe,nextEdge;
+        MatchLink Transport=>link is RoomRelay r?r.Transport:link;
         string roomNote="";
         void ShowRoom(){
             backgroundBefore=Application.runInBackground;
@@ -111,7 +117,8 @@ namespace Featherline {
                 if(page==Page.Room){
                     Lobby();
                     if(link!=null && link.Ready){
-                        Begin(true);duel.FriendMatch(1);nextPacket=0;peerSeen=false;
+                        Begin(true);duel.FriendMatch(1);nextPacket=nextProbe=nextEdge=0;peerSeen=false;
+                        pendingStroke=null;jumpSequence=0;lastDirection=Vector2.zero;lastSprint=lastHold=false;
                         if(link.Host)link.Send(duel.Snapshot());
                         return;
                     }
@@ -172,6 +179,10 @@ namespace Featherline {
                 peerSeen=true;
                 if(probeRoom)Debug.Log("FRIEND_READY ms="+Mathf.RoundToInt(1000*(NowUI-opened)));
             }
+            if(duel.FastPeer && NowUI>=nextProbe){
+                if(probeRoom)Debug.Log("PEER_RTT "+Transport.Rtt);
+                Transport.Probe();nextProbe=NowUI+.5f;
+            }
             if(!host && practice.Path!=previous && duel.State==RallyState.Play){
                 if(duel.Service)speaker.PlayOneShot(launch,.72f);
                 else CourtSound(duel.LastA?practice:duel.Away,duel.LastA?1:.72f);
@@ -200,6 +211,14 @@ namespace Featherline {
                 }
             }
             float cadence=ViaRelay?(duel.State==RallyState.Play?1f/30:.12f):1f/60;
+            // Send key edges promptly. Tiny analog changes use the normal cadence.
+            var direction=new Vector2(Mathf.Round(h),Mathf.Round(v));
+            bool changed=duel.State==RallyState.Play && NowUI>=nextEdge &&
+                (direction!=lastDirection || sprint!=lastSprint || holdInput!=lastHold);
+            if(changed){
+                lastDirection=direction;lastSprint=sprint;lastHold=holdInput;
+                nextEdge=NowUI+1f/60;
+            }
             if(host){
                 if(probeRoom && duel.Points>0)dt=.18;
                 if(jump)practice.Leap();
@@ -211,16 +230,35 @@ namespace Featherline {
                 }
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);
                 UpdateRally(dt,h,v,sprint);
-                if(previous!=practice.Path || before!=duel.State || NowUI>=nextPacket){
-                    link.Send(duel.Snapshot());nextPacket=NowUI+cadence;
+                if(previous!=practice.Path || before!=duel.State || changed || jump || NowUI>=nextPacket){
+                    var snapshot=duel.Snapshot();
+                    link.Send(snapshot);nextPacket=NowUI+cadence;
+                    if(probeRoom && previous!=practice.Path && practice.Path!=null && duel.Points==0)
+                        Debug.Log("FLIGHT_BYTES "+snapshot.Length+" samples="+practice.Path.Path.Count);
                 }
             }else{
-                if(guestShot.HasValue || jump || (enter && !probeRoom) || NowUI>=nextPacket){
+                if(before!=RallyState.Play || duel.State!=RallyState.Play || previous!=practice.Path){
+                    pendingStroke=null;jumpSequence=0;
+                }
+                if(guestShot.HasValue || jump || changed || (enter && !probeRoom) || NowUI>=nextPacket){
                     link.Send(duel.Controls(h,v,sprint,jump,holdInput,guestShot,aim.x,aim.y));
+                    if(duel.FastPeer && guestShot.HasValue && practice.Phase==Stage.Incoming){
+                        pendingStroke=guestShot;pendingAim=aim;strokeSequence=duel.InputSequence;
+                    }
+                    if(duel.FastPeer && jump && practice.Jump>.72){
+                        pendingJump=0;jumpSequence=duel.InputSequence;
+                    }
                     guestShot=null;nextPacket=NowUI+cadence;
                 }
-                // Predict only locomotion. Contact, flight and scoring belong to the host.
+                // Preview the local windup until the host acknowledges this input.
+                // Contact, flight, stamina and score are always reconciled to the host.
+                if(duel.Acknowledged>=strokeSequence)pendingStroke=null;
+                if(pendingStroke.HasValue)practice.Request(pendingStroke.Value,pendingAim.x,pendingAim.y);
+                if(duel.Acknowledged>=jumpSequence)jumpSequence=0;
                 if(duel.State==RallyState.Play){
+                    if(jumpSequence!=0){
+                        practice.Jump=pendingJump;pendingJump+=dt;
+                    }
                     if(before==RallyState.Play && Math.Abs(oldX-practice.X)+Math.Abs(oldZ-practice.Z)<.8){
                         practice.X+=(oldX-practice.X)*.67;practice.Z+=(oldZ-practice.Z)*.67;
                     }

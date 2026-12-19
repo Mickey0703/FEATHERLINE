@@ -122,8 +122,16 @@ namespace Featherline
         {
             float w=canvasW,h=canvasH;
             var s=duel.Score;var state=duel.State;
-            if(link!=null && NowUI-opened<3)
-                Words(w-293,58,260,ViaRelay?"好友对战   /   中继":"好友对战   /   直连",17,Frost,TextAnchor.MiddleRight);
+            if(link!=null){
+                int ms=Transport.Rtt;
+                Color qualityColor=ms<0?Frost:ms<90?Cyan:ms<180?GameGold:Coral;
+                float x=w-206;
+                Fill(x,48,180,37,Panel);
+                Type(x+10,48,50,37,ViaRelay?"中继":"直连",16,ui,Frost);
+                int bars=ms<0?0:ms<90?3:ms<180?2:1;
+                for(int i=0;i<3;i++)Fill(x+59+i*6,75-5-i*5,4,5+i*5,i<bars?qualityColor:Hairline);
+                Type(x+78,48,90,37,ms<0?"-- ms":ms+" ms",19,ui,qualityColor,TextAnchor.MiddleRight);
+            }
             if(link!=null && NowUI<exitUntil)Words(w/2-220,42,440,"再次按 Esc 退出房间",20,Mint,TextAnchor.MiddleCenter);
             Color white=Color.white;
             bool playing=state==RallyState.Play,serve=state==RallyState.Serve;

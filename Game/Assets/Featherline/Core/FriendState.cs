@@ -6,6 +6,16 @@ namespace Featherline {
     public sealed partial class Singles {
         public bool ReadyHome,ReadyAway;
         public int Round;
+        // Old clients ignore trailing bytes. Use compact trajectories and probes only after peer confirmation.
+        const int FastVersion=0x334C4646;
+        public bool FastPeer {get;private set;}
+        public int InputSequence {get;private set;}
+        public int Acknowledged {get;private set;}
+        void ReadVersion(BinaryReader r){
+            if(r.BaseStream.Length-r.BaseStream.Position==8 && r.ReadInt32()==FastVersion){
+                FastPeer=true;Acknowledged=r.ReadInt32();
+            }
+        }
         public void FriendMatch(int round){
             Friends=true;Away.Guided=true;Round=round;
         }
@@ -15,7 +25,7 @@ namespace Featherline {
             w.Write(Round);w.Write(Points);w.Write(Rally);w.Write((byte)State);
             w.Write(x);w.Write(z);w.Write(sprint);w.Write(jump);w.Write(held);
             w.Write(shot.HasValue?(byte)shot.Value:(byte)255);w.Write(u);w.Write(v);
-            w.Write(ReadyHome);
+            w.Write(ReadyHome);w.Write(FastVersion);w.Write(++InputSequence);
             return data.ToArray();
         }
         public void AcceptControls(byte[] msg){
@@ -27,7 +37,9 @@ namespace Featherline {
             int shot=r.ReadByte();
             double u=Bound(r.ReadDouble(),3),v=Bound(r.ReadDouble(),7);
             if(shot<=2)RemoteHit((Shot)shot,u,v);
-            if(BreakSeconds>0 || State==RallyState.Final)ReadyAway=r.ReadBoolean();
+            bool ready=r.ReadBoolean();
+            if(BreakSeconds>0 || State==RallyState.Final)ReadyAway=ready;
+            ReadVersion(r);
         }
         static double Bound(double x,double limit){
             if(!(Math.Abs(x)<=limit))throw new InvalidDataException();
@@ -76,13 +88,21 @@ namespace Featherline {
                 if(f.NetContact.HasValue){
                     var n=f.NetContact.Value;Vector(w,n.P);Vector(w,n.V);w.Write(n.Time);Vector(w,f.ExitVelocity);
                 }
-                w.Write((ushort)f.Path.Count);
-                foreach(var s in f.Path){
-                    w.Write((float)s.P.X);w.Write((float)s.P.Y);w.Write((float)s.P.Z);
-                    w.Write((float)s.V.X);w.Write((float)s.V.Y);w.Write((float)s.V.Z);
+                // Standard flights can be integrated from the striker's exact launch state.
+                // Preserve full samples for custom cuts and net impacts.
+                if(FastPeer && f.StandardFlight && !f.NetContact.HasValue){
+                    var launch=(LastA?Home:Away).Path.Path[0];
+                    w.Write((ushort)0);Vector(w,launch.P);Vector(w,launch.V);
+                }else{
+                    w.Write((ushort)f.Path.Count);
+                    foreach(var s in f.Path){
+                        w.Write((float)s.P.X);w.Write((float)s.P.Y);w.Write((float)s.P.Z);
+                        w.Write((float)s.V.X);w.Write((float)s.V.Y);w.Write((float)s.V.Z);
+                    }
                 }
                 w.Write(f.Last.Time);Vector(w,f.Last.P);
             }
+            w.Write(FastVersion);w.Write(Acknowledged);
             return data.ToArray();
         }
         public void Mirror(byte[] msg){
@@ -112,15 +132,21 @@ namespace Featherline {
                     f.NetContact=new Sample(Vector(r),Vector(r),r.ReadDouble());f.ExitVelocity=Vector(r);
                 }
                 int n=r.ReadUInt16();
-                if(n<2 || n>2401)throw new InvalidDataException();
+                if(n==0){
+                    var start=Vector(r);var velocity=Vector(r);
+                    if(velocity.Norm>150 || start.Y<0 || start.Y>5)throw new InvalidDataException();
+                    var rebuilt=Flight.Launch(start,velocity);
+                    f.Path.AddRange((LastA?rebuilt:rebuilt.Opposite()).Path);
+                }else if(n<2 || n>2401)throw new InvalidDataException();
                 for(int i=0;i<n;i++){
                     var p=new V3(Bound(r.ReadSingle(),100),Bound(r.ReadSingle(),100),Bound(r.ReadSingle(),100));
                     var v=new V3(Bound(r.ReadSingle(),1000),Bound(r.ReadSingle(),1000),Bound(r.ReadSingle(),1000));
                     f.Path.Add(new Sample(p,v,i*Flight.Step));
                 }
-                double end=Bound(r.ReadDouble(),11);f.Path[n-1]=new Sample(Vector(r),f.Last.V,end);
+                double end=Bound(r.ReadDouble(),11);f.Path[f.Path.Count-1]=new Sample(Vector(r),f.Last.V,end);
                 Home.Path=f;Away.Path=f.Opposite();
             }
+            ReadVersion(r);
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();
         }

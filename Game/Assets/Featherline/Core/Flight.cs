@@ -40,6 +40,7 @@ namespace Featherline
             if(shot==Shot.Drop)return hit.Z> -2.2?Technique.Net:Technique.Drop;
             return hit.Y<2.12?Technique.Drive:Technique.Smash;
         }
+        internal bool StandardFlight;
         public Verdict Result;
         public Sample Last { get { return Path[Path.Count-1]; } }
         public static bool Inside(V3 p){return Math.Abs(p.X)<=HalfWidth && p.Z>0 && p.Z<=End;}
@@ -180,7 +181,7 @@ namespace Featherline
         // Every athlete plays from negative Z in their own frame.
         public Flight Opposite()
         {
-            var copy=new Flight{Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
+            var copy=new Flight{StandardFlight=StandardFlight,Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
             if(NetContact.HasValue){
                 Sample n=NetContact.Value;
                 copy.NetContact=new Sample(new V3(-n.P.X,n.P.Y,0),new V3(-n.V.X,n.V.Y,-n.V.Z),n.Time);
@@ -225,7 +226,7 @@ namespace Featherline
         }
         public static Flight Launch(V3 p,V3 v)
         {
-            Flight f=new Flight();
+            Flight f=new Flight{StandardFlight=true};
             Sample s=new Sample(p,v,0);
             f.Path.Add(s); f.Peak=p.Y;
             for(int i=0;i<2400;i++)

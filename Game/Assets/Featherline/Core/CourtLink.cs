@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -10,6 +11,37 @@ namespace Featherline {
         public bool Host {get;protected set;}
         public string Invite {get;protected set;}
         public volatile bool Ready,Closed;
+        // Peer echo on the transport thread, independent of game time, frame rate and clock sync.
+        long outstanding,answered;
+        int lastRtt;
+        public int Rtt {
+            get {
+                long when=Interlocked.Read(ref answered);
+                return when==0 || Stopwatch.GetTimestamp()-when>3*Stopwatch.Frequency?-1:Volatile.Read(ref lastRtt);
+            }
+        }
+        public void Probe(){
+            long now=Stopwatch.GetTimestamp();
+            long previous=Interlocked.Read(ref outstanding);
+            if(previous!=0 && now-previous<2*Stopwatch.Frequency)return;
+            Interlocked.Exchange(ref outstanding,now);
+            byte[] ping=new byte[9];ping[0]=1;
+            Buffer.BlockCopy(BitConverter.GetBytes(now),0,ping,1,8);
+            Send(ping);
+        }
+        protected bool Timing(byte[] msg){
+            if(msg.Length!=9)return false;
+            if(msg[0]==1){msg[0]=2;Send(msg);}
+            else if(msg[0]==2){
+                long start=BitConverter.ToInt64(msg,1);
+                if(start>0 && Interlocked.CompareExchange(ref outstanding,0,start)==start){
+                    long now=Stopwatch.GetTimestamp();
+                    Volatile.Write(ref lastRtt,(int)Math.Max(1,Math.Round((now-start)*1000.0/Stopwatch.Frequency)));
+                    Interlocked.Exchange(ref answered,now);
+                }
+            }
+            return true;
+        }
         public abstract void Send(byte[] msg);
         public abstract byte[] Receive();
         public abstract void Dispose();
@@ -90,6 +122,7 @@ namespace Featherline {
                 if(size<1 || size>(Host?64:60000))throw new IOException();
                 var msg=reader.ReadBytes(size);
                 if(msg.Length!=size)throw new IOException();
+                if(Timing(msg))continue;
                 lock(gate){
                     if(inbox.Count>=180)throw new IOException();
                     inbox.Enqueue(msg);

@@ -29,8 +29,11 @@ namespace Featherline {
                 File.WriteAllText(file,link.Invite);
             }else link=new CourtLink(File.ReadAllText(file));
             float deadline=NowUI+85;
-            bool point=false,final=false,logged=false,ended=false;
+            bool point=false,final=false,logged=false,ended=false,latencyShown=false;
             while(NowUI<deadline && link!=null){
+                if(!latencyShown && duel.Friends && duel.State==RallyState.Play && Transport.Rtt>0 && duel.Points>0){
+                    latencyShown=true;Capture(probeHost?"HostRTT":"GuestRTT");
+                }
                 if(duel.Friends && duel.Points==1 && !logged){
                     logged=true;
                     point=duel.Longest>=2;
@@ -42,7 +45,7 @@ namespace Featherline {
                     final=duel.Points==30 && (probeHost?duel.Score.GamesB:duel.Score.GamesA)==2 && duel.Longest>=2;
                     Debug.Log("FRIEND_FINAL "+duel.TotalA+"-"+duel.TotalB);
                 }
-                if(duel.Round==2 && final && point && duel.Points==0){
+                if(duel.Round==2 && final && point && latencyShown && duel.Points==0){
                     Debug.Log("FRIEND_OK relay="+ViaRelay+" rematch="+duel.Round+" host="+probeHost);
                     if(probeHost)yield return new WaitForSecondsRealtime(1.5f);
                     Application.Quit(0);yield break;

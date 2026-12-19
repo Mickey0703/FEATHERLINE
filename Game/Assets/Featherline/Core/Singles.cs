@@ -175,6 +175,8 @@ namespace Featherline
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
             double aggression=.15+.18*level;
             if(level>=3 && (pressure||Home.Energy<38))aggression+=.09;
+            // Only inside the short service line. Preserve every decision behind it.
+            if(hit.Z>-1.98)aggression*=.88;
             bool overhead=hit.Y>=2.12;
             bool drive=level>=1 && hit.Y>=1.52-.09*level && !overhead && hit.Z>-3.8;
             if(Away.Energy>24-5*level && (overhead || drive) && roll<aggression*(drive?.59+.08*level:1)){
