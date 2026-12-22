@@ -3,49 +3,125 @@ Shader "Featherline/Competition" {
  [MainTexture] _BaseMap("Kit",2D)="white"{}
  [MainColor] _BaseColor("Dye",Color)=(1,1,1,1)
  _Skin("Skin",Float)=0
+ _Jersey("Jersey",Float)=0
+ _Detail("Fibre",2D)="gray"{}
  _Cull("Cull",Float)=2
  }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque"}
  Pass {
  Tags {"LightMode"="UniversalForward"}
+ Cull [_Cull]
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag
  #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
  #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+ #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  struct V{float4 pos:SV_POSITION;float3 n:TEXCOORD0;float3 w:TEXCOORD1;float2 uv:TEXCOORD2;};
  V vert(float3 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0){
     V o;o.pos=TransformObjectToHClip(p);o.w=TransformObjectToWorld(p);
     o.n=TransformObjectToWorldNormal(n);o.uv=uv;return o;
  }
- sampler2D _BaseMap;
+ sampler2D _BaseMap,_Detail;
  float4 _BaseColor;
- float _Skin;
+ float _Skin,_Jersey;
+ float stitchLine(float t,float width){
+    float w=max(fwidth(t),.0001);
+    return 1-smoothstep(width-.45*w,width+.55*w,abs(t));
+ }
+ // Linear-light diffuse, rough specular and a textile grazing lobe.
+ float3 direct(float3 n,float3 v,float3 l,float rough,float3 dye){
+    float3 h=normalize(v+l);
+    float nl=saturate(dot(n,l)),nv=saturate(dot(n,v));
+    float nh=saturate(dot(n,h)),vh=saturate(dot(v,h));
+    float a=rough*rough, a2=a*a;
+    float den=nh*nh*(a2-1)+1;
+    float D=a2/(PI*den*den+.0001);
+    float k=(rough+1)*(rough+1)*.125;
+    float V=.25/(lerp(nv,1,k)*lerp(nl,1,k));
+    float F=lerp(.029,.036,_Skin)+.95*pow(1-vh,5);
+    float3 diffusion=dye*lerp(nl,saturate((dot(n,l)+.23)/1.23),_Skin);
+    float3 sheen=(1-_Skin)*(.043+.19*dye)*pow(1-nv,3);
+    float3 warm=_Skin*float3(.065,.011,.004)*saturate(dot(-l,v))*saturate(.8-nv);
+    return diffusion+(D*V*F+sheen)*nl+warm;
+ }
  half4 frag(V i):SV_Target{
     float3 n=normalize(i.n),v=normalize(_WorldSpaceCameraPos-i.w);
-    Light key=GetMainLight(TransformWorldToShadowCoord(i.w+n*.008));
-    float3 sun=key.direction;
-    float3 albedo=tex2D(_BaseMap,i.uv).rgb*_BaseColor.rgb;
-    float grazing=pow(1-saturate(dot(n,v)),3);
-    float3 color=albedo*(float3(.43,.49,.615)+.14*n.y);
-    float wrap=lerp(.08,.36,_Skin);
-    color+=albedo*float3(1,.94,.85)*key.shadowAttenuation*saturate((dot(sun,n)+wrap)/(1+wrap))*.83;
-    // Broad softboxes, warm key on the racket arm and a cool edge on the far shoulder.
-    for(int j=0;j<2;j++){
-        float side=j*2-1;
-        float3 l=normalize(float3(side*5,5,side*3)-i.w);
-        float3 h=normalize(l+v);
-        float3 tint=j==0?float3(.72,.86,1):float3(1,.83,.69);
-        float spec=pow(saturate(dot(h,n)),lerp(21,46,_Skin));
-        color+=tint*(albedo*.39*saturate(dot(n,l)) + spec*lerp(.059,.23,_Skin)
-                  + grazing*saturate(dot(n,l))*.24);
+    float micro=0;
+    if(_Jersey>0){
+        float2 p=i.uv*float2(446,228);
+        float amount=1-smoothstep(.26,1.1,length(fwidth(p)));
+        micro=amount*(sin(6.283*p.x+1.4*sin(p.y*3.142))*.36+.18*cos(6.283*p.y));
     }
-    color+=float3(.045,.11,.091)*saturate(-n.y)*albedo;
-    return half4(color,1);
+    else {
+        float2 f=i.uv*float2(287,173);
+        micro=sin(f.x*6.28)*sin(f.y*6.28)*.31*saturate(1-length(fwidth(f)));
+    }
+    float2 weave=i.uv*float2(775,340);
+    float attenuation=saturate(1-max(fwidth(weave.x),fwidth(weave.y)));
+    float threads=cos(weave.x*PI)*sin(weave.y*PI)*attenuation*(1-_Skin);
+    float3 dye=tex2D(_BaseMap,i.uv).rgb*_BaseColor.rgb;
+    if(_Jersey>1.5){
+        float t=i.uv.y;
+        dye=lerp(float3(.003,.011,.041),float3(.009,.048,.16),smoothstep(.29,.82,t));
+        dye=lerp(dye,float3(.52,.92,.046),stitchLine(t-.889,.025));
+        dye*=1-.56*stitchLine(t-.953,.012);
+    } else if(_Jersey>0){
+        float t=i.uv.y,u=abs(i.uv.x-.5),side=min(u,.5-u);
+        float seam=side-(.179-.093*smoothstep(.58,1,t));
+        float collar=t-.968;
+        float edge=stitchLine(seam,.003);
+        float band=stitchLine(t-.027,.002)+stitchLine(t-.038,.0015);
+        float pattern=sin((side+.24*t)*243+2*sin(38*t));
+        float logo=smoothstep(.124,.151,side);
+        dye=lerp(dye,float3(.006,.039,.127)*(1+.28*pattern),logo*.62);
+        dye=lerp(dye,float3(.003,.011,.041),smoothstep(-.002,.001,seam)*.89);
+        dye=lerp(dye,float3(.12,.43,.76),edge*.58);
+        dye*=1-.46*band;
+        dye=lerp(dye,float3(.005,.016,.045),smoothstep(-.005,.002,collar));
+        dye=lerp(dye,float3(.52,.93,.043),stitchLine(collar,.0056));
+        // Printed chest insignia on the front panel only.
+        if(i.uv.x>.89 && t>.52 && t<.78){
+            float2 q=(i.uv-float2(.932,.667))*float2(1,.52);
+            float b=q.x+.45*q.y;
+            float mark=max(stitchLine(b,.0026),max(stitchLine(b+.009,.0026),stitchLine(b-.009,.0026)));
+            dye=lerp(dye,float3(.65,.89,.13),mark*stitchLine(q.y,.013));
+        }
+        float sideFold=stitchLine(seam+.007,.002);
+        dye*=1-.38*sideFold;
+    }
+    dye*=1+micro*.23+threads*.08;
+    float rough=lerp(.68,.477,_Skin)+.11*micro;
+    Light key=GetMainLight(TransformWorldToShadowCoord(i.w+n*.006));
+    float3 light=dye*lerp(float3(.067,.12,.11),float3(.22,.32,.47),n.y*.5+.5);
+    light+=direct(n,v,key.direction,rough,dye)*key.color*key.shadowAttenuation;
+    [unroll] for(int j=0;j<2;j++){
+        float sign=j*2-1;
+        float3 l=normalize(float3(sign*4.15,7.45,-5.45)-i.w);
+        float3 tint=j==0?float3(.52,.68,.99):float3(.95,.80,.69);
+        light+=tint*direct(n,v,l,rough,dye)*.67;
+        float3 rear=normalize(float3(sign*4.15,7.45,5.45)-i.w);
+        light+=float3(.51,.68,1)*direct(n,v,rear,rough,dye)*.42;
+        light+=float3(.38,.57,.91)*pow(1-saturate(dot(v,n)),3)*saturate(dot(n,rear))*.49;
+    }
+    return half4(light,1);
  }
  ENDHLSL
+ }
+ Pass {
+    Name "MotionVectors"
+    Tags { "LightMode"="MotionVectors" }
+    Cull [_Cull]
+    ColorMask RG
+    HLSLPROGRAM
+    #pragma target 3.5
+    #pragma vertex CourtMotionVertex
+    #pragma fragment CourtMotionFragment
+
+    #include "CourtMotion.hlsl"
+    ENDHLSL
  }
  UsePass "Universal Render Pipeline/Lit/ShadowCaster"
  UsePass "Universal Render Pipeline/Lit/DepthOnly"

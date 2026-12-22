@@ -10,7 +10,7 @@ namespace Featherline {
         MatchLink link;
         bool localRoom,typingCode;
         string digits="";
-        bool ViaRelay=>link is RoomRelay relay && !relay.Direct;
+        bool ViaRelay=>link is RoomRelay relay && !relay.Direct && !relay.P2P;
         readonly List<IPAddress> addresses=new List<IPAddress>();
         int adapter;
         bool backgroundBefore,holdInput,peerSeen;
@@ -37,7 +37,7 @@ namespace Featherline {
             adapter=0;roomNote="";typingCode=localRoom=false;Open(Page.Room);
         }
         void LeaveRoom(string reason){
-            if(link!=null)link.Dispose();
+            CloseLink();
             link=null;typingCode=false;guestShot=null;exitUntil=0;paused=false;
             Application.runInBackground=backgroundBefore;
             roomNote=reason;
@@ -45,7 +45,11 @@ namespace Featherline {
             Open(reason==""?Page.Home:Page.Room);
             Lobby();
         }
-        void OnDestroy(){if(link!=null)link.Dispose();}
+        void CloseLink(){
+            if(link is RoomRelay room)room.ReleasePeer();
+            if(link!=null)link.Dispose();
+        }
+        void OnDestroy(){CloseLink();}
         Rect RoomRow(int i){return new Rect(canvasW/2-310,canvasH/2-96+i*76,620,64);}
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
@@ -56,6 +60,7 @@ namespace Featherline {
             var relay=link as RoomRelay;
             string heading=typingCode?"输入好友发来的六位房间码":localRoom?"局域网直连   /   无需联网": "六位房间码   /   优先直连";
             if(link!=null)heading=link.Host?(relay!=null && !relay.Registered?"正在创建房间":"已创建房间，等待好友加入"):"正在连接房主";
+            if(relay!=null && relay.Negotiating)heading="正在连接   /   P2P";
             Words(x+42,y+96,620,heading,19,Frost);
             string[] options=link==null?(typingCode?new[]{digits.PadRight(6,'_'),"加入房间","返回"}:
                 localRoom?new[]{"创建直连房间","从剪贴板加入","切换本机地址     "+addresses[adapter],"返回"}:
@@ -110,6 +115,13 @@ namespace Featherline {
         }
         void RoomUpdate(){
             try{
+                if(link is RoomRelay route){
+                    route.TickPeer();
+                    if(route.Resync){
+                        duel.RefreshFlight();nextPacket=0;nextProbe=0;
+                        route.Synced();
+                    }
+                }
                 if(link!=null && link.Closed){
                     if(link is RoomRelay lost)Debug.LogWarning("Room transport "+lost.Failure);
                     LeaveRoom(page==Page.Room?"连接失败，请检查网络和房间码，或使用局域网直连":"连接已断开，请重新邀请");return;
@@ -117,6 +129,7 @@ namespace Featherline {
                 if(page==Page.Room){
                     Lobby();
                     if(link!=null && link.Ready){
+                        if(probeRoom)Debug.Log("ROOM_PATH "+(link is RoomRelay rv && rv.P2P?"P2P":ViaRelay?"relay":"LAN"));
                         Begin(true);duel.FriendMatch(1);nextPacket=nextProbe=nextEdge=0;peerSeen=false;
                         pendingStroke=null;jumpSequence=0;lastDirection=Vector2.zero;lastSprint=lastHold=false;
                         if(link.Host)link.Send(duel.Snapshot());

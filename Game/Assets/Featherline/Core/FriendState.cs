@@ -68,6 +68,7 @@ namespace Featherline {
             if((int)p.Phase>3 || (int)p.Style>5 || (int)p.Stroke>2)throw new InvalidDataException();
         }
         Flight sent;
+        internal void RefreshFlight(){sent=null;}
         public byte[] Snapshot(){
             var data=new MemoryStream();var w=new BinaryWriter(data);
             w.Write(Round);w.Write((byte)State);w.Write(Timer);w.Write(Rally);w.Write(Longest);

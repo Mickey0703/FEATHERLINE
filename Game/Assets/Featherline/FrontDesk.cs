@@ -38,13 +38,13 @@ namespace Featherline
         static readonly Color Hairline=new Color32(145,194,162,65);
         readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
-        string pref="fl04.";
+        string pref="fl67.";
         void StartUI()
         {
             profileTest=Array.IndexOf(Environment.GetCommandLineArgs(),"--net-check")>=0 ||
                         Array.IndexOf(Environment.GetCommandLineArgs(),"--preview-check")>=0 ||
                         Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0;
-            if(profileTest)pref="fl04.test.";
+            if(profileTest)pref="fl67.test.";
             GameObject go=new GameObject("Match graphics",typeof(RectTransform),typeof(Canvas));
             overlay=go.GetComponent<Canvas>();overlay.renderMode=RenderMode.ScreenSpaceCamera;
             overlay.worldCamera=eye;overlay.planeDistance=.096f;overlay.sortingOrder=8;
@@ -57,6 +57,7 @@ namespace Featherline
             if(verify && !profileTest)return;
             MenuMusic();
             quality=PlayerPrefs.GetInt(pref+"quality",1);
+            resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,5);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
             sizeIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"size041",highDisplay?WidePreset:PlayerPrefs.GetInt(pref+"size",1)),0,sizes.Length-1);
             aimMode=PlayerPrefs.GetInt(pref+"aimMode",0);
@@ -65,6 +66,9 @@ namespace Featherline
             adaptive=PlayerPrefs.GetInt(pref+"adaptive",0)==1;
             volume=PlayerPrefs.GetInt(pref+"volume",7);
             for(int i=0;i<hints.Length;i++)hints[i]=PlayerPrefs.GetInt(pref+"hint"+i,i<4?1:0)==1;
+            if(!profileTest && Array.IndexOf(Environment.GetCommandLineArgs(),"--native-quality")>=0){
+                quality=2;sizeIndex=8;full=true;
+            }
             ApplyOptions(!profileTest || Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0);
             Open(Page.Home);
         }
@@ -73,9 +77,10 @@ namespace Featherline
         {
             var pipe=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if(pipe!=null){
-                pipe.msaaSampleCount=quality==0?1:quality==1?2:4;
-                pipe.renderScale=quality==0?.85f:1f;
-                pipe.shadowDistance=quality==0?14:quality==1?24:34;
+                SetResolutionMode(pipe);
+                pipe.shadowDistance=quality==0?18:quality==1?24:27;
+                if(rubber)rubber.SetFloat("_Extra",quality==2?1:0);
+                eye.GetUniversalAdditionalCameraData().SetRenderer(quality==2?1:0);
             }
             QualitySettings.vSyncCount=0;Application.targetFrameRate=quality==0?144:120;
             AudioListener.volume=volume*.1f;
@@ -84,6 +89,7 @@ namespace Featherline
                 full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         }
         void SaveOptions(){
+            PlayerPrefs.SetInt(pref+"sr",resolutionMode);
             PlayerPrefs.SetInt(pref+"aimMode",aimMode);
             PlayerPrefs.SetInt(pref+"quality",quality);PlayerPrefs.SetInt(pref+"full041",full?1:0);
             PlayerPrefs.SetInt(pref+"size041",sizeIndex);PlayerPrefs.SetInt(pref+"volume",volume);
@@ -133,7 +139,7 @@ namespace Featherline
             text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
             text.text=value;
         }
-        void LateUpdate(){MixLevels();FootShadows();PaintUI();}
+        void LateUpdate(){RefreshPipeline();MixLevels();FootShadows();PaintUI();}
         void PaintUI()
         {
             if(overlay==null)return;
@@ -174,14 +180,17 @@ namespace Featherline
             if(game)Rematch(Environment.TickCount);else SetDrill(Drill.Centre);
             Open(Page.Play);
         }
-        int Rows {get{return page==Page.Settings?15:page==Page.Help?1:page==Page.Home?6:5;}}
+        int Rows {get{return page==Page.Settings?16:page==Page.Help?1:page==Page.Home?6:5;}}
         Rect Row(int i){
             float y=canvasH*.5f;
             if(page==Page.Help)return new Rect(88,y+277,292,58);
             if(page==Page.Settings){
                 float left=canvasW*.5f-570;
                 if(i==12)return new Rect(left,y+280,264,55);
-                if(i<=4 || i>=13)return new Rect(left,y-222+(i>=13?i-8:i)*61,541,55);
+                if(i<=4 || i>=13){
+                    int r=i==15?3:i>=13?i-7:i>=3?i+1:i;
+                    return new Rect(left,y-222+r*52,541,49);
+                }
                 return new Rect(left+599,y-222+(i-5)*61,541,55);
             }
             return page==Page.Home?new Rect(88,y-108+i*70,439,64):new Rect(88,y-94+i*75,439,67);
@@ -194,6 +203,7 @@ namespace Featherline
                 case 1:full=!full;break;
                 case 2:quality=(quality+delta+3)%3;break;
                 case 3:difficulty=(difficulty+delta+5)%5;break;
+                case 15:if(!dlssAvailable)return;resolutionMode=(resolutionMode+delta+6)%6;break;
                 case 14:adaptive=!adaptive;break;
                 case 4:volume=(volume+delta+11)%11;break;
                 case 12:Open(back);return;
@@ -235,7 +245,7 @@ namespace Featherline
             if(step!=0){
                 instantKeys=true;
                 if(page==Page.Settings){
-                    int[] order={0,1,2,3,4,13,14,5,6,7,8,9,10,11,12};
+                    int[] order={0,1,2,15,3,4,13,14,5,6,7,8,9,10,11,12};
                     selected=order[(Array.IndexOf(order,selected)+Rows+step)%Rows];
                 }else selected=(selected+Rows+step)%Rows;
             }
@@ -275,6 +285,7 @@ namespace Featherline
                 case 13: return aimMode==1?"直接指向对方场地选点。鼠标移出有效区域时，保留上一次的落点。":
                     aimMode==2?"用屏幕中间区域控制落点。镜头移动时，选中的位置保持不变。":
                     "系统自动选择空当。左右移动鼠标可以指定线路，击球键决定远近。";
+                case 15: return dlssAvailable?"DLAA 保持分辨率，DLSS 提高帧率。Native 使用画质设置。":"DLSS / DLAA unavailable. Native rendering active.";
                 case 14: return "连续赢或输三分后，电脑会在回合之间调整难度，最多比手动选择高或低一档。";
                 default: return "";
             }

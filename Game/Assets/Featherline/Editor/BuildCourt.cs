@@ -20,7 +20,7 @@ namespace Featherline.Editor
             bool exists=File.Exists(ScenePath);
             Scene scene = exists ? EditorSceneManager.OpenScene(ScenePath) :
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var view = exists ? UnityEngine.Object.FindFirstObjectByType<CourtView>() :
+            var view = exists ? UnityEngine.Object.FindAnyObjectByType<CourtView>() :
                 new GameObject("Flight court").AddComponent<CourtView>();
             const string path="Assets/Featherline/ArenaPipeline.asset";
             var pipeline=AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
@@ -33,6 +33,8 @@ namespace Featherline.Editor
                 pipeline.supportsHDR=false;
                 AssetDatabase.CreateAsset(pipeline,path);
             }
+            EnsureDetailRenderer(pipeline);
+            ConfigureUpscaling(pipeline);
             GraphicsSettings.defaultRenderPipeline=pipeline;
             view.lineShader = Shader.Find("Universal Render Pipeline/Unlit");
             if(view.lineShader==null)throw new Exception("Line shader missing");
@@ -44,18 +46,83 @@ namespace Featherline.Editor
             AssetDatabase.SaveAssets();
         }
 
+        static void ConfigureUpscaling(UniversalRenderPipelineAsset pipeline){
+            var config=new SerializedObject(pipeline);
+            config.FindProperty("m_ScalingMode").enumValueIndex=1;
+            var priority=config.FindProperty("m_UpscalerPriority");
+            priority.arraySize=2;
+            for(int i=0;i<2;i++){
+                var item=priority.GetArrayElementAtIndex(i);
+                item.FindPropertyRelative("upscalerId").stringValue=i==0?DLSSIUpscaler.registeredId:"unity.auto";
+                item.FindPropertyRelative("upscalerName").stringValue=i==0?DLSSIUpscaler.registeredName:"Auto (Bilinear or Nearest-Neighbor)";
+            }
+            config.ApplyModifiedPropertiesWithoutUndo();
+            if(!pipeline.upscalerOptions.Exists(o=>o is DLSSOptions)){
+                var options=ScriptableObject.CreateInstance<DLSSOptions>();
+                options.name="DLSS";
+                options.upscalerId=DLSSIUpscaler.registeredId;
+                AssetDatabase.AddObjectToAsset(options,pipeline);
+                pipeline.upscalerOptions.Add(options);
+                EditorUtility.SetDirty(pipeline);
+            }
+        }
+
+        // Leave the package renderer intact for competitive and standard quality.
+        static void EnsureDetailRenderer(UniversalRenderPipelineAsset pipeline)
+        {
+            const string path="Assets/Featherline/DetailRenderer.asset";
+            var detail=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(path);
+            if(!detail){
+                var original=AssetDatabase.LoadAssetAtPath<UniversalRendererData>(
+                    "Packages/com.unity.render-pipelines.universal/Runtime/Data/UniversalRendererData.asset");
+                detail=UnityEngine.Object.Instantiate(original);
+                detail.name="DetailRenderer";
+                AssetDatabase.CreateAsset(detail,path);
+                var ao=ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>();
+                ao.name="Court occlusion";
+                var settings=new SerializedObject(ao);
+                var values=settings.FindProperty("m_Settings");
+                // Reconstruct normals from depth to include the custom court and kit shaders.
+                values.FindPropertyRelative("AfterOpaque").boolValue=true;
+                values.FindPropertyRelative("Source").enumValueIndex=0;
+                values.FindPropertyRelative("NormalSamples").enumValueIndex=2;
+                values.FindPropertyRelative("AOMethod").enumValueIndex=1;
+                values.FindPropertyRelative("Intensity").floatValue=1.68f;
+                values.FindPropertyRelative("Radius").floatValue=.114f;
+                values.FindPropertyRelative("Falloff").floatValue=22;
+                values.FindPropertyRelative("Samples").enumValueIndex=0;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                AssetDatabase.AddObjectToAsset(ao,detail);
+                detail.rendererFeatures.Add(ao);
+                EditorUtility.SetDirty(detail);
+            }
+            if(!detail.rendererFeatures.Exists(f=>f is ResolutionProbe)){
+                var probe=ScriptableObject.CreateInstance<ResolutionProbe>();
+                probe.name="Resolution readings";
+                AssetDatabase.AddObjectToAsset(probe,detail);
+                detail.rendererFeatures.Add(probe);
+                EditorUtility.SetDirty(detail);
+            }
+            var config=new SerializedObject(pipeline);
+            var renderers=config.FindProperty("m_RendererDataList");
+            if(renderers.arraySize<2)renderers.arraySize=2;
+            renderers.GetArrayElementAtIndex(1).objectReferenceValue=detail;
+            config.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         [MenuItem("FEATHERLINE/Build Windows flight court")]
         public static void Windows()
         {
             Create();
             PlayerSettings.companyName = "FEATHERLINE";
-            PlayerSettings.productName = "FEATHERLINE";
+            PlayerSettings.productName = "FEATHERLINE 6.7";
             PlayerSettings.defaultScreenWidth=1440;
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="0.6.0";
-            string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Arc"));
+            PlayerSettings.bundleVersion="0.7.0";
+            string target="SuperResolution";
+            string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FEATHERLINE.exe"),
                 BuildTarget.StandaloneWindows64, BuildOptions.None);

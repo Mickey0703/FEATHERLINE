@@ -17,7 +17,7 @@ Shader "Featherline/Weave" {
  p/=.021;
  float2 w=max(.0001,fwidth(p));
  float2 a=lerp(saturate((.032+w*.5-abs(frac(p)-.5))/w),.064,smoothstep(.36,1,w));
- return half4(.026,.034,.054,.86*(a.x+a.y-a.x*a.y));
+ return half4(.002,.003,.005,1.18*(a.x+a.y-a.x*a.y));
  }
  ENDHLSL
  }

@@ -4,24 +4,29 @@ using UnityEngine.Rendering.Universal;
 namespace Featherline {
  public sealed partial class CourtView {
     void Board(Transform parent,float x,float y,float z,float w,float h,float yaw,string id){
-        var m=Ink(0xffffff);
-        m.mainTexture=Resources.Load<Texture2D>(id);
+        var m=new Material(Resources.Load<Shader>("Signage"));
+        var print=Resources.Load<Texture2D>(id);
+        print.filterMode=FilterMode.Trilinear;print.anisoLevel=8;
+        print.wrapMode=TextureWrapMode.Clamp;
+        m.mainTexture=print;
         var q=Part(parent,"LED "+id,m,x,y,z,w,h,1,PrimitiveType.Quad);
         q.localRotation=Quaternion.Euler(0,yaw,0);
         q.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
     }
     Material rubber;
-    Vector4[] soles=new Vector4[4];
+    readonly Vector4[] soles=new Vector4[4], torso=new Vector4[4];
     void FootShadows(){
         if(!rubber)return;
         human.Feet(soles,0);opponent.Feet(soles,2);
         rubber.SetVectorArray("_Feet",soles);
+        human.BodyShadow(torso,0);opponent.BodyShadow(torso,2);
+        rubber.SetVectorArray("_Body",torso);
     }
     void DressCourt(Light key){
         rubber=new Material(Resources.Load<Shader>("Taraflex"));
         rubber.SetTexture("_Grain",Resources.Load<Texture2D>("Rubber"));
         transform.Find("Mat").GetComponent<Renderer>().sharedMaterial=rubber;
-        var navy=Surface(0x0E2654);
+        var navy=Surface(0x102C63,.24f);
         var steel=Surface(0x47516A,.48f);
         var led=Ink(0xffffff);led.color=new Color(3,3.6f,4);
         foreach(Transform t in transform){
@@ -51,7 +56,7 @@ namespace Featherline {
             l.transform.position=new Vector3(4*d,6,3*d);
             l.transform.LookAt(new Vector3(0,1,2*d));
             l.color=d>0?new Color(.82f,.91f,1):new Color(1,.91f,.79f);
-            l.intensity=26;
+            l.intensity=34;
         }
         for(int j=-4;j<=4;j++)
             Board(transform,j*2.30f,6.17f,10.15f,2.28f,.46f,0,"Rail");
@@ -87,15 +92,21 @@ namespace Featherline {
             Form(skin,-3.612f,1.94f,d*.202f,.347f,.103f,.1f,-13);
         }
         Board(transform,-3.89f,.94f,-.29f,.64f,.38f,0,"Club");
-        key.intensity=1.12f;key.shadowStrength=.86f;
-        RenderSettings.ambientLight=new Color(.45f,.49f,.56f);
+        key.intensity=1.42f;key.shadowStrength=.80f;
+        key.color=new Color(1,.963f,.92f);
+        RenderSettings.ambientLight=new Color(.39f,.46f,.57f);
         eye.GetUniversalAdditionalCameraData().renderPostProcessing=true;
         var volume=Joint(transform,"Arena grade").gameObject.AddComponent<Volume>();
         volume.isGlobal=true;
         var glow=volume.profile.Add<Bloom>();
-        glow.threshold.Override(.96f);glow.intensity.Override(.29f);glow.scatter.Override(.64f);
+        glow.threshold.Override(1.17f);glow.intensity.Override(.093f);glow.scatter.Override(.49f);
         var lens=volume.profile.Add<Vignette>();
-        lens.intensity.Override(.26f);lens.smoothness.Override(.48f);
+        lens.intensity.Override(.22f);lens.smoothness.Override(.48f);
+        var tone=volume.profile.Add<Tonemapping>();
+        tone.mode.Override(TonemappingMode.Neutral);
+        var grade=volume.profile.Add<ColorAdjustments>();
+        grade.contrast.Override(10f);grade.saturation.Override(6f);
+        ArenaLighting();
     }
  }
 }

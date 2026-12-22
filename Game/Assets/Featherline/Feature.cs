@@ -30,7 +30,7 @@ namespace Featherline {
         new Beat(18.02f,2.34f,.038f,4.89f,0)
     };
     const float duration=20.5f;
-    bool feature,recording;
+    bool feature,recording,study;
     float showTime;
     AudioSource track;
     readonly Practice[] actors={new Practice(),new Practice()};
@@ -103,7 +103,17 @@ namespace Featherline {
         track=gameObject.AddComponent<AudioSource>();
         track.clip=Resources.Load<AudioClip>("FinalPoint");
         var args=Environment.GetCommandLineArgs();
-        recording=Array.IndexOf(args,"--film-export")>=0;
+        if(Array.IndexOf(args,"--native-match")>=0){
+            StartCoroutine(NativeMatch());return;
+        }
+        compare=Array.IndexOf(args,"--sr-compare")>=0;
+        if(compare){
+            quality=2;sizeIndex=8;full=true;resolutionMode=0;recording=true;
+            ApplyOptions(true);StartFeature();return;
+        }
+        study=Array.IndexOf(args,"--player-film")>=0;
+        nativeCheck=Array.IndexOf(args,"--native-check")>=0;
+        recording=study || nativeCheck || Array.IndexOf(args,"--film-export")>=0 || Array.IndexOf(args,"--native-film")>=0;
         if(recording){quality=2;ApplyOptions(false);Screen.SetResolution(1920,1080,false);}
         if(recording || Array.IndexOf(args,"--centre-court")>=0)StartFeature();
     }
@@ -113,13 +123,14 @@ namespace Featherline {
             route=new float[data.Length/4];
             Buffer.BlockCopy(data,0,route,0,data.Length);
         }
+        eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
         feature=true;stands.Stop();theme.Pause();speaker.mute=true;
         rig.gameObject.SetActive(true);feeder.gameObject.SetActive(false);
         hallA.gameObject.SetActive(true);hallB.gameObject.SetActive(false);
         foreach(var r in new[]{reachZone,feedRing,aimRing,target})r.gameObject.SetActive(false);
         opponent.root.gameObject.SetActive(true);shuttle.gameObject.SetActive(true);
         Shoot(0);
-        if(recording){Application.runInBackground=true;StartCoroutine(Export());}
+        if(recording){Application.runInBackground=true;StartCoroutine(compare?CompareModes():nativeCheck?NativeCheck():Export());}
         else track.Play();
     }
     bool FeatureInput(){
@@ -135,6 +146,7 @@ namespace Featherline {
         return true;
     }
     void FeatureScore(){
+        if(study)return;
         float reveal=Ease((showTime-.36f)/.32f)*(1-Ease((showTime-19.92f)/.32f));
         if(reveal<=0)return;
         float change=Mathf.Clamp01((showTime-18.14f)/.42f);
@@ -165,24 +177,48 @@ namespace Featherline {
         }
         Debug.Log("STROKE_CHECK error_m="+miss+" minCos="+minDot+" peakDegreesPerFrame="+peak);
     }
+    // Independent slow-motion cameras. The normal rally and player camera stay unchanged.
+    void PortraitShot(float s){
+        float t,az,dist,height,fov;
+        if(s<3){
+            float u=Ease(s/3);
+            t=.26f+s*.42f;az=65-39*u;dist=1.43f-.4f*u;height=.078f;fov=32;
+        }else if(s<6.5f){
+            float u=Ease((s-3)/3.5f);
+            t=3.49f+(s-3)*.37f;az=108+26*u;dist=2.86f;height=.21f;fov=56;
+        }else if(s<10){
+            float u=Ease((s-6.5f)/3.5f);
+            t=6.32f+(s-6.5f)*.37f;az=53+34*u;dist=2.74f;height=.18f;fov=54;
+        }else{
+            float u=Ease((s-10)/4f);
+            t=16.76f+(s-10)*.37f;az=199-37*u;dist=2.86f;height=.15f;fov=57;
+        }
+        Shoot(t);
+        var focus=s<3?player.Find("Head").position-Vector3.up*.105f:
+            player.position+Vector3.up*(s>=6.5f&&s<10?.93f:1.32f);
+        eye.transform.position=focus+Quaternion.Euler(0,az,0)*new Vector3(0,height,dist);
+        eye.transform.LookAt(focus);eye.fieldOfView=fov;
+    }
     IEnumerator Export(){
         CheckContact();
-        string dir=Path.GetFullPath(Path.Combine(Application.dataPath,"../../ArcFrames"));
+        bool nativeFilm=Array.IndexOf(Environment.GetCommandLineArgs(),"--native-film")>=0;
+        int w=nativeFilm?3200:1920,h=nativeFilm?2000:1080;
+        string dir=Path.GetFullPath(Path.Combine(Application.dataPath,study?"../../WuFrames":nativeFilm?"../../StudioFrames":"../../ArcFrames"));
         Directory.CreateDirectory(dir);
         for(int i=0;i<6;i++)yield return null;
-        var buffer=RenderTexture.GetTemporary(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+        var buffer=RenderTexture.GetTemporary(w,h,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
         eye.targetTexture=buffer;
-        var frame=new Texture2D(1920,1080,TextureFormat.RGB24,false);
+        var frame=new Texture2D(w,h,TextureFormat.RGB24,false);
         bool proof=Array.IndexOf(Environment.GetCommandLineArgs(),"--proof")>=0;
-        for(int i=0;i<duration*60;i+=proof?15:1){
-            Shoot(i/60f);
+        for(int i=0;i<(study?14:duration)*60;i+=proof?15:1){
+            if(study)PortraitShot(i/60f);else Shoot(i/60f);
             FootShadows();PaintUI();Canvas.ForceUpdateCanvases();
             var previous=RenderTexture.active;
             eye.Render();RenderTexture.active=buffer;
-            frame.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+            frame.ReadPixels(new Rect(0,0,w,h),0,0,false);
             RenderTexture.active=previous;
             File.WriteAllBytes(Path.Combine(dir,i.ToString("D4")+".jpg"),frame.EncodeToJPG(96));
-            if(i>=108 && i<=1081){
+            if(!study && i>=108 && i<=1081){
                 var uv=eye.WorldToViewportPoint(shuttle.position);
                 if(uv.y<.02f||uv.y>.98f||uv.x<0||uv.x>1)Debug.LogWarning("FRAMING "+i+" "+uv);
             }

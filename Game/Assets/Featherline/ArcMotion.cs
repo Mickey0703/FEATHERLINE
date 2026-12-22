@@ -4,8 +4,8 @@ namespace Featherline
 {
     public sealed partial class CourtView
     {
-        readonly float[] focusFrom=new float[15],focusAt=new float[15],focusTo=new float[15];
-        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f};
+        readonly float[] focusFrom=new float[16],focusAt=new float[16],focusTo=new float[16];
+        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f,.25f};
         bool instantKeys,quiet;
         float demoClock=-1;
         float NowUI=>demoClock<0?Time.unscaledTime:demoClock;
@@ -92,17 +92,17 @@ namespace Featherline
             Fill(x+w-48,y+h-5,23,1,Alpha(accent,.75f*opacity));
             Art(gleam,x+(w-97)*Response(trail,.32f,.72f,0,1),y+2,96,h-6,
                 Alpha(Color.white,.41f*Mathf.Sin(trail*Mathf.PI)*f*opacity));
-            int symbol=settings?5+i:guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?4:i;
+            int symbol=settings?(i==15?5:5+i):guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?4:i;
             float sz=settings?27:34;
             float ix=x+19+(settings?0:2),iy=y+(h-sz)*.5f;
             Art(marks[symbol],ix+1.6f,iy+1.7f,sz,sz,Alpha(f>.5f?Color.white:Hot,.39f*opacity));
             Art(marks[symbol],ix,iy,sz,sz,Alpha(accent,opacity));
             Fill(x+(settings?58:69),y+12,1,h-24,Alpha(accent,.37f*opacity));
             if(settings){
-                string label=i<5?new[]{"分辨率","显示模式","画质","电脑难度","音量"}[i]:i==12?"返回":i==13?"落点控制":i==14?"动态难度":hintNames[i-5];
+                string label=i==15?"DLSS / DLAA":i<5?new[]{"分辨率","显示模式","画质","电脑难度","音量"}[i]:i==12?"返回":i==13?"落点控制":i==14?"动态难度":hintNames[i-5];
                 Words(x+74+follow*3,y+11,230,label,19,tint);
                 if(i==12)return;
-                string value=i==14?(adaptive?"开":"关"):i==13?aimNames[aimMode]:i==0?sizes[sizeIndex].x+" × "+sizes[sizeIndex].y:i==1?(full?"无边框全屏":"窗口"):i==2?modes[quality]:i==3?levels[difficulty]:i==4?volume*10+"%":hints[i-5]?"开":"关";
+                string value=i==15?ResolutionName:i==14?(adaptive?"开":"关"):i==13?aimNames[aimMode]:i==0?sizes[sizeIndex].x+" × "+sizes[sizeIndex].y:i==1?(full?"无边框全屏":"窗口"):i==2?modes[quality]:i==3?levels[difficulty]:i==4?volume*10+"%":hints[i-5]?"开":"关";
                 Words(x+296,y+11,210,value,19,tint,TextAnchor.MiddleCenter);
                 Words(x+281,y+7,40,"‹",23,Alpha(accent,opacity));
                 Words(x+508,y+7,30,"›",23,Alpha(accent,opacity));

@@ -6,10 +6,15 @@ using UnityEngine;
 namespace Featherline {
     public sealed partial class CourtView {
         bool probeRoom,probeHost;
+        void RoomCapture(string name){
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"--no-room-capture")>=0)return;
+            var watch=System.Diagnostics.Stopwatch.StartNew();Capture(name);
+            Debug.Log($"PEER_CAPTURE name={name} ms={watch.Elapsed.TotalMilliseconds:F0}");
+        }
         IEnumerator RoomProbe(){
             yield return null;
             ShowRoom();adapter=addresses.Count-1;
-            if(probeHost)Capture("Room");
+            if(probeHost)RoomCapture("Room");
             string file=Path.Combine(Application.dataPath,"../probe.invite");
             var args=System.Environment.GetCommandLineArgs();
             bool cloud=System.Array.IndexOf(args,"--public-relay")>=0;
@@ -18,11 +23,16 @@ namespace Featherline {
                 string code=probeHost?null:File.ReadAllText(file);
                 bool direct=System.Array.IndexOf(args,"--try-direct")>=0;
                 var relay=new RoomRelay(code,direct?IPAddress.Loopback:null,cloud?RoomRelay.Endpoint:"ws://127.0.0.1:8787/v1/",true);
+                relay.MappedOnly=System.Array.IndexOf(args,"--mapped-only")>=0;
+                relay.OnlyV6=System.Array.IndexOf(args,"--v6-only")>=0;
+                string lab=System.Environment.GetEnvironmentVariable(probeHost?"FL_LAB_HOST":"FL_LAB_GUEST");
+                if(relay.MappedOnly && !string.IsNullOrEmpty(lab))relay.LabStun=lab.Split(',');
+                relay.BlockIce=System.Array.IndexOf(args,"--block-ice")>=0;
                 link=relay;
                 if(probeHost){
                     while(!relay.Registered && !relay.Closed)yield return null;
                     if(relay.Closed){Debug.LogError("ROOM_REGISTRATION "+relay.Failure);Application.Quit(8);yield break;}
-                    Capture("Code");File.WriteAllText(file,relay.Invite);
+                    RoomCapture("Code");File.WriteAllText(file,relay.Invite);
                 }
             }else if(probeHost){
                 link=new CourtLink(IPAddress.Loopback,0);
@@ -32,12 +42,20 @@ namespace Featherline {
             bool point=false,final=false,logged=false,ended=false,latencyShown=false;
             while(NowUI<deadline && link!=null){
                 if(!latencyShown && duel.Friends && duel.State==RallyState.Play && Transport.Rtt>0 && duel.Points>0){
-                    latencyShown=true;Capture(probeHost?"HostRTT":"GuestRTT");
+                    latencyShown=true;RoomCapture(probeHost?"HostRTT":"GuestRTT");
+                    if(!probeHost && (System.Array.IndexOf(args,"--peer-hitch")>=0 || System.Array.IndexOf(args,"--peer-hitch-long")>=0)){
+                        int delay=System.Array.IndexOf(args,"--peer-hitch-long")>=0?5000:1600;
+                        Debug.Log("PEER_HITCH "+delay+"ms");System.Threading.Thread.Sleep(delay);
+                    }
+                    if(probeHost && link is RoomRelay connected && connected.P2P && System.Array.IndexOf(args,"--drop-peer")>=0)
+                        connected.InterruptTest=true;
                 }
                 if(duel.Friends && duel.Points==1 && !logged){
                     logged=true;
                     point=duel.Longest>=2;
+
                     Debug.Log("FRIEND_RALLY "+duel.Longest);
+                    if(!point){Application.Quit(9);yield break;}
                     Debug.Log("FRIEND_POINT "+duel.Score.A+"-"+duel.Score.B+" serveHome="+duel.Score.AServes);
                 }
                 if(duel.State==RallyState.Final && !ended){

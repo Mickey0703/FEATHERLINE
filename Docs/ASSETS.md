@@ -46,3 +46,7 @@
 | [Crowd Cheer · FoolBoyMedia](https://freesound.org/people/FoolBoyMedia/sounds/397434/) | CC0 | 带口哨的 CheerB 和局末 Final |
 
 素材页的 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 标记已在取样时核对。重新生成时，将上述三个页面的高质量 MP3 试听文件按编号放在 Audio/ArcSource，文件名分别为 273374.mp3、430046.mp3、397434.mp3。安装 NumPy、SciPy、FFmpeg 后，在项目根目录先运行 `python Tools/arc_sound.py`，再运行 `python Tools/bake_point.py --sound-only`。只调整声音时保留 Footwork.bytes。原始下载不入库。
+
+## Studio 球员
+
+近侧 WU 使用 MakeHuman 的 CC0 网格、形态数据和贴图。来源、版本、许可及导出步骤见 [球员资源记录](WU.md)（Docs/WU.md）。

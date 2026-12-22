@@ -127,7 +127,7 @@ namespace Featherline
                 Color qualityColor=ms<0?Frost:ms<90?Cyan:ms<180?GameGold:Coral;
                 float x=w-206;
                 Fill(x,48,180,37,Panel);
-                Type(x+10,48,50,37,ViaRelay?"中继":"直连",16,ui,Frost);
+                Type(x+10,48,50,37,ViaRelay?"中继":link is RoomRelay route && route.P2P?"P2P":"直连",16,ui,Frost);
                 int bars=ms<0?0:ms<90?3:ms<180?2:1;
                 for(int i=0;i<3;i++)Fill(x+59+i*6,75-5-i*5,4,5+i*5,i<bars?qualityColor:Hairline);
                 Type(x+78,48,90,37,ms<0?"-- ms":ms+" ms",19,ui,qualityColor,TextAnchor.MiddleRight);

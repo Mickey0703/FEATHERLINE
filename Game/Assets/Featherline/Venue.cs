@@ -23,7 +23,7 @@ namespace Featherline
                     float fold=name=="Shirt"?1+(.012f+.018f*Mathf.Clamp01(1-3*r.x))*Mathf.Sin(13*a+8*r.x)+.013f*Mathf.Sin(25*a-13*r.x):1;
                     if(name=="Shirt"){
                         float waist=Mathf.Exp(-Mathf.Pow((r.x-.061f)*7.9f,2));
-                        fold+=waist*(.029f*Mathf.Sin(72*r.x+3*Mathf.Sin(4*a))+.023f*Mathf.Sin(102*r.x+6*a));
+                        fold+=waist*(.019f*Mathf.Sin(66*r.x+2*Mathf.Sin(4*a))+.013f*Mathf.Sin(92*r.x+6*a));
                     }
                     v.Add(new Vector3(r.y*Mathf.Sin(a)*fold,r.x,r.z*Mathf.Cos(a)*fold));
                     uv.Add(new Vector2(1-j/(float)sides,name=="Shirt"?(r.x+.067f)/.557f:i/(float)sections.Length));
@@ -57,8 +57,8 @@ namespace Featherline
             Material[] kit={Ink(0x172935),Ink(0x135052),Ink(0x3C5261),Ink(0x304855),Ink(0x694337),Ink(0x58655C),Ink(0x646F74)};
             Material[] skin={Ink(0x89695C),Ink(0x634941),Ink(0xAA8972),Ink(0x9F7360)};
             var hair=Ink(0x070911);
-            foreach(var m in kit)m.color*=.55f;
-            foreach(var m in skin)m.color*=.52f;
+            foreach(var m in kit)m.color*=.93f;
+            foreach(var m in skin)m.color*=.83f;
             void Crowd(Vector3 p){
                 if(rng.NextDouble()>.95)return;
                 float offset=(float)rng.NextDouble()*.115f;
@@ -133,7 +133,7 @@ namespace Featherline
             RenderSettings.ambientLight=new Color(.48f,.54f,.56f);
             var flood=GameObject.Find("Court flood").GetComponent<Light>();
             flood.intensity=1.05f;flood.shadowStrength=.63f;flood.shadowBias=.032f;flood.shadowNormalBias=.18f;
-            flood.transform.rotation=Quaternion.Euler(62,146,0);
+            flood.transform.rotation=Quaternion.Euler(60,139,0);
             DressCourt(flood);
         }
     }

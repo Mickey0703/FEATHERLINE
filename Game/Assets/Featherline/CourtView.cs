@@ -64,7 +64,7 @@ namespace Featherline
             Box("Mat",Surface(0x07563D),0,-.024f,0,7.1f,.048f,14.5f);
             var dark=Surface(0x071511);
             var bright=new Material(lineShader){ color=new Color32(187,239,78,255) };
-            var featherWhite=new Material(lineShader){ color=Color.white };
+            var featherWhite=new Material(lineShader){ color=Color.white*1.55f };
             foreach(int d in new[]{-1,1})
             {
                 foreach(float a in new[]{2.57f,3.03f})Box("Sideline",white,d*a,.002f,0,.04f,.004f,13.4f);
@@ -112,6 +112,7 @@ namespace Featherline
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
+            if(Array.IndexOf(args,"--transition-check")>=0)StartCoroutine(TransitionCheck());
             if(profileTest)StartCoroutine(CheckPreview());
         }
         void Capture(string name)

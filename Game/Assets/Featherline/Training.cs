@@ -102,6 +102,7 @@ namespace Featherline
         }
         void SetCamera(bool snap)
         {
+            if(snap && activeMode>0)eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
             var m=practice;
             Vector3 ball=singles && duel.State==RallyState.Serve?HeldBall():World(m.Phase==Stage.Rest?m.Path.Last.P:m.Ball.P);
             float rear=(float)m.Z;
