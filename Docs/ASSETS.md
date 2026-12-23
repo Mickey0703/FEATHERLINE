@@ -14,6 +14,10 @@
 
 新增素材必须记录作者、原始链接、版本、许可证明、本地路径和可否上传源码库。编辑器安装文件与工作缓存不纳入游戏发行包。
 
+## v0.9.1 比分牌国旗
+
+[flag-icons v7.3.2](https://github.com/lipis/flag-icons/tree/v7.3.2/flags/4x3) 由 Panayiotis Lipiridis 及贡献者维护。项目将 cn、jp、dk、my、fr、in、kr、id 八个 SVG 栅格化为 `Game/Assets/FeatherLine/Resources/TourFlags.png`。MIT 许可证允许随源码和游戏发行，版权声明与许可原文保存在 `Game/Assets/StreamingAssets/flag-icons-LICENSE.txt`。
+
 ## v0.7 球衣姓名
 
 NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，使用 8 列 4 行纹理格供球衣着色器采样。原字体许可随游戏保留。

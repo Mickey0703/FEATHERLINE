@@ -2,10 +2,12 @@
 
 一款以预判、跑位、击球时机和落点为核心的 Windows 和 macOS 羽毛球单打游戏。玩家用三种基本击球打完整场比赛，再逐渐掌握假动作和节奏变化。
 
-## v0.9 · 国际巡回赛与好友对战
+## v0.9.1 · 比分牌与主菜单更新
 
-- [Windows x64](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9/FeatherLine-v0.9-Windows-x64.zip) 完整解压后运行 `FeatherLine.exe`，保留同目录的运行库和数据文件。
-- [macOS Universal](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9/FeatherLine-v0.9-macOS-Universal.zip) 解压后运行 `FeatherLine.app`，适用于 macOS 12 及以上版本的 Apple Silicon 和 Intel 电脑。该版本通过 Windows 上的 Unity 6.7 交叉构建，尚未在 Mac 真机运行。应用未使用 Apple Developer ID 签名，也未公证，macOS 可能阻止首次打开。
+- [Windows x64](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.1/FeatherLine-v0.9.1-Windows-x64.zip) 完整解压后运行 `FeatherLine.exe`，保留同目录的运行库和数据文件。
+- [macOS Universal](https://github.com/Mickey0703/FeatherLine/releases/download/v0.9.1/FeatherLine-v0.9.1-macOS-Universal.zip) 解压后运行 `FeatherLine.app`，适用于 macOS 12 及以上版本的 Apple Silicon 和 Intel 电脑。该版本通过 Windows 上的 Unity 6.7 交叉构建，尚未在 Mac 真机运行。应用未使用 Apple Developer ID 签名，也未公证，macOS 可能阻止首次打开。
+
+主菜单最后三项依次为「操作指南」「设置」「退出游戏」。比赛中，比分牌的青色列显示当前得分，左侧深蓝区保留各局比分。黄色斜线标记发球方。国际巡回赛在球员姓名后显示开赛时的世界排名。
 
 ### 姓名与球衣
 
@@ -79,7 +81,7 @@
 
 ## 好友对战
 
-- 请双方都使用 v0.9 正式版。六位码通过新入口连接，游戏不使用系统代理。房主选择「好友对战 → 创建房间」，把六位码私发给好友。好友选择「输入房间码」，输入数字或按 Ctrl + V 粘贴，再按 Enter。房间码十分钟内有效，两人进入即开赛。
+- 请双方都使用 v0.9.1 正式版。六位码通过新入口连接，游戏不使用系统代理。房主选择「好友对战 → 创建房间」，把六位码私发给好友。好友选择「输入房间码」，输入数字或按 Ctrl + V 粘贴，再按 Enter。房间码十分钟内有效，两人进入即开赛。
 - 服务不可用时，同一局域网或虚拟局域网的玩家可以选择「局域网直连」。房主切换到双方能互通的本机地址，创建房间并复制邀请。好友复制整条邀请，在「局域网直连」中选择「从剪贴板加入」。127.0.0.1 仅用于本机测试。
 - 同一网络优先尝试局域网直连，异地尝试 WebRTC P2P，必要时使用中继。右上角显示连接方式和实时往返延迟。双方各自面对球网向前跑，屏幕上排是自己。房主先发球。休息时双方按 Enter 可提前继续，赛后双方按 Enter 复赛。连续按两次 Esc 退出。联机时关闭单机暂停、训练、演示和回放快捷键。
 - 直连需要房主允许此游戏在可信网络接收 TCP 45860 连接。只和可信好友交换邀请。网络断开后需新建房间。

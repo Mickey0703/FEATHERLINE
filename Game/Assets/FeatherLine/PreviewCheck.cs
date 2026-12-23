@@ -36,7 +36,7 @@ namespace FeatherLine
             yield return new WaitForSecondsRealtime(.65f);
             Debug.Log("RESOLUTION requested="+sizes[sizeIndex]+" actual="+Screen.width+"x"+Screen.height+" mode="+Screen.fullScreenMode+" options="+sizes.Length);
             Lobby();Capture("Home");
-            SelectItem(3);
+            SelectItem(7);
             yield return null;
             Capture("Settings");
             for(int i=0;i<7;i++){
@@ -50,7 +50,7 @@ namespace FeatherLine
             }
             Change(14,1);Capture("Adaptive");Change(14,-1);
             Debug.Log("DIFFICULTY tiers="+levels.Length+" adaptive="+adaptive);
-            SelectItem(12);SelectItem(2);Capture("Controls");SelectItem(0);
+            SelectItem(12);SelectItem(6);Capture("Controls");SelectItem(0);
             SelectItem(1);yield return null;
             for(int i=0;i<149;i++)Advance(1d/60,0,0,false);
             Capture("Practice");
@@ -90,7 +90,7 @@ namespace FeatherLine
                 for(int j=0;j<60;j++)UpdateRally(1d/60,0,0,false);
                 Capture("Results");
             }
-            Open(Page.Home);SelectItem(3);
+            Open(Page.Home);SelectItem(7);
             difficulty=4;adaptive=true;aimMode=1;ApplyOptions(true);SaveOptions();
             yield return new WaitForSecondsRealtime(.8f);
             Debug.Log("SAVED_SETTINGS mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height);

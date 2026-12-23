@@ -151,7 +151,7 @@ namespace FeatherLine {
         float reveal=Ease((showTime-.36f)/.32f)*(1-Ease((showTime-19.92f)/.32f));
         if(reveal<=0)return;
         float change=Mathf.Clamp01((showTime-18.14f)/.42f);
-        ScoreGraphic(46-360*(1-reveal),42,change>=.2f?21:20,19,showTime<18.12f?0:-1,true,Mathf.Sin(change*Mathf.PI));
+        ScoreGraphic(46-560*(1-reveal),42,change>=.2f?21:20,19,showTime<18.12f?0:-1,true,Mathf.Sin(change*Mathf.PI));
     }
     void CheckContact(){
         float miss=0,peak=0,minDot=1;

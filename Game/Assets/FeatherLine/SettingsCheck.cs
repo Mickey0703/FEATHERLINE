@@ -25,7 +25,9 @@ namespace FeatherLine {
                 }
                 Set(15,0);Set(22,0);Set(16,0);Preset(1);ApplyOptions(false);
                 sizeIndex=4;full=false;
-                Measure();Open(Page.Home);instantKeys=true;selected=0;Capture("Home08");SelectItem(3);
+                Measure();Open(Page.Home);instantKeys=true;selected=7;Capture("Home08");SelectItem(6);
+                Check(page==Page.Help,"home guide");SelectItem(0);SelectItem(7);
+                Check(page==Page.Settings,"home settings");
                 int count=0;
                 for(int t=0;t<pages.Length;t++){
                     SwitchTab(t);
@@ -96,7 +98,7 @@ namespace FeatherLine {
                 for(int k=0;k<130;k++)duel.Step(0,0,false);
                 Present(true);Capture("FinalStats");
                 Open(Page.Home);
-                SelectItem(5);studioRow=6;Capture("Studio08");
+                SelectItem(3);studioRow=6;Capture("Studio08");
                 Open(Page.Pause);SelectItem(3);SelectItem(12);Check(page==Page.Pause && paused,"pause");
                 instantKeys=true;Capture("Pause08");
                 Debug.Log("OPTIONS_PASS count="+count+" DLSS="+dlssAvailable);Application.Quit();

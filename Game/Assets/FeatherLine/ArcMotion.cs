@@ -48,11 +48,7 @@ namespace FeatherLine
             float x=88-25*(1-entry);
             if(page==Page.Home){
                 Type(x,y-359,620,138,"FeatherLine",111,displayFont,Alpha(new Color32(232,233,229,255),entry));
-                // The three tapered strokes echo the feathers on the shuttle.
-                for(int i=0;i<3;i++){
-                    float length=(287-64*i)*entry;
-                    Fill(x+4+i*11,y-229+i*6,length,4-i,Alpha(Wire,.86f*entry),2.6f);
-                }
+                if(entry>0)Art(wordmarkLines,x+2,y-237,292*entry,30,Alpha(Wire,.86f*entry));
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
                 Type(canvasW-280,38,210,32,"v"+Application.version,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
                 Type(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
@@ -73,10 +69,10 @@ namespace FeatherLine
                 float trail=quiet||instantKeys||selected!=i?1:Response((NowUI-selectedAt)/.3f,.2f,.6f,.47f,1);
                 Art(gleam,x+(w-97)*trail,y+2,96,h-6,Alpha(Color.white,.13f*Mathf.Sin(trail*Mathf.PI)*f));
             }
-            int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?14:i==7?7:i==8?4:i;
+            int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):homeOptions[i].icon;
             float offset=quiet?0:9*f;
             Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
-            string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i];
+            string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":page==Page.Home?homeOptions[i].label:pauseOptions[i];
             Type(x+73+offset,y,285,h,name,26,ui,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
             if(f>0)Type(x+w-48,y-2,36,h,"›",34,ui,Alpha(Wire,f*enter));
         }
@@ -91,8 +87,8 @@ namespace FeatherLine
             for(int i=0;i<150;i++){
                 demoClock=i/30f;
                 if(i==28)selected=1;
-                if(i==46)selected=2;
-                if(i==50)selected=3;
+                if(i==46)selected=6;
+                if(i==50)selected=7;
                 if(i==71)Open(Page.Settings);
                 if(i==99)SwitchTab(3);
                 if(i==120)SwitchTab(2);

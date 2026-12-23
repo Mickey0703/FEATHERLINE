@@ -37,7 +37,11 @@ namespace FeatherLine
         static readonly Color InkBlack=new Color32(7,20,20,255);
         static readonly Color Solid=new Color32(11,16,26,247);
         static readonly Color Hairline=new Color32(150,172,194,75);
-        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","球员工坊","校队生涯","国际巡回赛","退出游戏"};
+        // Keep the action and its icon together when rearranging the home menu.
+        readonly (string label,int icon,int action)[] homeOptions={
+            ("单打比赛",0,0),("自由训练",1,1),("好友对战",19,4),("球员工坊",12,5),
+            ("校队生涯",14,6),("国际巡回赛",7,7),("操作指南",2,2),("设置",3,3),("退出游戏",4,8)
+        };
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
         string pref="fl67.";
         void StartUI()
@@ -129,6 +133,7 @@ namespace FeatherLine
             rect.anchoredPosition=new Vector2((x+w*.5f)*unit,-(y+h*.5f)*unit);
             rect.sizeDelta=new Vector2(w*unit,h*unit);
             rect.localRotation=Quaternion.Euler(0,0,angle);
+            if(element is RawImage image)image.uvRect=new Rect(0,0,1,1);
             element.color=Alpha(c,paintAlpha);
             return element;
         }
@@ -198,6 +203,7 @@ namespace FeatherLine
             speaker.PlayOneShot(launch,.22f);
             if(page==Page.Settings){Change(i,delta);return;}
             if(page==Page.Help){Open(back);return;}
+            if(page==Page.Home)i=homeOptions[i].action;
             switch(i){
                 case 0:if(page==Page.Pause)Open(Page.Play);else Begin(true);break;
                 case 1:if(touring){StartTourMatch();break;}if(campusPlay){StartFixture();break;}Begin(page==Page.Pause && singles);break;

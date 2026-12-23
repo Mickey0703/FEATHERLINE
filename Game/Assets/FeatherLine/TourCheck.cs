@@ -18,7 +18,7 @@ namespace FeatherLine {
             void Check(bool ok,string msg){if(!ok)throw new Exception("Tour "+msg+" "+tourNote);}
             if(!restore){
                 foreach(string suffix in new[]{"",".bak",".tmp"})File.Delete(TourFile+suffix);
-                Open(Page.Home);instantKeys=true;selected=7;Measure();Lobby();
+                Open(Page.Home);instantKeys=true;selected=5;Measure();Lobby();
                 var cloth=player.Find("Chest/Shirt");
                 var hip=player.Find("Hips");var mesh=cloth.GetComponent<MeshFilter>().sharedMesh;
                 var reference=new Vector3[88];
@@ -35,9 +35,9 @@ namespace FeatherLine {
                 }
                 Debug.Log("HEM_MAX_MM "+max*1000);
                 Check(max<.002f,"waist anchor");
-                SelectItem(7);Check(page==Page.Tour && tour.Valid(),"route");
+                SelectItem(5);Check(page==Page.Tour && tour.Valid(),"route");
                 Capture("TourDraw");
-                StartTourMatch();Check(touring && !watching,"play");
+                StartTourMatch();Check(touring && !watching,"play");Capture("TourServe");
                 for(int i=0;i<200000 && duel.State!=RallyState.Final;i++){
                     if(duel.State==RallyState.Serve && duel.Score.AServes)duel.Input(Shot.Clear,1,5);
                     if(duel.BreakSeconds>0)duel.SkipBreak();
@@ -48,10 +48,14 @@ namespace FeatherLine {
                 EnterFilm(true);
                 Check(duel.Film.Current.won==false && duel.Film.Total==duel.Points,"coach");
                 Capture("Coach09");var drill=duel.Film.Current.drill;CoachTraining();
-                Check(!touring && !singles && practice.Mode==drill,"coach training");Open(Page.Home);SelectItem(7);
+                Check(!touring && !singles && practice.Mode==drill,"coach training");Open(Page.Home);SelectItem(5);
                 Check(!tour.PlayerMatch,"pair");
                 StartTourMatch();Check(watching,"spectate");
-                for(int i=0;i<1200 && duel.Points<1;i++)UpdateRally(.02,0,0,false);
+                // The first exchange can last longer than 24 seconds. Let it finish
+                // within the existing match simulation budget, without rendering every tick.
+                for(int i=0;i<240000 && duel.Points<1;i++)duel.SpectateStep(tour.Level(nearId,farId),nearId%3);
+                Present(true);
+                Debug.Log("TOUR_FIRST_POINT shots="+duel.Rally+" seconds="+duel.Film.Duration);
                 Check(duel.Film.Total>0,"AI point");Capture("Watch09");
                 EnterFilm();Capture("Replay09");LeaveFilm();
                 for(int k=0;k<240000 && duel.State!=RallyState.Final;k++){
@@ -63,7 +67,7 @@ namespace FeatherLine {
                 tourTab=1;Capture("TourRanks");tourTab=2;Capture("TourNews");tourTab=3;historyYear=0;Capture("TourHistory");
                 Debug.Log("TOUR_SAVED "+JsonUtility.ToJson(tour));
             }else{
-                SelectItem(7);
+                SelectItem(5);
                 Check(tour!=null && tour.serial==44 && tour.Year==2029 && tour.champions.Length==6 && tour.Valid(),"resume");
                 Debug.Log("TOUR_LOADED "+JsonUtility.ToJson(tour));
                 SimTourGuarded();File.WriteAllText(TourFile,"{");EnterTour();

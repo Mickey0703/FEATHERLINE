@@ -211,3 +211,9 @@ Windows x64 独立版位于 `Builds/Release08`。Unity 6000.7.1f1 构建成功�
 - 两个 Windows 独立进程经本机中继协商 WebRTC 直连。房主为 FEATHERABC 和紫色球衣，客机为 Z 和绿色球衣。双方姓名列宽均为 157 个界面单位，双方看到的资料及球衣材质相符。比赛结束时两端均确认胜方局点兑现 2 / 2，并进入第二场。日志见 Builds/PeerRegression/identityFinal-host.log 与 identityFinal-guest.log。未进行两台电脑跨网实测。
 - 在 Windows 编辑器选择 StandaloneOSX，执行 `FeatherLine.Editor.BuildCourt.Mac`。Unity 生成 macOS 12 及以上版本的通用应用。核验主程序、UnityPlayer、Mono、Burst 与 WebRTC 在内的七个 Mach-O 文件均含 arm64 与 x86_64，ZIP 保留可执行权限。构建记录有 Windows DLSS 资源在 Mac 目标缺少脚本的提示，Mac 路径已禁用 DLSS。未使用 Developer ID 签名或公证，未做 Mac 真机启动、渲染和联机测试。
 - 两个 ZIP 的完整性检查通过。Windows 包含 199 个文件，SHA-256 为 `c3b5321861d2b476efc9f79ff4d2dc73bd978c405cb43c36dc0f882b40a05dc2`。macOS 包含 188 个文件，SHA-256 为 `ca18a56bee27a1af3c2fa70d48be065a9a06b5b652225349b891264c803ea732`。
+
+## v0.9.1 正式版验收
+
+- Windows 构建与截图分别在 Builds/Release091 和 Builds/Release091Checks。设置测试通过 27 项检查，验证主菜单操作指南和设置入口。巡回赛比赛与跨进程恢复均通过。截图核对了国旗、开赛排名、长姓名、关键分提示、青色当前分和深蓝历史比分。
+- macOS 构建在 Builds/Mac091。主程序和六个原生组件均含 x86_64 与 arm64，压缩包保留 Unix 可执行权限。本次未进行 Mac 真机测试、Developer ID 签名或公证。
+- 两个发行包的 Unity 游戏版本均为 0.9.1，均包含国旗图集许可，ZIP 校验通过。Windows 包 SHA-256 为 `880957a94e8218aafe2d0d4c6d70ac5037aa1e3ed47c12a9804b108ccc6ea85a`，macOS 包为 `7b623a670d4cb9824ee42bbfbe8c3457ae1a8a23b86180ad9b4e8ca0b6ebef7b`。

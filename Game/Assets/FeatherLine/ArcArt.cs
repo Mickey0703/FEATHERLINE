@@ -5,7 +5,7 @@ namespace FeatherLine
 {
     public sealed partial class CourtView
     {
-        Texture2D chassis, charge, gleam, halo;
+        Texture2D chassis, charge, gleam, halo,wordmarkLines;
         readonly Texture2D[] marks=new Texture2D[23];
 
         static Texture2D SurfaceMap(int w,int h,Color32[] pixels){
@@ -15,8 +15,27 @@ namespace FeatherLine
             texture.SetPixels32(pixels);texture.Apply(true,true);
             return texture;
         }
+        // Bake all three strokes into a single filtered mask. No rotated UI edges.
+        static Texture2D WordmarkLines(){
+            const int scale=4,w=292*scale,h=30*scale;
+            var pixels=new Color32[w*h];
+            for(int j=0;j<h;j++)for(int i=0;i<w;i++){
+                float x=(i+.5f)/scale,y=(j+.5f)/scale;
+                float coverage=0;
+                for(int k=0;k<3;k++){
+                    float start=2+11*k,length=287-64*k;
+                    float line=16.5f+5.9f*k-.0454f*x;
+                    float edge=Mathf.Min(x-start,start+length-x);
+                    float distance=Mathf.Min(edge,(4-k)*.5f-Mathf.Abs(y-line));
+                    coverage=Mathf.Max(coverage,Mathf.Clamp01(.5f+distance*2f));
+                }
+                pixels[(h-1-j)*w+i]=new Color(1,1,1,coverage);
+            }
+            return SurfaceMap(w,h,pixels);
+        }
         // Material masks are generated once. The same edge profile is used at every resolution.
         void MakeArcArt(){
+            wordmarkLines=WordmarkLines();
             const int w=864,h=132;
             Color32[] a=new Color32[w*h],b=new Color32[w*h];
             var noise=new System.Random(19);

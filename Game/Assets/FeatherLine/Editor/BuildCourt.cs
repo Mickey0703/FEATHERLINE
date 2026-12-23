@@ -114,7 +114,7 @@ namespace FeatherLine.Editor
 
         [MenuItem("FeatherLine/Build macOS Universal")]
         public static void Mac(){
-            string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds/Mac09"));
+            string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds/Mac091"));
             Directory.CreateDirectory(folder);
 #if UNITY_STANDALONE_OSX
             UnityEditor.OSXStandalone.UserBuildSettings.architecture=UnityEditor.Build.OSArchitecture.x64ARM64;
@@ -137,8 +137,8 @@ namespace FeatherLine.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="0.9.0";
-            string target="Release09";
+            PlayerSettings.bundleVersion="0.9.1";
+            string target="Release091";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),

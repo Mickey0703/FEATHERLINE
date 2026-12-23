@@ -7,6 +7,7 @@ namespace FeatherLine {
     WorldTour tour;
     bool touring,watching,tourBlocked;
     int tourRow,tourMatch,nearId,farId,watchSpeed=1,tourTab,historyYear;
+    string nearRank,farRank;
     string tourNote="";
     string TourFile=>Path.Combine(checkFolder??Application.persistentDataPath,"tour-"+activeSlot+".json");
     WorldTour ReadTour(string path){
@@ -65,6 +66,9 @@ namespace FeatherLine {
     void StartTourMatch(){
         if(tour==null || !WriteTour(tour))return;
         tourMatch=tour.serial;nearId=tour.Near;farId=tour.Far;
+        var ranking=tour.Order();
+        nearRank="("+(Array.IndexOf(ranking,nearId)+1)+")";
+        farRank="("+(Array.IndexOf(ranking,farId)+1)+")";
         watching=!tour.PlayerMatch;touring=true;watchSpeed=1;saveFailed=false;
         if(watching){
             activeCard=new PlayerCard{tag=tour.names[nearId],kit=nearId%4,style=nearId%3};

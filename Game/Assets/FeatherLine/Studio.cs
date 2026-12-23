@@ -226,8 +226,8 @@ namespace FeatherLine {
         yield return null;
         try{
             if(!restore){
-                Open(Page.Home);selected=5;instantKeys=true;Capture("Home07");
-                SelectItem(5);
+                Open(Page.Home);selected=3;instantKeys=true;Capture("Home07");
+                SelectItem(3);
                 if(page!=Page.Studio)throw new Exception("menu route");
                 ChangeField(0,1);
                 slot=1;draft=new PlayerCard{tag="YU",kit=2};SaveCard();
@@ -240,7 +240,7 @@ namespace FeatherLine {
             Open(Page.Home);SelectItem(0);
             if(duel.Home.PowerFactor<1.08 || PlayerTag!="ABCDEFGHIJ")throw new Exception("loadout");
             Capture("PlayerServe");
-            Open(Page.Home);SelectItem(5);StudioAction(11,1);
+            Open(Page.Home);SelectItem(3);StudioAction(11,1);
             if(practice.Mode!=Drill.Alternate || singles || page!=Page.Play)throw new Exception("drill route");
             Capture("Goal");
             for(int i=0;i<6000 && !practice.Complete;i++){
