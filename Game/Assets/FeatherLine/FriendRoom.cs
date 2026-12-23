@@ -55,7 +55,7 @@ namespace FeatherLine {
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
-            Fill(x,y,704,516,Solid);Glow(x,y,440,Wire);
+            Fill(x,y,704,516,Solid);Glow(x,y,104,Wire,.56f);
             Words(x+42,y+24,450,"好友对战",35,Color.white);
             Type(x+464,y+34,198,36,"FeatherLine",18,codeFont,Cyan,TextAnchor.MiddleRight);
             var relay=link as RoomRelay;
@@ -78,7 +78,7 @@ namespace FeatherLine {
                     Words(x+42,y+329,616,"请把邀请发给好友。好友复制后，选择“从剪贴板加入”。",18,Frost);
                     Type(x+42,y+380,620,36,addresses[adapter]+"   /   TCP 45860",20,codeFont,Cyan);
                 }else if(relay.Registered){
-                    Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,brand,Mint,TextAnchor.MiddleCenter);
+                    Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,brand,Ice,TextAnchor.MiddleCenter);
                     Words(x+42,y+413,620,"房间码仅发给好友，十分钟内有效",17,Frost,TextAnchor.MiddleCenter);
                 }
             }

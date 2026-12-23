@@ -3,8 +3,9 @@ using UnityEngine.UI;
 
 namespace FeatherLine {
     public sealed partial class CourtView {
-        static readonly Color Wire=new Color32(255,98,88,255),Ice=new Color32(127,231,236,255),
-            Blood=new Color32(71,29,42,228),Night=new Color32(10,15,25,252);
+        static readonly Color Wire=new Color32(245,243,44,255),Ice=new Color32(105,228,232,255),
+            FocusSurface=new Color32(35,45,57,235),Night=new Color32(11,16,26,252);
+        static readonly Color Ivory=new Color32(232,233,229,255);
         int lastFocus=-1;
         Page previousMenu;
         float focusStart,lastTick=-1;
@@ -77,11 +78,11 @@ namespace FeatherLine {
             meshGrid=SurfaceMap(128,128,grid);meshGrid.wrapMode=TextureWrapMode.Repeat;
         }
         void Grid(float x,float y,float w,float h,float opacity){
-            var g=Block<RawImage>(x,y,w,h,Alpha(Wire,opacity));
+            var g=Block<RawImage>(x,y,w,h,Alpha(Frost,opacity));
             g.texture=meshGrid;g.uvRect=new Rect(0,0,w/105,h/105);
         }
         void Glow(float x,float y,float w,Color c,float intensity=1){
-            Art(bloom,x-w*.12f,y-10,w*1.24f,23,Alpha(c,.48f*intensity));
+            Art(bloom,x-w*.12f,y-7,w*1.24f,17,Alpha(c,.34f*intensity));
             Fill(x,y,w,3,c);
         }
         void Segments(float x,float y,float width,int count,int current,bool focus){
@@ -90,17 +91,17 @@ namespace FeatherLine {
                 float left=x+step*j;
                 if(j==current){
                     float peak=quiet||!focus?0:Mathf.Clamp01(1-(NowUI-Mathf.Max(focusStart,changedAt))*4);
-                    Glow(left,y,len,focus?Ice:Alpha(Ice,.68f),(focus?1.05f:.15f)+peak);
+                    Glow(left,y,len,focus?Ice:Alpha(Ice,.68f),(focus?1f:.12f)+.45f*peak);
                     if(focus)Fill(left,y+1,len,1,Color.white);
-                }else Fill(left,y,len,3,focus?new Color32(126,70,80,255):new Color32(59,65,80,255));
+                }else Fill(left,y,len,3,focus?new Color32(82,101,116,255):new Color32(59,65,80,255));
             }
         }
         void Edge(float x,float y,float w,float h,bool focus){
-            Fill(x,y,w,h,focus?Blood:new Color32(16,23,35,116));
-            if(focus)Fill(x,y,w,1,Alpha(Wire,.68f));
-            Fill(x,y+h-1,w-13,1,focus?Alpha(Wire,.68f):Alpha(Frost,.17f));
+            Fill(x,y,w,h,focus?FocusSurface:new Color32(16,23,35,116));
+            if(focus)Fill(x,y,w,1,Alpha(Frost,.29f));
+            Fill(x,y+h-1,w-13,1,focus?Alpha(Frost,.29f):Alpha(Frost,.17f));
             if(focus){
-                Fill(x,y,4,h,Wire);Fill(x+w-1,y,1,h-13,Wire);
+                Fill(x,y,4,h,Wire);Fill(x+w-1,y,1,h-13,Alpha(Frost,.29f));
                 Fill(x+w-15,y+h-7,17,1,Wire,45);
             }
         }
@@ -109,21 +110,21 @@ namespace FeatherLine {
             Theatre();
             Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.956f));
             Grid(x+886,y+173,386,328,.11f);
-            Type(x,y,310,61,"设置",43,ui,Color.white,TextAnchor.MiddleLeft,true);
-            Type(x+112,y+10,380,42,"FeatherLine    /    0.8",18,codeFont,Frost);
+            Type(x,y,310,61,"设置",43,ui,Ivory,TextAnchor.MiddleLeft,true);
+            Type(x+112,y+10,380,42,"FeatherLine    /    "+Application.version,18,codeFont,Frost);
             Type(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
-            Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,86,Wire);
+            Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,46,Wire,.45f);
             for(int i=0;i<tabs.Length;i++){
                 var r=TabBox(i);bool on=tab==i;
-                if(on)Fill(r.x,r.y,r.width,r.height,Alpha(Wire,.08f));
+                if(on)Fill(r.x,r.y,r.width,r.height,Alpha(Frost,.07f));
                 Type(r.x,r.y,r.width,r.height,tabs[i],22,ui,on?Wire:Frost,TextAnchor.MiddleCenter,true);
-                if(on)Glow(r.x,r.y+r.height-2,r.width,Wire,.7f);
+                if(on)Glow(r.center.x-37,r.y+r.height-2,74,Wire,.68f);
             }
             for(int i=0;i<CurrentRows.Length;i++){
                 var r=OptionBox(i);int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
                 Edge(r.x,r.y,r.width,r.height,hot);
-                Color text=locked?Frost:hot?Ice:Color.white;
-                Type(x+26,r.y,306,r.height,labels08[id],22,ui,hot?Color.white:locked?Alpha(Frost,.56f):Frost);
+                Color text=locked?Frost:hot?Ice:Ivory;
+                Type(x+26,r.y,306,r.height,labels08[id],22,ui,hot?Ivory:locked?Alpha(Frost,.56f):Frost);
                 if(!locked){
                     Type(x+340,r.y,45,62,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
                     Type(x+777,r.y,45,62,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
@@ -135,7 +136,7 @@ namespace FeatherLine {
             float right=x+886;
             float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
             Fill(right,y+172,386,1,Alpha(Frost,.34f));
-            Type(right+reveal,y+190,386,54,labels08[key],27,ui,Wire,TextAnchor.MiddleLeft,true);
+            Type(right+reveal,y+190,386,54,labels08[key],27,ui,Ivory,TextAnchor.MiddleLeft,true);
             var help=Block<Text>(right+reveal,y+262,380,229,Frost);
             help.font=ui;help.fontSize=Mathf.RoundToInt(20*unit);help.lineSpacing=1.38f;
             help.horizontalOverflow=HorizontalWrapMode.Wrap;help.verticalOverflow=VerticalWrapMode.Truncate;

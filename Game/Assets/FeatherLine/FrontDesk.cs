@@ -35,7 +35,7 @@ namespace FeatherLine
         Texture2D fade;
         static readonly Color Frost=new Color32(181,192,207,255);
         static readonly Color InkBlack=new Color32(7,20,20,255);
-        static readonly Color Solid=new Color32(10,15,26,247);
+        static readonly Color Solid=new Color32(11,16,26,247);
         static readonly Color Hairline=new Color32(150,172,194,75);
         readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","球员工坊","校队生涯","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
@@ -287,13 +287,13 @@ namespace FeatherLine
             Theatre();
             if(paused)Fill(0,0,canvasW,canvasH,new Color(.015f,.02f,.05f,.48f));
             bool guide=page==Page.Help;
-            if(guide){Fill(58,y-391,624,783,Solid);Glow(58,y-391,480,Wire);}
+            if(guide){Fill(58,y-391,624,783,Solid);Glow(58,y-391,94,Wire,.56f);}
             else MenuRail(y);
             if(guide){
                 Words(88,y-367,538,"第一场比赛",39,Color.white);
                 string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键进攻、右键打深、Q 放短。可提前按住击球键。","04   选择落点","M 切换自动、直指和精瞄。按住左 Alt 可临时直指。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
                 for(int i=0;i<5;i++){
-                    Words(90,y-257+i*100,565,steps[i*2],23,Mint);
+                    Words(90,y-257+i*100,565,steps[i*2],23,Ivory);
                     Words(90,y-218+i*100,565,steps[i*2+1],19,Color.white);
                 }
             }

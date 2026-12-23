@@ -47,14 +47,14 @@ namespace FeatherLine
             float entry=quiet||instantKeys?1:Response((NowUI-opened)/.42f,.22f,.78f,.15f,1);
             float x=88-25*(1-entry);
             if(page==Page.Home){
-                Type(x,y-359,620,138,"FeatherLine",111,displayFont,Alpha(new Color32(247,241,225,255),entry));
+                Type(x,y-359,620,138,"FeatherLine",111,displayFont,Alpha(new Color32(232,233,229,255),entry));
                 // The three tapered strokes echo the feathers on the shuttle.
                 for(int i=0;i<3;i++){
                     float length=(287-64*i)*entry;
-                    Fill(x+4+i*11,y-229+i*6,length,4-i,Alpha(Wire,entry),2.6f);
+                    Fill(x+4+i*11,y-229+i*6,length,4-i,Alpha(Wire,.86f*entry),2.6f);
                 }
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
-                Type(canvasW-280,38,210,32,"v0.8",18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
+                Type(canvasW-280,38,210,32,"v"+Application.version,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
                 Type(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
             }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
             Type(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
@@ -63,11 +63,11 @@ namespace FeatherLine
             Rect r=Row(i);
             float enter=quiet||instantKeys?1:Response((NowUI-opened-rowDelay[i])/.32f,.23f,.8f,.25f,1);
             float f=Focus(i),x=r.x-18*(1-enter),y=r.y,w=r.width,h=r.height;
-            Color ink=Color.Lerp(new Color32(211,218,228,255),Color.white,f);
+            Color ink=Color.Lerp(new Color32(211,218,228,255),Ivory,f);
             if(f>0){
-                Art(halo,x-25,y-14,w+33,h+28,Alpha(Wire,.08f*f*enter));
+                Art(halo,x-25,y-14,w+33,h+28,Alpha(Wire,.025f*f*enter));
                 Art(chassis,x,y,w,h,Alpha(Night,f*enter));
-                Art(charge,x,y,w,h,Alpha(Wire,.22f*f*enter));
+                Art(charge,x,y,w,h,Alpha(FocusSurface,.78f*f*enter));
                 Fill(x,y,4,h,Alpha(Wire,f*enter));
                 Fill(x+w-20,y+h-3,14,2,Alpha(Wire,f*enter));
                 float trail=quiet||instantKeys||selected!=i?1:Response((NowUI-selectedAt)/.3f,.2f,.6f,.47f,1);
@@ -75,7 +75,7 @@ namespace FeatherLine
             }
             int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?14:i==7?4:i;
             float offset=quiet?0:9*f;
-            Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Color.white,f),enter));
+            Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
             string name=guide?"返回":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i];
             Type(x+73+offset,y,285,h,name,26,ui,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
             if(f>0)Type(x+w-48,y-2,36,h,"›",34,ui,Alpha(Wire,f*enter));

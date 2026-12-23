@@ -3,8 +3,8 @@ using UnityEngine.UI;
 
 namespace FeatherLine {
  public sealed partial class CourtView {
-    static readonly Color Signal=new Color32(247,246,57,255), Cyan=new Color32(83,237,250,255),
-        Hot=new Color32(255,81,77,255), Glass=new Color32(10,16,27,244);
+    static Color Cyan=>Ice;
+    static readonly Color Hot=new Color32(255,83,83,255), Glass=new Color32(10,16,27,244);
     Font displayFont,codeFont;
     Texture2D serveDot,notch;
     float opened,selectedAt;
@@ -80,7 +80,7 @@ namespace FeatherLine {
             column+=width;
         }
         Fill(x+7,y+47.5f,right-x-7,1,new Color32(118,149,178,127));
-        if(exhibition)Fill(right-68,y+45,68*pulse,3,Signal);
+        if(exhibition)Fill(right-68,y+45,68*pulse,3,Wire);
     }
     void FinishedPair(float center,float y,int a,int b){
         Fill(center-59,y,118,38,CompletedCell);
