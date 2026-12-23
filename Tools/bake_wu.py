@@ -20,7 +20,7 @@ for f,fac in [('macro',1),('muscle',.68)]:
 def joint(s):
  return v[np.unique([p[0] for face in groups['joint-'+s] for p in face])].mean(0)
 import struct,re,json,shutil
-out=Path('Game/Assets/Featherline/Resources/Wu')
+out=Path('Game/Assets/FeatherLine/Resources/Wu')
 out.mkdir(exist_ok=True)
 def faces_for(mask):
  return [f for f in groups['body'] if all(mask[i] for i,_ in f)]

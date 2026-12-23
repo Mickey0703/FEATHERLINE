@@ -23,7 +23,7 @@ def launch(folder, profile, role, env):
     si = subprocess.STARTUPINFO()
     si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     si.wShowWindow = 0
-    cmd = [str(folder/'FEATHERLINE.exe'), '--friend-' + role + '-check', '--public-relay',
+    cmd = [str(folder/'FeatherLine.exe'), '--friend-' + role + '-check', '--public-relay',
            *flags, '-screen-fullscreen', '0', '-screen-width', '960', '-screen-height', '600',
            '-logFile', str(log)]
     return subprocess.Popen(cmd, cwd=folder, env=env, startupinfo=si), log

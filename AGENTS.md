@@ -1,4 +1,4 @@
-# FEATHERLINE 项目准则
+# FeatherLine 项目准则
 
 ## 测试范围
 

@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Windows.Forms;
-using Featherline;
+using FeatherLine;
 
 sealed class Lab : Form
 {
@@ -23,7 +23,7 @@ sealed class Lab : Form
 
     public Lab()
     {
-        Text="FEATHERLINE    /    飞行测试场    0.1";
+        Text="FeatherLine    /    飞行测试场    0.1";
         DoubleBuffered=true; BackColor=Hex("091410"); KeyPreview=true;
         StartPosition=FormStartPosition.CenterScreen;
         int w=Math.Min(1440,Math.Min(Screen.PrimaryScreen.WorkingArea.Width-80,(Screen.PrimaryScreen.WorkingArea.Height-100)*8/5));
@@ -148,7 +148,7 @@ sealed class Lab : Form
             float a=44+12*i;
             Polygon(g,lime,new PointF(a,66),new PointF(a+13,36),new PointF(a+22,36),new PointF(a+9,66));
         }
-        Label(g,"FEATHERLINE",100,29,30,white,true,true);
+        Label(g,"FeatherLine",100,29,30,white,true,true);
         Label(g,"FLIGHT LAB     /     0.1",980,39,16,muted,true,true,true);
         Label(g,"单击对面场地瞄准并击球",44,102,19,white,true);
         Label(g,"滚轮调力度      R  重置",44,135,16,muted);

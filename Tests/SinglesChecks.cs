@@ -1,5 +1,5 @@
 using System;
-using Featherline;
+using FeatherLine;
 static class SinglesChecks
 {
     static void Tick(Singles game,bool attack)

@@ -14,7 +14,7 @@ function sources(dir) {
   return readdirSync(dir).filter(f => f.endsWith('.cs')).map(f => join(dir, f));
 }
 const common = ['/nologo','/codepage:65001','/warnaserror+'];
-const core = sources('Game/Assets/Featherline/Core');
+const core = sources('Game/Assets/FeatherLine/Core');
 if (mode === 'test') {
   mkdirSync('Builds/Tests', { recursive:true });
   const out = 'Builds/Tests/Checks.exe';
@@ -22,7 +22,7 @@ if (mode === 'test') {
   run(out, []);
 } else if (mode === 'build') {
   mkdirSync('Builds/FlightLab', { recursive:true });
-  const out = 'Builds/FlightLab/FEATHERLINE.exe';
+  const out = 'Builds/FlightLab/FeatherLine.exe';
   run(csc,[...common,'/optimize+','/target:winexe','/platform:x64','/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/out:'+out,...core,...sources('FlightLab')]);
   console.log('Built Windows x64: '+out);
 } else throw Error('Expected test or build');

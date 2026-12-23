@@ -53,7 +53,7 @@ def start(role):
  if args.hitch:flags.append('--peer-hitch')
  if args.long_hitch:flags.append('--peer-hitch-long')
  log=base/(args.label+'-'+role+'.log')
- return sp.Popen([str(folder/'FEATHERLINE.exe'),'--friend-'+role+'-check','--local-relay',*flags,'-screen-fullscreen','0','-screen-width','960','-screen-height','600','-logFile',str(log)],startupinfo=info,cwd=folder,env=env),log
+ return sp.Popen([str(folder/'FeatherLine.exe'),'--friend-'+role+'-check','--local-relay',*flags,'-screen-fullscreen','0','-screen-width','960','-screen-height','600','-logFile',str(log)],startupinfo=info,cwd=folder,env=env),log
 async def main():
  if lab:threading.Thread(target=mapping,daemon=True).start()
  jobs=[]

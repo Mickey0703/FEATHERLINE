@@ -1,10 +1,10 @@
-# FEATHERLINE
+# FeatherLine
 
 一款以预判、跑位、击球时机和落点为核心的 Windows 羽毛球单打游戏。玩家用三种基本击球打完整场比赛，再逐渐掌握假动作和节奏变化。
 
 ## v0.7 · 球员工坊与专项训练
 
-完整解压 Windows x64 游戏包，运行 FEATHERLINE.exe。本地程序位于 Builds/Profile/FEATHERLINE.exe。
+完整解压 Windows x64 游戏包，运行 FeatherLine.exe。本地程序位于 Builds/Profile/FeatherLine.exe。
 
 1. 在主菜单选择「球员工坊」。用方向键或鼠标切换三个档位。选择「球衣姓名」并输入 1 至 4 个英文字母，按 Enter 确认。
 2. 选择持拍手、体型、配色、打法、球拍、球线和磅数。右上角数值以基础装备为 100%，体力消耗越低越省力。好友对战统一数值，双方均能看到彼此的外观和装备。开局显示好友配置，对战时按住 B 再次查看。
@@ -13,7 +13,7 @@
 
 ## v0.6.5 · Unity 6.7 与画质升级
 
-完整解压 Windows 试玩包，双击 FEATHERLINE.exe。开发机的主程序位于 `Builds/SuperResolution/FEATHERLINE.exe`。
+完整解压 Windows 试玩包，双击 FeatherLine.exe。开发机的主程序位于 `Builds/SuperResolution/FeatherLine.exe`。
 
 - 近侧球员使用重新制作的面部、发丝、皮肤和动态球衣。场馆使用线性光照、环境光遮蔽及更稳定的广告牌渲染。
 - 设置中的 DLSS / DLAA 提供六种渲染模式。精细 + Native 使用原生 4× MSAA，RTX 显卡可选择 DLAA 或 DLSS 质量、平衡、性能和超性能。
@@ -23,7 +23,7 @@
 
 ## v0.6.0 Arc（历史版本）
 
-完整解压 Windows 试玩包，双击 FEATHERLINE.exe。开发机的主程序为 Builds/Arc/FEATHERLINE.exe。
+完整解压 Windows 试玩包，双击 FeatherLine.exe。开发机的主程序为 Builds/Arc/FeatherLine.exe。
 
 - 在菜单里移动鼠标或用方向键选择，Enter 确认。F8 切换简化动效。选中设置项后，面板下方会显示该项的用途。
 - 主菜单、训练和单打都会播放音乐。开赛后配乐自动降低，音量设置同时控制音乐与球场效果。
@@ -39,7 +39,7 @@
 
 ## 中央球场比赛演示
 
-运行 `Builds/Arc/FEATHERLINE.exe`，在主菜单按 F3 播放 20.5 秒的第三人称单打演示。按 Enter 可直接开一场新的单打，按 Esc 或等到片尾返回主菜单。也可以使用启动参数 `--centre-court`。成片位于 `Builds/FEATHERLINE-Arc.mp4`。
+运行 `Builds/Arc/FeatherLine.exe`，在主菜单按 F3 播放 20.5 秒的第三人称单打演示。按 Enter 可直接开一场新的单打，按 Esc 或等到片尾返回主菜单。也可以使用启动参数 `--centre-court`。成片位于 `Builds/FeatherLine-Arc.mp4`。
 
 演示双方按照预先编排的路线完成 13 拍，使用独立的球路、机位和立体声录音轨。进入比赛后使用原有的实时物理、电脑对手、瞄准和机位。两种模式共用场地、人物和球拍。Unity 的 BuildCourt.Windows 会输出到 Arc 目录，保留原有的 Pulse、CentreCourt 和 Tactics 构建。
 
@@ -47,7 +47,7 @@
 
 ## v0.5 单打与战术
 
-完整解压后双击 FEATHERLINE.exe。开发机上的独立程序位于 `Builds/Tactics/FEATHERLINE.exe`。保留同目录的数据和运行库。游戏默认使用自动选点，按 M 可换成场地直指或区域精瞄。每次来球重新按一次击球键。
+完整解压后双击 FeatherLine.exe。开发机上的独立程序位于 `Builds/Tactics/FeatherLine.exe`。保留同目录的数据和运行库。游戏默认使用自动选点，按 M 可换成场地直指或区域精瞄。每次来球重新按一次击球键。
 
 ### 先试一次假动作
 
@@ -75,7 +75,7 @@
 
 ## v0.4.1 操作与落点
 
-完整解压后运行 FEATHERLINE.exe。开发机直接打开 `Builds/Comfort/FEATHERLINE.exe`。建议从定点喂球开始，不动鼠标，来球后提前按住 K，再用 L、J 各试一拍。用 WASD 跑位，左 Shift 加速，空格起跳。到位后放开方向键，运动员会减速并补最后一小步。
+完整解压后运行 FeatherLine.exe。开发机直接打开 `Builds/Comfort/FeatherLine.exe`。建议从定点喂球开始，不动鼠标，来球后提前按住 K，再用 L、J 各试一拍。用 WASD 跑位，左 Shift 加速，空格起跳。到位后放开方向键，运动员会减速并补最后一小步。
 
 | 击球 | 鼠标和键盘 | 纯键盘 | 自动落点 |
 |---|---|---|---|
@@ -95,7 +95,7 @@
 
 ## v0.4 试玩版
 
-完整解压后双击 `FEATHERLINE.exe`。开发机上直接打开 `Builds/Preview/FEATHERLINE.exe`。请保留同一目录的运行库和数据文件。游戏启动后在本机进行单打或自由训练，不需要登录。
+完整解压后双击 `FeatherLine.exe`。开发机上直接打开 `Builds/Preview/FeatherLine.exe`。请保留同一目录的运行库和数据文件。游戏启动后在本机进行单打或自由训练，不需要登录。
 
 **第一次上场**　用鼠标单击菜单，或用方向键选择、Enter 确认。建议先在自由训练中打回三种定点来球。按 2 跑四角，按 3 练随机落点。按 Esc 返回暂停菜单，选“返回主菜单”，即可开始单打。
 
@@ -117,7 +117,7 @@
 
 ## v0.3 人机单打
 
-双击 `Builds/Singles/FEATHERLINE.exe`。复制给朋友时请把整个 Singles 目录一起复制。压缩包需完整解压。白衣球员由你操作，橙衣球员由电脑控制。第一局你先发球。
+双击 `Builds/Singles/FeatherLine.exe`。复制给朋友时请把整个 Singles 目录一起复制。压缩包需完整解压。白衣球员由你操作，橙衣球员由电脑控制。第一局你先发球。
 
 1. 按右键或 Enter 发高远球，左键或 Q 发短球。系统根据分数安排左右发球区并发向斜对角。电脑发球时等待它出球。
 2. 用 WASD 移向蓝圈，等左下角提示“现在击球”。左键进攻，右键打高远球，Q 或鼠标侧键吊球。左 Shift 加速，空格起跳。
@@ -137,7 +137,7 @@
 
 ## v0.2 自由训练
 
-双击 `Builds/Training/FEATHERLINE.exe`。分发或移动时请保留 Training 整个目录。v0.2 使用程序生成的训练人偶和发球机，暂时没有 AI 比赛。第一次保持站位，鼠标放在屏幕下半部，等左下角出现“现在击球”时按右键。下一拍改按 Q，再试左键。按键可以提前约 0.44 秒输入。
+双击 `Builds/Training/FeatherLine.exe`。分发或移动时请保留 Training 整个目录。v0.2 使用程序生成的训练人偶和发球机，暂时没有 AI 比赛。第一次保持站位，鼠标放在屏幕下半部，等左下角出现“现在击球”时按右键。下一拍改按 Q，再试左键。按键可以提前约 0.44 秒输入。
 
 | 操作 | 作用 |
 |---|---|
@@ -152,7 +152,7 @@
 
 ## v0.1 飞行测试场
 
-打开 `Builds/Unity/FEATHERLINE.exe` 进入 Unity 三维球场，按 Tab 切换底线与侧面视角。也可以打开 `Builds/FlightLab/FEATHERLINE.exe` 使用中文 Windows 观察器比较同一套物理计算。当前只练一拍，击球起点固定。人物、正式场馆和完整比赛在后续版本加入。
+打开 `Builds/Unity/FeatherLine.exe` 进入 Unity 三维球场，按 Tab 切换底线与侧面视角。也可以打开 `Builds/FlightLab/FeatherLine.exe` 使用中文 Windows 观察器比较同一套物理计算。当前只练一拍，击球起点固定。人物、正式场馆和完整比赛在后续版本加入。
 
 1. 按 1 选高远球，把鼠标移到对面后场，单击左键发射。
 2. 按 2 选吊球，瞄准对方前场。观察过网高度和实际落点。
@@ -161,7 +161,7 @@
 
 ## 重建三维球场
 
-用 Unity 6000.3.30f1 打开 `Game`，打开 `Assets/Featherline/FlightCourt.unity` 后进入播放模式。选用菜单 FEATHERLINE → Build Windows flight court 构建 Windows 程序。当前构建输出到 Builds/Arc。用 `--singles-test` 和 `--training-test` 分别启动独立程序，可自动复测三局单打和三种训练。运行 `--preview-check --ui-only` 执行菜单与落点测试，随后使用 `--verify-settings` 在新进程检查测试偏好。运行 `--net-check` 可导出两段固定测试球路。测试将截图放在程序同级目录，使用独立的测试偏好键。
+用 Unity 6000.3.30f1 打开 `Game`，打开 `Assets/FeatherLine/FlightCourt.unity` 后进入播放模式。选用菜单 FeatherLine → Build Windows flight court 构建 Windows 程序。当前构建输出到 Builds/Arc。用 `--singles-test` 和 `--training-test` 分别启动独立程序，可自动复测三局单打和三种训练。运行 `--preview-check --ui-only` 执行菜单与落点测试，随后使用 `--verify-settings` 在新进程检查测试偏好。运行 `--net-check` 可导出两段固定测试球路。测试将截图放在程序同级目录，使用独立的测试偏好键。
 
 v0.4 使用 URP 17.3。飞行测试场的键位仅用于比较三种轨迹。
 
@@ -188,4 +188,4 @@ v0.4 使用 URP 17.3。飞行测试场的键位仅用于比较三种轨迹。
 pnpm test -- Tests && pnpm build
 ```
 
-也可以直接运行 `node Tools/build.mjs test Tests` 和 `node Tools/build.mjs build`。Windows 版测试场不需要安装 Unity。共享物理代码在 `Game/Assets/Featherline/Core`，Windows 界面在 `FlightLab`。正式 Unity 工程的首次导入与构建单独验收。
+也可以直接运行 `node Tools/build.mjs test Tests` 和 `node Tools/build.mjs build`。Windows 版测试场不需要安装 Unity。共享物理代码在 `Game/Assets/FeatherLine/Core`，Windows 界面在 `FlightLab`。正式 Unity 工程的首次导入与构建单独验收。

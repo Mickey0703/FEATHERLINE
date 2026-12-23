@@ -1,12 +1,12 @@
-# FEATHERLINE 6.7 · URP 超分验收
+# FeatherLine 6.7 · URP 超分验收
 
-工程目录为 E:\GameDev\Projects\FEATHERLINE-6.7\Game。原工程仍在 FEATHERLINE\Game，268 个文件的 SHA-256 均与第一次复制时相同。6.7 副本包含复制时未提交的修改。两个工程的 PlayerPrefs 使用不同前缀。
+工程目录为 E:\GameDev\Projects\FeatherLine-6.7\Game。原工程仍在 FeatherLine\Game，268 个文件的 SHA-256 均与第一次复制时相同。6.7 副本包含复制时未提交的修改。两个工程的 PlayerPrefs 使用不同前缀。
 
 ## 启动与复测
 
 打开 Builds/SuperResolution/3200x2000 精细画质.lnk，在设置的 DLSS / DLAA 行用左右键切换。原生基准选精细和 Native。竞技档的 85% 缩放沿用旧版。F3 播放比赛，Enter 开始单打。未启用补帧或 Reflex。
 
-Unity 6000.7.1f1，URP 17.7.0，Unity NVIDIA 模块，Direct3D 12。构建入口 Featherline.Editor.BuildCourt.Windows。几何形变使用上一帧的局部顶点位置，结合当前和上一帧的物体、相机矩阵。脸部、眼睛和发丝的运动矢量通道按可见材质处理。开启时序模式时，界面单独在屏幕空间叠加。
+Unity 6000.7.1f1，URP 17.7.0，Unity NVIDIA 模块，Direct3D 12。构建入口 FeatherLine.Editor.BuildCourt.Windows。几何形变使用上一帧的局部顶点位置，结合当前和上一帧的物体、相机矩阵。脸部、眼睛和发丝的运动矢量通道按可见材质处理。开启时序模式时，界面单独在屏幕空间叠加。
 
 ## 对比
 

@@ -4,7 +4,7 @@ import numpy as np
 from scipy.signal import butter,sosfilt
 from scipy.io import wavfile
 import subprocess
-base=Path('Game/Assets/Featherline/Resources/ArcAudio')
+base=Path('Game/Assets/FeatherLine/Resources/ArcAudio')
 base.mkdir(exist_ok=True)
 rate=44100
 rng=np.random.default_rng(7703)

@@ -1,5 +1,5 @@
 using System;
-using Featherline;
+using FeatherLine;
 static class PlacementChecks
 {
     public static void Run(Action<bool,string> check){

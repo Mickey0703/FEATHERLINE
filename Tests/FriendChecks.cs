@@ -1,7 +1,7 @@
 using System;
 using System.Net;
 using System.Threading;
-using Featherline;
+using FeatherLine;
 
 static class FriendChecks {
     static byte[] Read(CourtLink link){

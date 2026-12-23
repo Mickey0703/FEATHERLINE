@@ -23,6 +23,6 @@
 
 ## 工程维护
 
-移动盘根目录为 GameDev。Engines、Downloads、Cache 和 Projects 并列。Git 只收录 FEATHERLINE 的代码、文档和构建配置。外部原始模型、音效、安装包、许可证、构建产物与临时日志留在本地。引入不可再生的原始素材后另做异盘备份。
+移动盘根目录为 GameDev。Engines、Downloads、Cache 和 Projects 并列。Git 只收录 FeatherLine 的代码、文档和构建配置。外部原始模型、音效、安装包、许可证、构建产物与临时日志留在本地。引入不可再生的原始素材后另做异盘备份。
 
-exFAT 不记录 NTFS 文件属主。若 Git 提示 dubious ownership，先确认盘符、硬盘与工程路径，再用单次命令 `git -c safe.directory=E:/GameDev/Projects/FEATHERLINE status`。不要对所有目录关闭属主检查。在拔盘前退出编辑器、游戏和写盘程序并安全弹出。
+exFAT 不记录 NTFS 文件属主。若 Git 提示 dubious ownership，先确认盘符、硬盘与工程路径，再用单次命令 `git -c safe.directory=E:/GameDev/Projects/FeatherLine status`。不要对所有目录关闭属主检查。在拔盘前退出编辑器、游戏和写盘程序并安全弹出。

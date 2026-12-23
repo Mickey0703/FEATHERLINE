@@ -1,4 +1,4 @@
-"""FEATHERLINE UDP mapping check. Only STUN and this machine's own two sockets."""
+"""FeatherLine UDP mapping check. Only STUN and this machine's own two sockets."""
 import ipaddress, os, select, socket, struct, time
 
 COOKIE = 0x2112a442

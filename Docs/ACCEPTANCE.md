@@ -114,7 +114,7 @@ Builds 下的 TacticsTests、TacticsBuild、TacticsSingles、TacticsMenu、Tacti
 
 ## v0.1
 
-独立飞行计算和计分规则用 `pnpm test -- Tests && pnpm build` 验证。程序在 Builds/FlightLab 生成。主动渲染预览可使用 `FEATHERLINE.exe --preview Preview.png`。观察器通过后仍需单独验证 Unity 的导入、重开和打包。
+独立飞行计算和计分规则用 `pnpm test -- Tests && pnpm build` 验证。程序在 Builds/FlightLab 生成。主动渲染预览可使用 `FeatherLine.exe --preview Preview.png`。观察器通过后仍需单独验证 Unity 的导入、重开和打包。
 
 ## v0.2 自由训练
 

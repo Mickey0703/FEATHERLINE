@@ -4,7 +4,7 @@ import re, wave
 import numpy as np
 from scipy.interpolate import make_interp_spline
 from scipy.signal import butter,sosfilt,fftconvolve
-base=Path('Game/Assets/Featherline')
+base=Path('Game/Assets/FeatherLine')
 out=base/'Resources'
 beats=np.array([list(map(float,row.replace('f','').split(','))) for row in re.findall(r'new Beat\((.*?)\)',(base/'Feature.cs').read_text())])
 hz=120

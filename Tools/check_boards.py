@@ -4,7 +4,7 @@ import sys,re
 from pathlib import Path
 import cv2
 import numpy as np
-base=Path("Game/Assets/Featherline")
+base=Path("Game/Assets/FeatherLine")
 track=np.fromfile(base/"Resources/Footwork.bytes","<f4").reshape(2,-1,5)[0]
 beats=np.array([[float(x.replace('f','')) for x in s.split(',')] for s in re.findall(r"new Beat\((.*?)\)",(base/'Feature.cs').read_text())])
 def pos(t):

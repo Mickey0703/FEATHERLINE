@@ -12,7 +12,7 @@
 
 [MakeHuman 源仓库固定版本](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data) 与 [MakeHuman 系统素材包](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) 均使用所列 CC0 资源，可将派生网格和选用的纹理随项目入库。原始网格及形态文件的作者和贡献者包括 Manuel Bastioni、Data Collection AB、Joel Palmius、Jonas Hauquier。素材包的发布者为 makehuman_system。[素材包原始下载](https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip)和 [CC0 许可](https://creativecommons.org/publicdomain/zero/1.0/) 可供复核。
 
-在项目根目录准备 Scratch/Rig，按下列方式放置源文件。使用 NumPy 运行 `python Tools/bake_wu.py`，输出到 Game/Assets/Featherline/Resources/Wu。日常构建直接使用已制作的资源。
+在项目根目录准备 Scratch/Rig，按下列方式放置源文件。使用 NumPy 运行 `python Tools/bake_wu.py`，输出到 Game/Assets/FeatherLine/Resources/Wu。日常构建直接使用已制作的资源。
 
 | 原始路径 | 输入名 |
 | --- | --- |
@@ -25,7 +25,7 @@
 
 ## 验收入口
 
-使用 Unity 的 Featherline.Editor.BuildCourt.Windows 和 `-playerStudy` 输出到 Builds/Studio。启动参数 `--native-quality --centre-court` 进入精细档演示，`--player-film` 和 `--native-film` 分别导出特写和完整回合。使用 `--native-match` 在自动单打中记录窗口帧时间。使用 `--native-check` 检查相同机位、面部角度和逐帧同步读回耗时。
+使用 Unity 的 FeatherLine.Editor.BuildCourt.Windows 和 `-playerStudy` 输出到 Builds/Studio。启动参数 `--native-quality --centre-court` 进入精细档演示，`--player-film` 和 `--native-film` 分别导出特写和完整回合。使用 `--native-match` 在自动单打中记录窗口帧时间。使用 `--native-check` 检查相同机位、面部角度和逐帧同步读回耗时。
 
 ## 本机验收
 

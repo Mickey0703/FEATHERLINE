@@ -1,5 +1,5 @@
 using System;
-using Featherline;
+using FeatherLine;
 static class TacticsChecks
 {
     static Singles Feed(int seed=5){

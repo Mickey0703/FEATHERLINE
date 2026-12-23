@@ -20,7 +20,7 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 
 ## 中央球场演示初版（历史记录）
 
-本次新增资产均为 FEATHERLINE 项目自制，版本 CentreCourt 1，源文件位于 `Game/Assets/Featherline/Resources/`，可随项目入库。球衣 Home、Away 与围挡 Final、Club、Rail、Vector 为程序绘图，印字使用本机 Arial Bold 栅格化，未打包字体。Rubber 为合成地胶纹理。Taraflex、Weave、Gallery 分别用于地面、球网和看台。FinalPoint.wav 为 44.1 kHz 立体声程序合成音轨，包含击球、鞋底摩擦、场馆反射和观众反应。场内人物、赛事和广告按本次演示设计，未引入第三方赛事录像、录音或游戏资产。
+本次新增资产均为 FeatherLine 项目自制，版本 CentreCourt 1，源文件位于 `Game/Assets/FeatherLine/Resources/`，可随项目入库。球衣 Home、Away 与围挡 Final、Club、Rail、Vector 为程序绘图，印字使用本机 Arial Bold 栅格化，未打包字体。Rubber 为合成地胶纹理。Taraflex、Weave、Gallery 分别用于地面、球网和看台。FinalPoint.wav 为 44.1 kHz 立体声程序合成音轨，包含击球、鞋底摩擦、场馆反射和观众反应。场内人物、赛事和广告按本次演示设计，未引入第三方赛事录像、录音或游戏资产。
 
 ## Pulse 修订
 
@@ -28,7 +28,7 @@ NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，�
 
 ## Arc 字体
 
-字体文件位于 Game/Assets/Featherline/Resources/Type，均按 SIL OFL 1.1 授权，可随项目入库。原始许可和著作权声明随构建放在 StreamingAssets/FontLicenses。
+字体文件位于 Game/Assets/FeatherLine/Resources/Type，均按 SIL OFL 1.1 授权，可随项目入库。原始许可和著作权声明随构建放在 StreamingAssets/FontLicenses。
 
 | 原字体和来源 | 作者 | 随包文件与用途 |
 |---|---|---|

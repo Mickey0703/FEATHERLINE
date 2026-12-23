@@ -5,7 +5,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 from pathlib import Path
 import io,zipfile
 src=Path('Scratch/Type')
-base=Path('Game/Assets/Featherline')
+base=Path('Game/Assets/FeatherLine')
 chars=set(''.join(f.read_text(encoding='utf8') for f in base.rglob('*.cs')))
 chars.update(chr(i) for i in range(32,127))
 chars={c for c in chars if c.isprintable()}

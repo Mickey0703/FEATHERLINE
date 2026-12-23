@@ -1,5 +1,5 @@
 using System;
-using Featherline;
+using FeatherLine;
 static class ChallengeChecks {
     static void Main(){
         foreach(Drill mode in new[]{Drill.Deep,Drill.Short,Drill.Alternate}){

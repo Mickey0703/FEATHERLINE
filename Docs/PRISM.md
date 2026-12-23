@@ -4,8 +4,8 @@
 
 ## 运行与对比
 
-- 使用 Unity 6000.3.30f1 的 Featherline.Editor.BuildCourt.Windows 执行构建。传入 `-nativeCourt` 时输出到 `Builds/Prism`，原构建入口仍输出到 Arc。
-- `FEATHERLINE.exe --native-quality --centre-court` 启用精细档和 3200×2000 无边框全屏，直接播放回合。按 Enter 转入单打。常规启动沿用保存的设置。
+- 使用 Unity 6000.3.30f1 的 FeatherLine.Editor.BuildCourt.Windows 执行构建。传入 `-nativeCourt` 时输出到 `Builds/Prism`，原构建入口仍输出到 Arc。
+- `FeatherLine.exe --native-quality --centre-court` 启用精细档和 3200×2000 无边框全屏，直接播放回合。按 Enter 转入单打。常规启动沿用保存的设置。
 - `Builds/PrismCompare.html` 使用 PrismBaseline 与 PrismChecks 两组同机位截图。两组均使用 100% 渲染比例与 4× MSAA。新版在精细档启用全分辨率屏幕空间环境光遮蔽和第二组投影。三个档位共用线性光照、材质及肢体网格。
 - `--native-film` 将 60 帧每秒的演示导出到 Builds/PrismFrames。合成视频使用 Resources/FinalPoint.wav，不以离线视频的帧率推断游戏速度。
 

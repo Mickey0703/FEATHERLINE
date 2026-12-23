@@ -4,7 +4,7 @@ export default {
   async fetch(request, env) {
     const route = /^\/v1\/(host|join)\/([0-9]{6})$/.exec(new URL(request.url).pathname);
     if (!route || request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
-      return new Response("FEATHERLINE", { status: 404 });
+      return new Response("FeatherLine", { status: 404 });
     const ip = request.headers.get("CF-Connecting-IP") || "local";
     if (!(await env.ENTRIES.limit({key: ip})).success) return new Response(null,{status:429});
     return env.COURT.get(env.COURT.idFromName(route[2])).fetch(request);

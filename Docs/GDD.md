@@ -1,4 +1,4 @@
-# FEATHERLINE 游戏设计
+# FeatherLine 游戏设计
 
 2026-12-12 · 首次立项
 
