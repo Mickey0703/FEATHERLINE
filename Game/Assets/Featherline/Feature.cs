@@ -124,6 +124,7 @@ namespace Featherline {
             Buffer.BlockCopy(data,0,route,0,data.Length);
         }
         eye.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>().resetHistory=true;
+        human.Dress(new PlayerCard());
         feature=true;stands.Stop();theme.Pause();speaker.mute=true;
         rig.gameObject.SetActive(true);feeder.gameObject.SetActive(false);
         hallA.gameObject.SetActive(true);hallB.gameObject.SetActive(false);
@@ -140,7 +141,7 @@ namespace Featherline {
         }
         if(recording)return true;
         if(Input.GetKeyDown(KeyCode.Escape)||showTime>=duration-.02f||Input.GetKeyDown(KeyCode.Return)){
-            feature=false;track.Stop();speaker.mute=false;theme.UnPause();shuttle.localScale=Vector3.one*.126f;
+            feature=false;human.Dress(activeCard);track.Stop();speaker.mute=false;theme.UnPause();shuttle.localScale=Vector3.one*.126f;
             if(Input.GetKeyDown(KeyCode.Return))Begin(true);else Open(Page.Home);
         }else Shoot(track.isPlaying?track.time:showTime+Time.unscaledDeltaTime);
         return true;

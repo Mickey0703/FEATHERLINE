@@ -109,6 +109,7 @@ namespace Featherline
             probeRoom=probeHost || Array.IndexOf(args,"--friend-guest-check")>=0;
             if(probeRoom){verify=true;Application.runInBackground=true;}
             StartUI();
+            InitRoster(args);
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());

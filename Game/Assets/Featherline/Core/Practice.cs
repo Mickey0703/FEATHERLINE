@@ -3,7 +3,7 @@ using System;
 namespace Featherline
 {
     public enum Stage { Ready, Incoming, Returning, Rest }
-    public enum Drill { Centre, Corners, Shuffle }
+    public enum Drill { Centre, Corners, Shuffle, Deep, Short, Alternate }
     public enum Variant { Basic, Snap, Power, Jump, Slice, Cross }
     public sealed class Practice
     {
@@ -25,6 +25,22 @@ namespace Featherline
         public bool Guided=true;
         public double ReadyTime=1.4;
         double buffer,prepare,changeAt;
+        public double PowerFactor=1,CostFactor=1,MovementFactor=1;
+        public bool Challenge {get{return (int)Mode>=3;}}
+        public bool Complete {get{return Challenge && Attempts>=10 && Phase==Stage.Rest;}}
+        public int Targets,Chain,BestChain;
+        public bool OnTarget;
+        public V3 Goal {
+            get{
+                int n=Math.Max(0,Attempts-1);
+                bool deep=Mode==Drill.Deep || Mode==Drill.Alternate && n%2==0;
+                return new V3((Mode==Drill.Alternate?n/2:n)%2==0?-1.65:1.65,0,deep?5.7:1.6);
+            }
+        }
+        void Judge(){
+            OnTarget=Returned && Path.Result==Verdict.In && Math.Abs(Path.Last.P.X-Goal.X)<=.90 && Math.Abs(Path.Last.P.Z-Goal.Z)<=.88;
+            if(OnTarget){Targets++;Chain++;BestChain=Math.Max(BestChain,Chain);}else Chain=0;
+        }
         public double Energy=100,Reserve=100;
         public Shot? Visible;
         public Variant Style;
@@ -41,7 +57,7 @@ namespace Featherline
             Energy=Math.Min(Reserve,Energy+amount);
         }
         void Spend(double amount){
-            amount*=.64;
+            amount*=.64*CostFactor;
             Reserve=Math.Max(60,Reserve-amount*.042);
             Energy=Math.Max(0,Energy-amount);
         }
@@ -82,7 +98,7 @@ namespace Featherline
             Flight solve=Flight.AimFrom(start,Shot.Clear,x,z,1);
             V3 v=solve.Path[0].V;
             Path=Flight.Launch(Machine,new V3(v.X,v.Y,-v.Z));
-            Landing=Path.Last.P;Attempts++;Time=0;Returned=false;Phase=Stage.Incoming;
+            OnTarget=false;Landing=Path.Last.P;Attempts++;Time=0;Returned=false;Phase=Stage.Incoming;
         }
         bool CanReach(V3 p)
         {
@@ -116,7 +132,7 @@ namespace Featherline
             double effort=Math.Min(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             if(effort>.24)Spend(Tick*effort*(sprint?10:2.3));
             else if(Height==0 && Swing>.32)Rest(6.5*Tick,0);
-            double speed=Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
+            double speed=MovementFactor*Explosive*(sprint?5.9:4.35)/Math.Max(1,Math.Sqrt(horizontal*horizontal+forward*forward));
             double ax=horizontal*speed-VX,az=forward*speed-VZ;
             bool braking=Guided && horizontal==0 && forward==0;
             double correction=Math.Min(1,Tick*(Height>0?5:braking?42:27)/Math.Max(.001,Math.Sqrt(ax*ax+az*az)));
@@ -148,6 +164,7 @@ namespace Featherline
         }
         public void Step(double horizontal,double forward,bool sprint)
         {
+            if(Complete){Move(0,0,false);return;}
             Move(horizontal,forward,sprint);
             if(Phase==Stage.Ready || Phase==Stage.Rest){
                 if(Time>=(Phase==Stage.Ready?ReadyTime:1.04))Feed();
@@ -162,13 +179,14 @@ namespace Featherline
                 Armed=null;
                 if(Returned && Path.Result==Verdict.In){In++;Streak++;Best=Math.Max(Best,Streak);}
                 else Streak=0;
+                if(Challenge)Judge();
                 Phase=Stage.Rest;Time=0;
             }
         }
         public Flight ReturnFlight(){
             double smash=Style==Variant.Jump?62:Style==Variant.Power?45:36;
             double? angle=Style==Variant.Slice?.085:Style==Variant.Cross?.36:(double?)null;
-            return Flight.StrokePath(Contact,Stroke,AimX,AimZ,Guided,smash*Explosive,angle);
+            return Flight.StrokePath(Contact,Stroke,AimX,AimZ,Guided,smash*Explosive*PowerFactor,angle);
         }
     }
 }

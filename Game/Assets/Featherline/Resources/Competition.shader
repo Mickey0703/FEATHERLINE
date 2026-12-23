@@ -2,6 +2,10 @@ Shader "Featherline/Competition" {
  Properties {
  [MainTexture] _BaseMap("Kit",2D)="white"{}
  [MainColor] _BaseColor("Dye",Color)=(1,1,1,1)
+ _Names("Letters",2D)="black"{}
+ _Kit("Kit color",Float)=0
+ _Length("Letters count",Float)=0
+ _Letters("Name",Vector)=(0,0,0,0)
  _Skin("Skin",Float)=0
  _Jersey("Jersey",Float)=0
  _Detail("Fibre",2D)="gray"{}
@@ -24,7 +28,8 @@ Shader "Featherline/Competition" {
     V o;o.pos=TransformObjectToHClip(p);o.w=TransformObjectToWorld(p);
     o.n=TransformObjectToWorldNormal(n);o.uv=uv;return o;
  }
- sampler2D _BaseMap,_Detail;
+ sampler2D _BaseMap,_Detail,_Names;
+ float _Kit,_Length;float4 _Letters;
  float4 _BaseColor;
  float _Skin,_Jersey;
  float stitchLine(float t,float width){
@@ -91,6 +96,20 @@ Shader "Featherline/Competition" {
         }
         float sideFold=stitchLine(seam+.007,.002);
         dye*=1-.38*sideFold;
+    }
+    if(_Jersey>0){
+        if(_Jersey<1.5 && _Length>0 && abs(i.uv.x-.5)<.061 && abs(i.uv.y-.727)<.055){
+            float w=min(.044,.12/_Length);
+            float gx=(i.uv.x-.5)/w+_Length*.5;
+            float gid=_Letters[clamp((int)floor(gx),0,3)];
+            float2 uv=(float2(fmod(gid,8),3-floor(gid/8))+float2(frac(gx),.5+(i.uv.y-.727)*9))/float2(8,4);
+            float a=tex2D(_Names,uv).r*(gx>=0 && gx<_Length);
+            dye=lerp(float3(.009,.043,.135)*(1+.12*micro),float3(.95,.98,1),a);
+        }
+        if(_Kit>.5){
+            float3 alt=_Kit<1.5?dye.brg:(_Kit<2.5?dye.rbg:dye.bgr*float3(.87,.25,1.1));
+            dye=lerp(dye,alt,smoothstep(.001,.015,dye.b-dye.r));
+        }
     }
     dye*=1+micro*.23+threads*.08;
     float rough=lerp(.68,.477,_Skin)+.11*micro;

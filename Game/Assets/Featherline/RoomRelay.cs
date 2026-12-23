@@ -176,7 +176,7 @@ namespace Featherline {
         public override void Send(byte[] msg){
             if(Closed)return;
             if(Direct){candidate.Send(msg);return;}
-            if(msg.Length!=9 && P2P){peer.Send(msg);return;}
+            if(P2P && (msg.Length!=9 || msg[0]==4)){peer.Send(msg);return;}
             QueueRelay(msg);
         }
         void QueueRelay(byte[] msg){

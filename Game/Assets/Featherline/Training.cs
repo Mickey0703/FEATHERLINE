@@ -14,7 +14,7 @@ namespace Featherline
         AudioSource speaker;
         AudioClip strike,launch;
         Font ui,chineseTitle;
-        readonly string[] drills={"定点喂球","四角步法","随机落点"};
+        readonly string[] drills={"定点喂球","四角步法","随机落点","后场压线","网前轻放","长短交替"};
 
 
         Transform Ring(string label,Material mat,float radius)
@@ -162,6 +162,7 @@ namespace Featherline
                 Stage before=practice.Phase;
                 practice.Step(h,f,sprint);lag-=Practice.Tick;
                 if(before!=practice.Phase){
+                    if(practice.Complete)SaveRecord();
                     if(practice.Phase==Stage.Returning){CourtSound(practice,1);}
                     if(practice.Phase==Stage.Incoming)speaker.PlayOneShot(launch,.58f);
                 }
@@ -170,7 +171,7 @@ namespace Featherline
         }
         void SetDrill(Drill d)
         {
-            practice=new Practice{Mode=d};lag=0;paused=false;ResetAim();aim=new Vector2(0,5.75f);
+            practice=new Practice{Mode=d};Equip(practice);lag=0;paused=false;ResetAim();aim=new Vector2(0,5.75f);
             Pose();SetCamera(true);DrawBall();
         }
         void Choose(Shot s)
@@ -186,8 +187,9 @@ namespace Featherline
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
             if(Input.GetKeyDown(KeyCode.H)){assists=!assists;DrawBall();}
             if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
-            for(int i=0;i<3;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
+            for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
             if(paused)return;
+            if(practice.Complete){Advance(Math.Min(.05,Time.deltaTime),0,0,false);return;}
             ReadStroke();
             if(Input.GetKeyDown(KeyCode.Space))practice.Leap();
             float h=(Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0);
@@ -200,9 +202,10 @@ namespace Featherline
         {
             var m=practice;
             float w=canvasW,h=canvasH;
+            if(m.Challenge){ChallengeHud(m);return;}
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
-            Words(44,30,265,"FEATHERLINE    /    05",17,lime);
+            Words(44,30,265,"FEATHERLINE    /    07",17,lime);
             Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};
@@ -222,7 +225,7 @@ namespace Featherline
             }
             Fill(0,h-78,w,78,bg);
             Words(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
-            Words(0,h-38,w,"1 定点     2 四角     3 随机       Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
+            Words(0,h-38,w,"1 定点     2 四角     3 随机     4–6 专项训练     Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
         }
     }
 }

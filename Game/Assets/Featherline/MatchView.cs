@@ -36,13 +36,14 @@ namespace Featherline
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;
             feeder.gameObject.SetActive(!active);
             opponent.root.gameObject.SetActive(active);
+            Equip(practice);
             if(active)Present(true);
             else{hallA.gameObject.SetActive(false);hallB.gameObject.SetActive(false);Pose();SetCamera(true);DrawBall();}
         }
         void Rematch(int seed)
         {
             duel=new Singles(true,seed){Difficulty=difficulty,Adaptive=adaptive};
-            practice=duel.Home;ResetAim();lag=0;paused=false;
+            practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
         Vector3 HeldBall()
@@ -132,6 +133,7 @@ namespace Featherline
                 for(int i=0;i<3;i++)Fill(x+59+i*6,75-5-i*5,4,5+i*5,i<bars?qualityColor:Hairline);
                 Type(x+78,48,90,37,ms<0?"-- ms":ms+" ms",19,ui,qualityColor,TextAnchor.MiddleRight);
             }
+            if(remoteCard!=null && (NowUI-cardTime<4 || Input.GetKey(KeyCode.B)))ShowFriendKit(w);
             if(link!=null && NowUI<exitUntil)Words(w/2-220,42,440,"再次按 Esc 退出房间",20,Mint,TextAnchor.MiddleCenter);
             Color white=Color.white;
             bool playing=state==RallyState.Play,serve=state==RallyState.Serve;
@@ -156,7 +158,7 @@ namespace Featherline
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,588,4,Mint);
                 Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,duel.Friends?"玩家 WU     /     好友 LIN":"玩家 WU     /     电脑 LIN",26,white,TextAnchor.MiddleCenter);
+                Words(left,top+76,588,"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 LIN"),26,white,TextAnchor.MiddleCenter);
                 for(int j=0;j<duel.Games.Count;j++){
                     var result=duel.Games[j];
                     FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
@@ -204,7 +206,7 @@ namespace Featherline
                 float top=y+117+i*61;
                 Fill(x+28,top,550,59,CompletedCell);
                 Fill(x+28,top,5,59,i==0?new Color32(50,123,255,255):Hot);
-                Type(x+54,top,92,59,i==0?"WU":"LIN",30,brand,Color.white);
+                Type(x+54,top,92,59,i==0?PlayerTag:FriendTag,30,brand,Color.white);
                 Type(x+139,top,100,59,i==0?"玩家":duel.Friends?"好友":"电脑",17,ui,Frost);
                 for(int j=0;j<cols;j++){
                     bool done=j<duel.Games.Count;

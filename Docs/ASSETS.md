@@ -14,6 +14,10 @@
 
 新增素材必须记录作者、原始链接、版本、许可证明、本地路径和可否上传源码库。编辑器安装文件与工作缓存不纳入游戏发行包。
 
+## v0.7 球衣姓名
+
+NameAtlas.png 取自项目已有的 Barlow Semi Condensed Bold 大写字形，使用 8 列 4 行纹理格供球衣着色器采样。原字体许可随游戏保留。
+
 ## 中央球场演示初版（历史记录）
 
 本次新增资产均为 FEATHERLINE 项目自制，版本 CentreCourt 1，源文件位于 `Game/Assets/Featherline/Resources/`，可随项目入库。球衣 Home、Away 与围挡 Final、Club、Rail、Vector 为程序绘图，印字使用本机 Arial Bold 栅格化，未打包字体。Rubber 为合成地胶纹理。Taraflex、Weave、Gallery 分别用于地面、球网和看台。FinalPoint.wav 为 44.1 kHz 立体声程序合成音轨，包含击球、鞋底摩擦、场馆反射和观众反应。场内人物、赛事和广告按本次演示设计，未引入第三方赛事录像、录音或游戏资产。

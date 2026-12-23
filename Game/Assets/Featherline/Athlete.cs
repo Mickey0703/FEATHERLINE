@@ -42,6 +42,24 @@ namespace Featherline
         readonly Vector3[] elbows=new Vector3[2];
         public readonly Transform root;
         readonly bool away;
+        public bool Remote;
+        readonly Material topKit,sleeveKit,paint,cord,trim;
+        bool left;
+        int previousBat=-1,previousLine=-1,previousKit=-1;
+        string previousTag;
+        public void Dress(PlayerCard card){
+            left=card.hand==1;
+            body.localScale=new Vector3(1+card.build*.055f,1,1+card.build*.045f);
+            if(previousTag==card.tag && previousBat==card.bat && previousLine==card.line && previousKit==card.kit)return;
+            previousTag=card.tag;previousBat=card.bat;previousLine=card.line;previousKit=card.kit;
+            paint.color=new Color32[]{new Color32(235,249,108,255),new Color32(255,83,59,255),new Color32(71,238,255,255)}[card.bat];
+            cord.color=new Color32[]{new Color32(241,244,250,255),new Color32(255,193,83,255),new Color32(123,245,222,255)}[card.line];
+            trim.color=new Color32[]{new Color32(194,242,58,255),new Color32(255,194,131,255),new Color32(147,247,215,255),new Color32(240,168,255,255)}[card.kit];
+            topKit.SetFloat("_Kit",card.kit);sleeveKit.SetFloat("_Kit",card.kit);
+            var ids=Vector4.zero;
+            for(int i=0;i<card.tag.Length;i++)ids[i]=card.tag[i]-'A';
+            topKit.SetVector("_Letters",ids);topKit.SetFloat("_Length",card.tag.Length);
+        }
         public Figure(CourtView court,bool away)
         {
             this.away=away;
@@ -100,6 +118,8 @@ namespace Featherline
                 panel=new Material(black);
                 panel.SetFloat("_Jersey",2);panel.SetFloat("_Cull",0);
             }
+            topKit=cloth;sleeveKit=panel;trim=accent;paint=frame;cord=new Material(jersey);
+            if(!away)topKit.SetTexture("_Names",Resources.Load<Texture2D>("NameAtlas"));
             var shorts=Sections("Shorts",new[]{new Vector3(-.48f,.56f,.5f),new Vector3(-.4f,.54f,.5f),new Vector3(.31f,.56f,.52f),new Vector3(.47f,.48f,.45f)});
             for(int i=0;i<2;i++){
                 int sign=i*2-1; Limb l=limbs[i];
@@ -168,8 +188,8 @@ namespace Featherline
             }
             for(int i=-5;i<=5;i++){
                 float d=Mathf.Sqrt(1-i*i/36f);
-                Part(racket,"String",jersey,i*.016f,.52f,0,.002f,.25f*d,.002f,PrimitiveType.Cube);
-                Part(racket,"String",jersey,0,.52f+i*.021f,0,.194f*d,.002f,.002f,PrimitiveType.Cube);
+                Part(racket,"String",cord,i*.016f,.52f,0,.002f,.25f*d,.002f,PrimitiveType.Cube);
+                Part(racket,"String",cord,0,.52f+i*.021f,0,.194f*d,.002f,.002f,PrimitiveType.Cube);
             }
         }
         static Vector3 Hoop(float a){return new Vector3(Mathf.Cos(a)*.1f,.52f+Mathf.Sin(a)*.128f,0);}
@@ -208,7 +228,7 @@ namespace Featherline
         public void Pose(Practice m,bool serving=false,float until=10,Vector3 outgoing=default)
         {
             var pos=new Vector3((float)m.X,(float)m.Height,(float)m.Z);
-            root.localPosition=away?new Vector3(-pos.x,pos.y,-pos.z):pos;
+            root.localPosition=(away||Remote)?new Vector3(-pos.x,pos.y,-pos.z):pos;
             Vector3 v=new Vector3((float)m.VX,0,(float)m.VZ);
             float move=Mathf.Clamp01(v.magnitude/(until==10?4:1.9f)),phase=(float)m.Stride;
             float jump=(float)m.Height;
@@ -249,10 +269,22 @@ namespace Featherline
                 l.sole.localPosition=l.shoe.localPosition-Vector3.up*.051f;
                 l.shoe.localRotation=l.sole.localRotation=Quaternion.Euler(lift*27,sign*12+v.x*4+prep*32,0);
                 Vector3 shoulder=body.localPosition+body.localRotation*new Vector3(.213f*sign,.405f,0);
-                if(i==1)shoulder+=stroke.extend*new Vector3(0,.054f*stroke.high,.063f);
+                bool hitting=i==(left?0:1);
+                if(hitting)shoulder+=stroke.extend*new Vector3(0,.054f*stroke.high,.063f);
                 Vector3 hand=shoulder+new Vector3(.136f*sign,-.207f-move*.084f,.394f+step*.152f);
-                if(i==1)stroke.Swing(shoulder,ref hand,racket);
-                else if(serving)hand=Vector3.Lerp(new Vector3(-.045f,1.19f,until==10?.41f:.65f),hand,until==10?0:Ease((stroke.time+.17f)/.17f));
+                if(hitting){
+                    if(left){
+                        var mirrored=stroke;
+                        mirrored.normal.x*=-1;mirrored.contact.x*=-1;
+                        shoulder.x*=-1;hand.x*=-1;
+                        mirrored.Swing(shoulder,ref hand,racket);
+                        shoulder.x*=-1;hand.x*=-1;
+                        var q=racket.localRotation;
+                        racket.localRotation=new Quaternion(q.x,-q.y,-q.z,q.w);
+                        racket.localPosition=hand;
+                    }else stroke.Swing(shoulder,ref hand,racket);
+                }
+                else if(serving)hand=Vector3.Lerp(new Vector3(left?.045f:-.045f,1.19f,until==10?.41f:.65f),hand,until==10?0:Ease((stroke.time+.17f)/.17f));
                 else {
                     var guide=new Vector3(-.12f,.36f,.41f);
                     hand=Vector3.Lerp(hand,shoulder+guide,prep);
@@ -261,13 +293,13 @@ namespace Featherline
                 Vector3 elbow=Bend(shoulder,hand,.322f,new Vector3(sign*(.68f+prep*.62f),-1+prep*.71f,-.45f-.57f*prep));
                 elbows[i]=elbow;
                 if(away)l.arm.Fit(shoulder,elbow,hand);
-                else l.armSkin.Fit(shoulder,elbow,hand,new Vector3(sign*(.68f+prep*.62f),-1+prep*.71f,-.45f-.57f*prep),i==1?stroke.extend:prep);
+                else l.armSkin.Fit(shoulder,elbow,hand,new Vector3(sign*(.68f+prep*.62f),-1+prep*.71f,-.45f-.57f*prep),hitting?stroke.extend:prep);
                 if(!away)l.shoulderPanel.Fit(shoulder,elbow);
                 else Bone(l.sleeve,Vector3.Lerp(shoulder,body.localPosition+body.localRotation*Vector3.up*.405f,.12f),Vector3.Lerp(shoulder,elbow,.57f),.155f);
                 l.band.localPosition=Vector3.Lerp(elbow,hand,.82f);
                 l.band.localRotation=Quaternion.FromToRotation(Vector3.up,hand-elbow);
                 l.hand.localPosition=hand;
-                l.hand.localRotation=i==1?racket.localRotation:Quaternion.Euler(0,yaw,0);
+                l.hand.localRotation=hitting?racket.localRotation:Quaternion.Euler(0,yaw,0);
             }
             knit?.Fit(elbows[0],elbows[1],phase,move);
             if(model!=null){

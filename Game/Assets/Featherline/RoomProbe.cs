@@ -13,6 +13,9 @@ namespace Featherline {
         }
         IEnumerator RoomProbe(){
             yield return null;
+            activeCard=probeHost?new PlayerCard{tag="QIN",hand=1,build=2,kit=1,bat=1,line=2,tension=4,style=1}:
+                new PlayerCard{tag="CHEN",kit=2,bat=2,line=1,tension=1,style=2};
+            human.Dress(activeCard);
             ShowRoom();adapter=addresses.Count-1;
             if(probeHost)RoomCapture("Room");
             string file=Path.Combine(Application.dataPath,"../probe.invite");
@@ -39,8 +42,19 @@ namespace Featherline {
                 File.WriteAllText(file,link.Invite);
             }else link=new CourtLink(File.ReadAllText(file));
             float deadline=NowUI+85;
+            bool cards=false;
             bool point=false,final=false,logged=false,ended=false,latencyShown=false;
             while(NowUI<deadline && link!=null){
+                if(!cards && duel.Friends && remoteCard!=null && duel.Rally>0){
+                    var p=remoteCard;
+                    cards=opponent==friendFigure && opponent.Remote && p.tag==(probeHost?"CHEN":"QIN") &&
+                        p.hand==(probeHost?0:1) && p.build==(probeHost?0:2) && p.kit==(probeHost?2:1) &&
+                        p.bat==(probeHost?2:1) && p.line==(probeHost?1:2) && p.tension==(probeHost?1:4) &&
+                        duel.Home.PowerFactor==1 && duel.Home.MovementFactor==1 && duel.Home.CostFactor==1 &&
+                        duel.Away.PowerFactor==1 && duel.Away.MovementFactor==1 && duel.Away.CostFactor==1;
+                    Debug.Log("FRIEND_CARD "+cards+" "+PlayerTag+" vs "+FriendTag);
+                    if(!cards){Application.Quit(10);yield break;}
+                }
                 if(!latencyShown && duel.Friends && duel.State==RallyState.Play && Transport.Rtt>0 && duel.Points>0){
                     latencyShown=true;RoomCapture(probeHost?"HostRTT":"GuestRTT");
                     if(!probeHost && (System.Array.IndexOf(args,"--peer-hitch")>=0 || System.Array.IndexOf(args,"--peer-hitch-long")>=0)){
@@ -63,7 +77,8 @@ namespace Featherline {
                     final=duel.Points==30 && (probeHost?duel.Score.GamesB:duel.Score.GamesA)==2 && duel.Longest>=2;
                     Debug.Log("FRIEND_FINAL "+duel.TotalA+"-"+duel.TotalB);
                 }
-                if(duel.Round==2 && final && point && latencyShown && duel.Points==0){
+                if(duel.Round==2 && cards && remoteCard!=null && opponent==friendFigure && final && point && latencyShown && duel.Points==0){
+                    cardTime=NowUI;RoomCapture(probeHost?"HostKit":"GuestKit");
                     Debug.Log("FRIEND_OK relay="+ViaRelay+" rematch="+duel.Round+" host="+probeHost);
                     if(probeHost)yield return new WaitForSecondsRealtime(1.5f);
                     Application.Quit(0);yield break;

@@ -9,7 +9,7 @@ namespace Featherline
 {
     public sealed partial class CourtView
     {
-        enum Page { Play,Home,Settings,Help,Pause,Room }
+        enum Page { Play,Home,Settings,Help,Pause,Room,Studio }
         Page page,back;
         int selected,quality=1,sizeIndex=1,difficulty=1,volume=7;
         bool full,profileTest,adaptive;
@@ -36,7 +36,7 @@ namespace Featherline
         static readonly Color InkBlack=new Color32(7,20,20,255);
         static readonly Color Solid=new Color32(12,15,29,248);
         static readonly Color Hairline=new Color32(145,194,162,65);
-        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","退出游戏"};
+        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","球员工坊","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
         string pref="fl67.";
         void StartUI()
@@ -147,7 +147,7 @@ namespace Featherline
             if(feature){FeatureScore();}
             else if(viewing){FilmHud();}
             else if(!lab){
-                if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
+                if(page==Page.Studio)StudioPanel();else if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
                 else if(singles)MatchHud();else TrainingHud();
                 if(page==Page.Play && (!singles || duel.BreakSeconds==0)){Coach();AimMap();TacticalHud();}
             }
@@ -180,7 +180,7 @@ namespace Featherline
             if(game)Rematch(Environment.TickCount);else SetDrill(Drill.Centre);
             Open(Page.Play);
         }
-        int Rows {get{return page==Page.Settings?16:page==Page.Help?1:page==Page.Home?6:5;}}
+        int Rows {get{return page==Page.Settings?16:page==Page.Help?1:page==Page.Home?7:5;}}
         Rect Row(int i){
             float y=canvasH*.5f;
             if(page==Page.Help)return new Rect(88,y+277,292,58);
@@ -193,7 +193,7 @@ namespace Featherline
                 }
                 return new Rect(left+599,y-222+(i-5)*61,541,55);
             }
-            return page==Page.Home?new Rect(88,y-108+i*70,439,64):new Rect(88,y-94+i*75,439,67);
+            return page==Page.Home?new Rect(88,y-115+i*62,439,57):new Rect(88,y-94+i*75,439,67);
         }
         void Change(int i,int delta){
             switch(i){
@@ -222,11 +222,13 @@ namespace Featherline
                 case 2:Open(Page.Help);break;
                 case 3:Open(Page.Settings);break;
                 case 4:if(page==Page.Pause)Open(Page.Home);else ShowRoom();break;
-                case 5:Application.Quit();break;
+                case 5:EnterStudio();break;
+                case 6:Application.Quit();break;
             }
         }
         bool UIInput(){
             if(verify)return true;
+            if(page==Page.Studio){StudioInput();return true;}
             if(page==Page.Play){
                 if(lab)return false;
                 if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P)||paused){

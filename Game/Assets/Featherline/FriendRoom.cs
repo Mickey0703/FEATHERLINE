@@ -38,6 +38,7 @@ namespace Featherline {
         }
         void LeaveRoom(string reason){
             CloseLink();
+            ClearFriend();
             link=null;typingCode=false;guestShot=null;exitUntil=0;paused=false;
             Application.runInBackground=backgroundBefore;
             roomNote=reason;
@@ -118,7 +119,7 @@ namespace Featherline {
                 if(link is RoomRelay route){
                     route.TickPeer();
                     if(route.Resync){
-                        duel.RefreshFlight();nextPacket=0;nextProbe=0;
+                        duel.RefreshFlight();SendCard();nextPacket=0;nextProbe=0;
                         route.Synced();
                     }
                 }
@@ -132,6 +133,7 @@ namespace Featherline {
                         if(probeRoom)Debug.Log("ROOM_PATH "+(link is RoomRelay rv && rv.P2P?"P2P":ViaRelay?"relay":"LAN"));
                         Begin(true);duel.FriendMatch(1);nextPacket=nextProbe=nextEdge=0;peerSeen=false;
                         pendingStroke=null;jumpSequence=0;lastDirection=Vector2.zero;lastSprint=lastHold=false;
+                        SendCard();
                         if(link.Host)link.Send(duel.Snapshot());
                         return;
                     }
@@ -179,6 +181,7 @@ namespace Featherline {
             byte[] packet;bool received=false;
             double oldX=practice.X,oldZ=practice.Z;
             while((packet=link.Receive())!=null){
+                if(packet.Length==9 && packet[0]==4){ReceiveCard(packet);continue;}
                 received=true;
                 if(host){
                     if(probeRoom && duel.Points==0 && duel.Rally==1 && !duel.Away.Armed.HasValue)
@@ -218,9 +221,10 @@ namespace Featherline {
             if(probeRoom){
                 h=v=0;sprint=false;
                 if(!host && duel.Round==1 && duel.Points==0 && practice.Phase==Stage.Incoming){
-                    h=Mathf.Clamp((float)(practice.Landing.X-practice.X)*2,-1,1);
-                    v=Mathf.Clamp((float)(practice.Landing.Z-practice.Z)*2,-1,1);
-                    sprint=true;aim=new Vector2(1.25f,2.15f);if(NowUI>=nextPacket)guestShot=Shot.Drop;
+                    // Brake before reaching the marker so delayed observations do not cause oscillation.
+                    h=Mathf.Clamp((float)(practice.Landing.X-practice.X)*.8f,-1,1);
+                    v=Mathf.Clamp((float)(practice.Landing.Z-practice.Z)*.8f,-1,1);
+                    sprint=false;aim=new Vector2(1.25f,2.15f);if(NowUI>=nextPacket)guestShot=Shot.Drop;
                 }
             }
             float cadence=ViaRelay?(duel.State==RallyState.Play?1f/30:.12f):1f/60;

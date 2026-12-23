@@ -30,7 +30,7 @@ namespace Featherline {
             Send(ping);
         }
         protected bool Timing(byte[] msg){
-            if(msg.Length!=9)return false;
+            if(msg.Length!=9 || msg[0]==4)return false; // player card, not a timing frame
             if(msg[0]==1){msg[0]=2;Send(msg);}
             else if(msg[0]==2){
                 long start=BitConverter.ToInt64(msg,1);
