@@ -47,6 +47,15 @@ namespace FeatherLine
         bool left;
         int previousBat=-1,previousLine=-1,previousKit=-1;
         string previousTag;
+        public bool Wears(PlayerCard card){
+            if(topKit.GetFloat("_Kit")!=card.kit || sleeveKit.GetFloat("_Kit")!=card.kit ||
+               topKit.GetFloat("_Length")!=card.tag.Length)return false;
+            for(int i=0;i<card.tag.Length;i++){
+                var letters=topKit.GetVector(i<4?"_Letters":i<8?"_LettersB":"_LettersC");
+                if(letters[i%4]!=card.tag[i]-'A')return false;
+            }
+            return true;
+        }
         public void Dress(PlayerCard card){
             left=card.hand==1;
             body.localScale=new Vector3(1+card.build*.055f,1,1+card.build*.045f);
@@ -56,9 +65,10 @@ namespace FeatherLine
             cord.color=new Color32[]{new Color32(241,244,250,255),new Color32(255,193,83,255),new Color32(123,245,222,255)}[card.line];
             trim.color=new Color32[]{new Color32(194,242,58,255),new Color32(255,194,131,255),new Color32(147,247,215,255),new Color32(240,168,255,255)}[card.kit];
             topKit.SetFloat("_Kit",card.kit);sleeveKit.SetFloat("_Kit",card.kit);
-            var ids=Vector4.zero;
-            for(int i=0;i<card.tag.Length;i++)ids[i]=card.tag[i]-'A';
-            topKit.SetVector("_Letters",ids);topKit.SetFloat("_Length",card.tag.Length);
+            var ids=new Vector4[3];
+            for(int i=0;i<card.tag.Length;i++)ids[i/4][i%4]=card.tag[i]-'A';
+            topKit.SetVector("_Letters",ids[0]);topKit.SetVector("_LettersB",ids[1]);topKit.SetVector("_LettersC",ids[2]);
+            topKit.SetFloat("_Length",card.tag.Length);
         }
         public Figure(CourtView court,bool away)
         {

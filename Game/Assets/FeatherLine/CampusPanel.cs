@@ -87,9 +87,9 @@ namespace FeatherLine
                 float top=592+row*44;
                 Color ink=i==0?Ice:Color.white;
                 Line(583,top,"0"+(s?.Rank(i)??1),18,ink);
-                Line(654,top,CampusSeason.Schools[i],18,ink);
-                Line(866,top,i==0?PlayerTag:CampusSeason.Names[i],18,ink);
-                Line(976,top,(s?.points[i]??0)+" 分",18,ink);
+                Line(635,top,CampusSeason.Schools[i],18,ink);
+                Line(811,top,i==0?PlayerTag:CampusSeason.Names[i],17,ink);
+                Line(1009,top,(s?.points[i]??0)+" 分",18,ink);
                 if(i!=0)Line(1120,top,(s?.wins[i]??0)+" 胜    "+(s?.losses[i]??0)+" 负",17,Frost);
             }
         }

@@ -79,7 +79,7 @@ namespace FeatherLine {
             Array.Sort(frames);
             int w=ResolutionProbe.width,h=ResolutionProbe.height;
             bool valid=renders==count && (mode==0?ResolutionProbe.samples==4:
-                pipeline.activeUpscalerName==DLSSIUpscaler.registeredName && ResolutionProbe.samples==1)
+                UsesDlss(pipeline) && ResolutionProbe.samples==1)
                 && (mode<=1?w==3200 && h==2000:w>0 && w<3200);
             ok&=valid;
             Debug.Log($"MODE {mode} {ResolutionName} input={w}x{h} output={eye.pixelWidth}x{eye.pixelHeight} MSAA={ResolutionProbe.samples} frames={renders} fps={count*1000/last:F2} p50={frames[count/2]:F3} p95={frames[count*95/100]:F3} p99={frames[count*99/100]:F3} valid={valid}");

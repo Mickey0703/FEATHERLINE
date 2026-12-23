@@ -3,13 +3,13 @@ using UnityEngine.UI;
 
 namespace FeatherLine {
     public sealed partial class CourtView {
-        readonly string[] tabs={"通用","玩法","击球辅助","画质"};
+        readonly string[] tabs={"通用","玩法","击球辅助","画质","球员"};
         readonly int[][] pages={
-            new[]{0,1,21,22,4,16},new[]{3,14,13},new[]{5,6,7,8,9,10,11},new[]{2,15,17,18,19,20,23}
+            new[]{0,1,21,22,4,16},new[]{3,14,13},new[]{5,6,7,8,9,10,11},new[]{2,15,17,18,19,20,23},new[]{24,25,26,27}
         };
         readonly string[] labels08={"分辨率","显示模式","画质预设","电脑难度","主音量",
             "来球落点","击球时机","回球目标","球路拖尾","击球范围","界外提示","击球质量","返回",
-            "落点控制","动态难度","图像重建","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影"};
+            "落点控制","动态难度","图像重建","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣"};
         readonly string[] reconstruction={"原生渲染","DLAA","DLSS 质量","DLSS 均衡","DLSS 性能","DLSS 超高性能"};
         readonly int[] scales={70,85,100},frameCaps={60,90,120,144,165,240,-1},distances={12,18,24,27};
         int tab,scaleIndex=2,samples=1,shadows=2,cap=2;
@@ -20,6 +20,8 @@ namespace FeatherLine {
         bool Locked(int id)=>id==15 && !dlssAvailable || (id==17||id==18)&&Rebuilt || id==21 && sync;
         int CountFor(int id){
             switch(id){
+                case 24:case 26:return 1;
+                case 25:case 27:return 5;
                 case 0:return sizes.Length;
                 case 2:return modes.Length;
                 case 3:return levels.Length;
@@ -35,6 +37,8 @@ namespace FeatherLine {
         }
         int Choice(int id){
             switch(id){
+                case 24:case 26:return 0;
+                case 25:case 27:return KitChoice(id);
                 case 0:return sizeIndex;
                 case 1:return full?1:0;
                 case 2:return quality;
@@ -58,6 +62,11 @@ namespace FeatherLine {
             if(Locked(id) && id!=15)return id==21?"跟随刷新率":"由 "+(resolutionMode==1?"DLAA":"DLSS")+" 控制";
             int n=Choice(id);
             switch(id){
+                case 24:case 26:
+                    if(editingName==id)return pendingName+"_";
+                    string tag=NameChoice(id);
+                    return tag!=""?tag:id==24?LoadCard(activeSlot).tag:"自动";
+                case 25:case 27:return n==0?(id==25?"跟随工坊":"自动"):options[4][n-1];
                 case 0:return sizes[n].x+" × "+sizes[n].y;
                 case 1:return full?"无边框全屏":"窗口";
                 case 2:return modes[n];
@@ -98,9 +107,11 @@ namespace FeatherLine {
         }
         void Change(int id,int delta){
             if(id==12){Open(back);return;}
+            if(id==24||id==26){BeginName(id);return;}
             if(Locked(id))return;
             int count=CountFor(id),n=(Choice(id)+delta+count)%count;
             switch(id){
+                case 25:case 27:PlayerPrefs.SetInt(LookKey(id),n);PlayerPrefs.Save();DressForPlay();changedAt=NowUI;return;
                 case 0:sizeIndex=n;if(sizes[n].y>=Display.main.systemHeight)full=true;break;
                 case 1:full=n==1;break;
                 case 2:Preset(n);break;
@@ -131,6 +142,7 @@ namespace FeatherLine {
         void SettingsInput(){
             Measure();if(!paused)Lobby();
             bool Key(KeyCode k)=>Input.GetKeyDown(k);
+            if(editingName>=0){EditNameInput();return;}
             if(Key(KeyCode.Escape)){Open(back);return;}
             if(Key(KeyCode.Q)||Key(KeyCode.PageUp)){SwitchTab(tab-1);return;}
             if(Key(KeyCode.E)||Key(KeyCode.PageDown)||Key(KeyCode.Tab)){SwitchTab(tab+1);return;}
@@ -151,6 +163,7 @@ namespace FeatherLine {
                 selected=i;
                 if(click){
                     int id=CurrentRows[i];float x=p.x-box.x;
+                    if(id==24 || id==26){BeginName(id);return;}
                     if(x>=393 && x<774 && p.y-box.y>=42){
                         int index=Mathf.Clamp((int)((x-393)*CountFor(id)/381),0,CountFor(id)-1);
                         if(index!=Choice(id))Change(id,index-Choice(id));

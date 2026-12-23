@@ -160,6 +160,7 @@ namespace FeatherLine
             if(next==Page.Help||next==Page.Settings)back=page;
             if(next==Page.Settings){SwitchTab(0);instantKeys=false;}
             page=next;opened=NowUI;paintedSelection=-1;selected=0;paused=next==Page.Pause||((next==Page.Help||next==Page.Settings)&&back==Page.Pause);
+            if(next==Page.Home || next==Page.Room)DressForPlay();
             lastMouse=Input.mousePosition;
             if(!verify && theme!=null){
                 if(next==Page.Home)stands.Stop();
@@ -180,6 +181,7 @@ namespace FeatherLine
             arc.positionCount=0;shuttle.gameObject.SetActive(false);player.gameObject.SetActive(true);
         }
         void Begin(bool game){
+            DressForPlay();
             rig.gameObject.SetActive(true);
             if(game!=singles)SetSingles(game);
             feeder.gameObject.SetActive(!game);opponent.root.gameObject.SetActive(game);
@@ -267,6 +269,10 @@ namespace FeatherLine
                 case 10: return "来球预计会落在界外时，提前提示你可以让球落地。";
                 case 11: return "击球后短暂显示本拍使用的技术和触球高度，方便你调整下一拍的时机。";
                 case 12: return "返回上一页。刚才的设置已自动保存。";
+                case 24: return "单打和自由训练使用这个名字。输入 1 至 10 个英文字母，按 Enter 保存。清空后按 Enter 可恢复工坊姓名。";
+                case 25: return "选择单打和自由训练中的球衣颜色。工坊和生涯档案保持原来的配色。";
+                case 26: return "好友会在比分牌和球衣背面看到这个名字。按 Enter 输入 1 至 10 个英文字母，再按 Enter 保存。清空可恢复默认名称。";
+                case 27: return "双方看到的球衣和比分牌色条都使用你选的颜色。请在进入房间前设置。";
                 case 13: return aimMode==1?"直接指向对方场地选点。鼠标移出有效区域时，保留上一次的落点。":
                     aimMode==2?"用屏幕中间区域控制落点。镜头移动时，选中的位置保持不变。":
                     "系统自动选择空当。左右移动鼠标可以指定线路，击球键决定远近。";

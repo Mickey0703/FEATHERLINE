@@ -25,7 +25,11 @@ namespace FeatherLine {
         internal string[] LabStun;
         internal bool BlockIce,InterruptTest,MappedOnly;
         public volatile string Failure="";
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR_WIN
+        readonly MacSocket socket=new MacSocket();
+#else
         readonly WindowsSocket socket=new WindowsSocket();
+#endif
         readonly CancellationTokenSource stop=new CancellationTokenSource();
         readonly ConcurrentQueue<byte[]> inbox=new ConcurrentQueue<byte[]>(),pending=new ConcurrentQueue<byte[]>();
         readonly SemaphoreSlim signal=new SemaphoreSlim(0);

@@ -7,8 +7,7 @@ namespace FeatherLine {
         public int version=1,hand,build,kit,style,bat,line,tension=2,drill;
         public string tag="WU";
         public bool Valid(){
-            if(version!=1 || string.IsNullOrEmpty(tag) || tag.Length>4)return false;
-            foreach(char c in tag)if(c<'A'||c>'Z')return false;
+            if(version!=1 || !ValidName(tag))return false;
             return hand>=0&&hand<2&&build>=0&&build<3&&kit>=0&&kit<4&&style>=0&&style<3&&
                 bat>=0&&bat<3&&line>=0&&line<3&&tension>=0&&tension<5&&drill>=0&&drill<3;
         }
@@ -18,7 +17,6 @@ namespace FeatherLine {
         public double Pace=>1+(style==1?-.03:style==2?.035:0);
     }
     PlayerCard activeCard=new PlayerCard(),draft;
-    string PlayerTag=>activeCard.tag;
     string saveRoot="fl07.player.";
     int activeSlot,slot,studioRow;
     bool typing,replaceTag;
@@ -33,17 +31,17 @@ namespace FeatherLine {
         new PlayerCard{tag=new[]{"WU","YU","FAN"}[i]};
     void InitRoster(string[] args){
         bool check=Array.IndexOf(args,"--studio-check")>=0,restore=Array.IndexOf(args,"--studio-restore")>=0;
-        if(check||restore)saveRoot="fl07.probe.";
+        if(check||restore){saveRoot="fl07.probe.";pref="fl09.studio.probe.";}
         else if(verify||profileTest)return;
         activeSlot=Mathf.Clamp(PlayerPrefs.GetInt(saveRoot+"active",0),0,2);
         activeCard=LoadCard(activeSlot);
-        human.Dress(activeCard);Equip(practice);
+        DressForPlay();Equip(practice);
         if(check||restore){verify=true;Application.runInBackground=true;StartCoroutine(StudioProbe(restore));}
     }
     void SaveCard(){
         var key=Key(slot);
         string json=JsonUtility.ToJson(draft),previous=PlayerPrefs.GetString(key);
-        if(Decode(json)==null){status="请输入一至四个英文字母";return;}
+        if(Decode(json)==null){status="请输入 1 至 10 个英文字母";return;}
         if(previous!=json && Decode(previous)!=null)PlayerPrefs.SetString(key+".bak",previous);
         else if(Decode(PlayerPrefs.GetString(key+".bak"))==null)PlayerPrefs.SetString(key+".bak",json);
         PlayerPrefs.SetString(key,json);PlayerPrefs.SetInt(saveRoot+"active",slot);PlayerPrefs.Save();
@@ -78,7 +76,7 @@ namespace FeatherLine {
         new[]{"后场压线","网前轻放","长短交替"}};
     readonly string[] fieldTips={
         "切换档案后，保存即可启用。各档案分别保存装备和训练成绩。",
-        "按 Enter 或点击姓名，输入一至四个英文字母，再按 Enter 确认。",
+        "按 Enter 或点击姓名，输入 1 至 10 个英文字母，再按 Enter 确认。",
         "持拍手决定挥拍方向。跑位和瞄准操作不变。",
         "调整肩宽和上身轮廓，不改变击球范围。",
         "球衣配色与背部姓名会同步到赛场。",
@@ -117,7 +115,7 @@ namespace FeatherLine {
             status=backup==null?"还没有备份":"已载入上次备份，保存后生效";return;
         }
         SaveCard();
-        if(i==11 && draft.Valid()){Begin(false);SetDrill((Drill)(3+draft.drill));}
+        if(i==11 && draft.Valid()){Begin(false);human.Dress(activeCard);displayCard=activeCard;SetDrill((Drill)(3+draft.drill));}
     }
     void StudioInput(){
         Measure();PreviewCard();
@@ -130,7 +128,7 @@ namespace FeatherLine {
                 if(c=='\b' && draft.tag.Length>1)draft.tag=draft.tag.Substring(0,draft.tag.Length-1);
                 if(c>='A'&&c<='Z'){
                     if(replaceTag)draft.tag="";
-                    replaceTag=false;if(draft.tag.Length<4)draft.tag+=c;
+                    replaceTag=false;if(draft.tag.Length<MaxLetters)draft.tag+=c;
                 }
             }
             return;
@@ -173,7 +171,7 @@ namespace FeatherLine {
             Type(r.x+244,r.y-(i==1?0:5),274,r.height,value,20,ui,ink,TextAnchor.MiddleCenter);
             if(i!=1)Segments(r.x+260,r.y+39,246,i==8?5:options[i].Length,fields[i],hot);
             if(i==4){
-                Color32[] hues={new Color32(60,119,235,255),new Color32(225,48,79,255),new Color32(36,210,151,255),new Color32(177,94,240,255)};
+                var hues=KitColors;
                 for(int j=0;j<hues.Length;j++)
                     Fill(r.x+124+j*19,r.y+(draft.kit==j?14:19),13,draft.kit==j?22:12,hues[j]);
             }
@@ -183,16 +181,16 @@ namespace FeatherLine {
             }
         }
         Type(78,top+650,565,60,status!=""?status:studioRow<10?fieldTips[studioRow]:"Esc 返回，未保存的修改会丢弃。",15,ui,Cyan);
-        float x=canvasW-374,y=28;
-        Fill(x,y,332,166,Panel);Fill(x,y,332,2,Cyan);
-        Type(x+20,y+9,150,42,draft.tag,32,brand,Ice);
-        Type(x+148,y+12,164,36,"单机属性   /   "+options[5][draft.style],16,ui,Frost,TextAnchor.MiddleRight);
+        float x=canvasW-466,y=28;
+        Fill(x,y,424,166,Panel);Fill(x,y,424,2,Cyan);
+        Type(x+20,y+9,245,42,draft.tag,26,brand,Ice);
+        Type(x+240,y+12,164,36,"单机属性   /   "+options[5][draft.style],16,ui,Frost,TextAnchor.MiddleRight);
         MeterLine(0,"杀球速度",draft.Power);MeterLine(1,"跑动速度",draft.Pace);MeterLine(2,"体力消耗",draft.Cost);
         void MeterLine(int i,string name,double value){
             float ty=y+54+i*34;
             Type(x+20,ty,90,28,name,16,ui,Color.white);
-            Fill(x+114,ty+11,128,6,CompletedCell);Fill(x+114,ty+11,(float)value*103,6,Cyan);
-            Type(x+242,ty,70,28,Mathf.RoundToInt((float)value*100)+"%",16,ui,Color.white,TextAnchor.MiddleRight);
+            Fill(x+114,ty+11,220,6,CompletedCell);Fill(x+114,ty+11,(float)value*174,6,Cyan);
+            Type(x+334,ty,70,28,Mathf.RoundToInt((float)value*100)+"%",16,ui,Color.white,TextAnchor.MiddleRight);
         }
     }
     string RecordKey=>Key(activeSlot)+".best."+(int)practice.Mode;
@@ -233,14 +231,14 @@ namespace FeatherLine {
                 if(page!=Page.Studio)throw new Exception("menu route");
                 ChangeField(0,1);
                 slot=1;draft=new PlayerCard{tag="YU",kit=2};SaveCard();
-                draft=new PlayerCard{hand=1,build=2,tag="QIN",kit=1,style=1,bat=1,line=2,tension=3,drill=2};
+                draft=new PlayerCard{hand=1,build=2,tag="ABCDEFGHIJ",kit=1,style=1,bat=1,line=2,tension=3,drill=2};
                 SaveCard();studioRow=6;PreviewCard();Capture("Studio");
                 if(Decode(PlayerPrefs.GetString(Key(1)+".bak"))?.tag!="YU")throw new Exception("backup");
             }
-            if(activeSlot!=1 || activeCard.tag!="QIN" || activeCard.hand!=1 || activeCard.line!=2 || activeCard.tension!=3)
+            if(activeSlot!=1 || activeCard.tag!="ABCDEFGHIJ" || activeCard.hand!=1 || activeCard.line!=2 || activeCard.tension!=3)
                 throw new Exception("slot");
             Open(Page.Home);SelectItem(0);
-            if(duel.Home.PowerFactor<1.08 || PlayerTag!="QIN")throw new Exception("loadout");
+            if(duel.Home.PowerFactor<1.08 || PlayerTag!="ABCDEFGHIJ")throw new Exception("loadout");
             Capture("PlayerServe");
             Open(Page.Home);SelectItem(5);StudioAction(11,1);
             if(practice.Mode!=Drill.Alternate || singles || page!=Page.Play)throw new Exception("drill route");

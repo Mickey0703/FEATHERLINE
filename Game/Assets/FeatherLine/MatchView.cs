@@ -155,25 +155,31 @@ namespace FeatherLine
             if(paintAlpha>0)ScoreGraphic(26-66*expand,25-18*expand,s.A,s.B,state==RallyState.Final?-1:s.AServes?0:1,false,pulse);
             paintAlpha=1;
             if(duel.BreakSeconds>0){BreakBoard(expand);return;}
-            bool point=duel.NextWins(true)||duel.NextWins(false);
-            bool matchPoint=duel.NextWins(true)&&s.GamesA==1||duel.NextWins(false)&&s.GamesB==1;
-            if(point && !s.GameOver)
-                Words(w-231,105,196,matchPoint?"赛点":"局点",19,Mint,TextAnchor.MiddleRight);
             bool final=state==RallyState.Final && duel.Timer>=.82;
             if(final){
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
-                float left=w*.5f-294,top=h*.5f-171;
-                Fill(left,top,588,342,Panel);Fill(left,top,106,3,Mint);
+                float left=w*.5f-294,top=h*.5f-224;
+                Fill(left,top,588,448,Panel);Fill(left,top,106,3,Mint);
                 Words(left,top+19,588,watching?(s.GamesA==2?PlayerTag:FriendTag)+" 获胜":s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,watching?PlayerTag+"     /     "+FriendTag:"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 "+FriendTag),26,white,TextAnchor.MiddleCenter);
+                Type(left+8,top+76,270,41,PlayerTag,NameSize,brand,Ivory,TextAnchor.MiddleRight);
+                Type(left+278,top+76,32,41,"/",22,ui,Frost,TextAnchor.MiddleCenter);
+                Type(left+310,top+76,270,41,FriendTag,NameSize,brand,Ivory);
                 for(int j=0;j<duel.Games.Count;j++){
                     var result=duel.Games[j];
                     FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
                 }
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
-                if(!duel.Friends)Words(left,top+250,588,watching?"V 回看比赛":"C 教练建议     V 逐分回放",17,Ice,TextAnchor.MiddleCenter);
-                Words(left,top+289,588,touring?(saveFailed?"保存失败，按 Enter 重试":"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单",20,Ivory,TextAnchor.MiddleCenter);
+                Fill(left+22,top+259,544,1,Hairline);
+                for(int i=0;i<2;i++){
+                    bool all=i==1;
+                    float line=top+271+i*40;
+                    Type(left+24,line,162,34,s.Conversion(true,all),23,codeFont,Ice,TextAnchor.MiddleCenter);
+                    Type(left+187,line,214,34,all?"全场局点兑现":"本局局点兑现",18,ui,Ivory,TextAnchor.MiddleCenter);
+                    Type(left+402,line,162,34,s.Conversion(false,all),23,codeFont,Ice,TextAnchor.MiddleCenter);
+                }
+                if(!duel.Friends)Words(left,top+354,588,watching?"V 回看比赛":"C 教练建议     V 逐分回放",17,Ice,TextAnchor.MiddleCenter);
+                Words(left,top+392,588,touring?(saveFailed?"保存失败，按 Enter 重试":"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单",20,Ivory,TextAnchor.MiddleCenter);
                 return;
             }
             if(watching){
@@ -200,38 +206,48 @@ namespace FeatherLine
             float a=Mathf.Clamp01((expand-.15f)/.85f);
             if(a<=0)return;
             paintAlpha=a;
-            float x=canvasW/2-304,y=canvasH/2-162+(1-a)*46;
+            float nameWidth=ScoreNameWidth(FriendTag),extra=nameWidth-72;
+            bool end=duel.State==RallyState.BetweenGames;
+            float height=end?382:324;
+            float x=canvasW/2-(608+extra)/2,y=canvasH/2-height/2+(1-a)*46;
             Fill(0,0,canvasW,canvasH,new Color(0,.02f,.06f,.32f));
-            Fill(x,y,608,324,Solid);
-            Fill(x,y,608,3,Cyan);
+            Fill(x,y,608+extra,height,Solid);
+            Fill(x,y,608+extra,3,Cyan);
             string title=duel.State==RallyState.Interval?(duel.DeciderBreak?"决胜局间歇 · 交换场地":"局中间歇"):"本局结束 · 交换场地";
             Words(x+29,y+19,396,title,27,Color.white);
-            Type(x+424,y+9,154,62,"00:"+duel.Remaining.ToString("00"),43,brand,Mint,TextAnchor.MiddleRight);
+            Type(x+424+extra,y+9,154,62,"00:"+duel.Remaining.ToString("00"),43,brand,Mint,TextAnchor.MiddleRight);
             int cols=duel.Number;
             float cell=330f/cols;
             for(int j=0;j<cols;j++){
-                float cx=x+248+j*cell;
+                float cx=x+248+extra+j*cell;
                 Type(cx,y+78,cell,36,"第 "+(j+1)+" 局",17,ui,Frost,TextAnchor.MiddleCenter);
             }
             for(int i=0;i<2;i++){
                 float top=y+117+i*61;
-                Fill(x+28,top,550,59,CompletedCell);
-                Fill(x+28,top,5,59,i==0?new Color32(50,123,255,255):Hot);
-                Type(x+54,top,92,59,i==0?PlayerTag:FriendTag,30,brand,Color.white);
-                Type(x+139,top,100,59,i==0?"玩家":duel.Friends?"好友":"电脑",17,ui,Frost);
+                Fill(x+28,top,550+extra,59,CompletedCell);
+                Fill(x+28,top,5,59,TeamColor(i));
+                Type(x+54,top,nameWidth,59,i==0?PlayerTag:FriendTag,NameSize,brand,Color.white);
+                Type(x+139+extra,top,100,59,watching?"电脑":i==0?"玩家":duel.Friends?"好友":"电脑",17,ui,Frost);
                 for(int j=0;j<cols;j++){
                     bool done=j<duel.Games.Count;
                     int home=done?duel.Games[j].A:s.A,away=done?duel.Games[j].B:s.B;
-                    float cx=x+248+j*cell;
+                    float cx=x+248+extra+j*cell;
                     Fill(cx,top,cell,59,done?CompletedCell:LiveCell);
                     Fill(cx,top,1,59,Hairline);
                     Type(cx,top,cell,59,(i==0?home:away).ToString(),done?32:36,brand,
                         ScoreColor(i==0?home:away,i==0?away:home,done),TextAnchor.MiddleCenter);
                 }
             }
-            Words(x+28,y+262,550,duel.Friends && duel.ReadyHome?"等待好友":"Enter 提前继续",18,Frost,TextAnchor.MiddleCenter);
+            if(end){
+                Type(x+28,y+252,550+extra,30,"本局局点兑现",17,ui,Frost,TextAnchor.MiddleCenter);
+                for(int i=0;i<2;i++){
+                    float col=x+28+i*(550+extra)/2;
+                    Type(col,y+284,(550+extra)/2,32,(i==0?PlayerTag:FriendTag)+"    "+s.Conversion(i==0,false),19,codeFont,Ice,TextAnchor.MiddleCenter);
+                }
+            }
+            Words(x+28,y+height-62,550+extra,duel.Friends && duel.ReadyHome?"等待好友":"Enter 提前继续",18,Frost,TextAnchor.MiddleCenter);
             float ratio=Mathf.Clamp01(1-(float)(duel.Timer-Singles.BreakIntro)/duel.BreakSeconds);
-            Fill(x,y+320,608*ratio,4,Mint);
+            Fill(x,y+height-4,(608+extra)*ratio,4,Mint);
             paintAlpha=1;
         }
     }

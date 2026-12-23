@@ -46,6 +46,9 @@ namespace FeatherLine {
         void SettingSummary(float x,float y){
             string a,b,c;
             switch(tab){
+                case 4:
+                    a="当前工坊档案    0"+(activeSlot+1);b=LoadCard(activeSlot).tag;
+                    c="生涯和巡回赛沿用开季时的姓名和球衣。";break;
                 case 0:
                     a="输出分辨率";b=Screen.width+" × "+Screen.height;
                     c=sync?"垂直同步已开启":frameCaps[cap]<0?"帧率不限":"帧率上限    "+frameCaps[cap]+" FPS";break;
@@ -125,12 +128,16 @@ namespace FeatherLine {
                 Edge(r.x,r.y,r.width,r.height,hot);
                 Color text=locked?Frost:hot?Ice:Ivory;
                 Type(x+26,r.y,306,r.height,labels08[id],22,ui,hot?Ivory:locked?Alpha(Frost,.56f):Frost);
-                if(!locked){
+                if(id==24 || id==26){
+                    Type(x+724,r.y,92,66,"Enter",16,codeFont,Frost,TextAnchor.MiddleCenter);
+                }else if(!locked){
                     Type(x+340,r.y,45,62,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
                     Type(x+777,r.y,45,62,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
                     Segments(x+393,r.y+50,381,CountFor(id),Choice(id),hot);
                 }
-                Type(x+385,r.y+(locked?0:1),396,locked?66:45,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
+                if((id==25||id==27) && Choice(id)>0)Fill(x+426,r.y+17,15,15,KitColors[Choice(id)-1]);
+                bool input=id==24 || id==26;
+                Type(x+385,r.y+(locked||input?0:1),396,locked||input?66:45,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
             }
             int key=CurrentRows[selected];
             float right=x+886;
@@ -145,9 +152,9 @@ namespace FeatherLine {
             SettingSummary(right,y);
             Fill(x,y+704,1272,1,Alpha(Frost,.28f));
             var b=ExitBox;Edge(b.x,b.y,b.width,b.height,false);
-            Type(x,b.y,b.width,b.height,"Esc    返回",20,ui,Ice,TextAnchor.MiddleCenter);
-            Type(x+223,b.y,810,b.height,"↑ ↓   选择设置项        ← →   调整数值",18,ui,Frost);
-            Type(x+965,b.y,307,b.height,"更改会自动保存",18,ui,Ice,TextAnchor.MiddleRight);
+            Type(x,b.y,b.width,b.height,editingName>=0?"Esc    取消":"Esc    返回",20,ui,Ice,TextAnchor.MiddleCenter);
+            Type(x+223,b.y,810,b.height,editingName>=0?"输入英文字母    Enter 保存    Delete 清空":"↑ ↓   选择设置项        ← →   调整数值",18,ui,Frost);
+            Type(x+965,b.y,307,b.height,editingName>=0?"姓名最多 10 个字母":"更改会自动保存",18,ui,Ice,TextAnchor.MiddleRight);
         }
     }
 }

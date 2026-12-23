@@ -43,10 +43,7 @@ namespace FeatherLine
         public int Number {get{return Math.Min(3,Games.Count+(Score.GameOver?0:1));}}
         public int Points {get{return TotalA+TotalB;}}
         public bool DeciderBreak {get{return Score.Interval && Score.GamesA==1 && Score.GamesB==1;}}
-        public bool NextWins(bool a){
-            int own=a?Score.A:Score.B, other=a?Score.B:Score.A;
-            return own==20 || (own>=14 && own>other);
-        }
+        public bool NextWins(bool a){return Score.CanClose(a);}
         readonly Random rand;
         double wantX,wantZ,nearX,nearZ,delay;
         readonly Opponent nearBrain=new Opponent();

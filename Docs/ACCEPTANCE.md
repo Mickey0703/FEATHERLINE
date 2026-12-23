@@ -203,3 +203,11 @@ Windows x64 独立版位于 `Builds/Release08`。Unity 6000.7.1f1 构建成功�
 - `--tour-check` 与 `--tour-restore` 均返回 0。验证本人比赛、赛后建议、进入指定训练、AI 观战、回放、跨赛季保存及损坏主档恢复。两次启动之间，2029 赛季累计第 44 场结算后的 JSON 完全相同。另用隔离档案运行 `--campus-check` 与 `--campus-restore`，均返回 0。
 - 主菜单待机动画在 181 个姿势上逐一检查衣摆一圈的 88 个顶点，测量各顶点相对骨盆坐标系初始位置的最大偏移，结果为 0.371 毫米。已复核主菜单、首站签表、观战、教练和历史页截图。此项测量只覆盖待机衣摆。
 - 独立包 ZIP 通过完整性检查，含 199 个文件。SHA-256 为 `9148311A7148B402E74CB12E86205CCA5639C000E3CB6BF355A8C9265660D404`。真人难度和多赛季经济平衡尚待试玩。
+
+## v0.9 正式版验收
+
+- Windows x64 使用 Unity 6000.7.1f1 构建。独立版测试覆盖 27 个设置项，验证 10 字母工坊姓名、单打与联机分别保存、校队与巡回赛跨进程恢复。截图存放在 Builds/Release09Checks。
+- `node Tools/build.mjs test Tests\Focused\IdentityChecks.cs` 通过 19,464 项检查，包含 19,440 组姓名、体型、球衣和装备组合。关键分覆盖 14∶11 到 14∶13、平分后再次领先、赛点、20∶20 与镜像结算。局点兑现只计入实际打过的关键分，比分牌不显示累计次序。另有 43 项好友网络与单打回归检查通过。
+- 两个 Windows 独立进程经本机中继协商 WebRTC 直连。房主为 FEATHERABC 和紫色球衣，客机为 Z 和绿色球衣。双方姓名列宽均为 157 个界面单位，双方看到的资料及球衣材质相符。比赛结束时两端均确认胜方局点兑现 2 / 2，并进入第二场。日志见 Builds/PeerRegression/identityFinal-host.log 与 identityFinal-guest.log。未进行两台电脑跨网实测。
+- 在 Windows 编辑器选择 StandaloneOSX，执行 `FeatherLine.Editor.BuildCourt.Mac`。Unity 生成 macOS 12 及以上版本的通用应用。核验主程序、UnityPlayer、Mono、Burst 与 WebRTC 在内的七个 Mach-O 文件均含 arm64 与 x86_64，ZIP 保留可执行权限。构建记录有 Windows DLSS 资源在 Mac 目标缺少脚本的提示，Mac 路径已禁用 DLSS。未使用 Developer ID 签名或公证，未做 Mac 真机启动、渲染和联机测试。
+- 两个 ZIP 的完整性检查通过。Windows 包含 199 个文件，SHA-256 为 `c3b5321861d2b476efc9f79ff4d2dc73bd978c405cb43c36dc0f882b40a05dc2`。macOS 包含 188 个文件，SHA-256 为 `ca18a56bee27a1af3c2fa70d48be065a9a06b5b652225349b891264c803ea732`。

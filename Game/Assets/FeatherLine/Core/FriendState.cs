@@ -4,7 +4,7 @@ using System.IO;
 namespace FeatherLine {
     // All snapshots are written in the receiver's frame (near athlete first).
     public sealed partial class Singles {
-        public bool ReadyHome,ReadyAway;
+        public bool ReadyHome,ReadyAway,SyncChances;
         public int Round;
         // Old clients ignore trailing bytes. Use compact trajectories and probes only after peer confirmation.
         const int FastVersion=0x334C4646;
@@ -103,6 +103,10 @@ namespace FeatherLine {
                 }
                 w.Write(f.Last.Time);Vector(w,f.Last.P);
             }
+            if(SyncChances){
+                w.Write((byte)Score.ChancesB);w.Write((byte)Score.ChancesA);
+                w.Write((byte)Score.TotalChancesB);w.Write((byte)Score.TotalChancesA);
+            }
             w.Write(FastVersion);w.Write(Acknowledged);
             return data.ToArray();
         }
@@ -111,6 +115,7 @@ namespace FeatherLine {
             int round=r.ReadInt32();
             var state=(RallyState)r.ReadByte();
             if(state!=State || round!=Round)ReadyHome=false;
+            if(round!=Round)Score.RestoreChances(0,0,0,0);
             Round=round;State=state;Timer=Bound(r.ReadDouble(),100000);
             Rally=r.ReadInt32();Longest=r.ReadInt32();LastA=r.ReadBoolean();WonA=r.ReadBoolean();
             Service=r.ReadBoolean();Reason=(Finish)r.ReadByte();
@@ -147,6 +152,8 @@ namespace FeatherLine {
                 double end=Bound(r.ReadDouble(),11);f.Path[f.Path.Count-1]=new Sample(Vector(r),f.Last.V,end);
                 Home.Path=f;Away.Path=f.Opposite();
             }
+            if(r.BaseStream.Length-r.BaseStream.Position==12)
+                Score.RestoreChances(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
             ReadVersion(r);
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();

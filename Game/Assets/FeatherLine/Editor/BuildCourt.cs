@@ -47,6 +47,7 @@ namespace FeatherLine.Editor
         }
 
         static void ConfigureUpscaling(UniversalRenderPipelineAsset pipeline){
+#if !UNITY_STANDALONE_OSX
             var config=new SerializedObject(pipeline);
             config.FindProperty("m_ScalingMode").enumValueIndex=1;
             var priority=config.FindProperty("m_UpscalerPriority");
@@ -65,6 +66,7 @@ namespace FeatherLine.Editor
                 pipeline.upscalerOptions.Add(options);
                 EditorUtility.SetDirty(pipeline);
             }
+#endif
         }
 
         // Leave the package renderer intact for competitive and standard quality.
@@ -110,6 +112,21 @@ namespace FeatherLine.Editor
             config.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        [MenuItem("FeatherLine/Build macOS Universal")]
+        public static void Mac(){
+            string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds/Mac09"));
+            Directory.CreateDirectory(folder);
+#if UNITY_STANDALONE_OSX
+            UnityEditor.OSXStandalone.UserBuildSettings.architecture=UnityEditor.Build.OSArchitecture.x64ARM64;
+#endif
+            var target=UnityEditor.Build.NamedBuildTarget.Standalone;
+            PlayerSettings.SetScriptingBackend(target,ScriptingImplementation.Mono2x);
+            var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(folder,"FeatherLine.app"),
+                BuildTarget.StandaloneOSX,BuildOptions.None);
+            if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
+            Debug.Log("MAC_BUILD_OK "+report.summary.outputPath);
+        }
+
         [MenuItem("FeatherLine/Build Windows flight court")]
         public static void Windows()
         {
@@ -121,7 +138,7 @@ namespace FeatherLine.Editor
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             PlayerSettings.bundleVersion="0.9.0";
-            string target="Tour09";
+            string target="Release09";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),

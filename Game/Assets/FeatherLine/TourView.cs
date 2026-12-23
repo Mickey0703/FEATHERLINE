@@ -154,23 +154,23 @@ namespace FeatherLine {
                 int a=t.draw[2*i],b=t.draw[2*i+1];float top=139+i*69;
                 if(i==t.MatchIndex)Edge(x+556,y+top-8,687,55,true);
                 Line(577,top,WorldTour.Round(i),18,i==t.MatchIndex?Wire:Frost);
-                Line(746,top,a<0?"待定":t.names[a],21,a==0?Ice:Ivory);
+                Line(708,top,a<0?"待定":t.names[a],18,a==0?Ice:Ivory);
                 Line(904,top,i<t.MatchIndex?t.scores[i]/10+" : "+t.scores[i]%10:"vs",19,Frost);
-                Line(1058,top,b<0?"待定":t.names[b],21,b==0?Ice:Ivory);
+                Line(995,top,b<0?"待定":t.names[b],18,b==0?Ice:Ivory);
             }
             Line(572,657,t.champions.Length==0?"首站比赛尚未结束。":"上一站冠军    "+t.champions[t.champions.Length-1],18,Ice);
         }else if(tourTab==1){
-            int[] columns={575,653,759,850,945,1044,1141};
+            int[] columns={566,621,807,885,965,1043,1120};
             string[] headers={"排名","球员","协会","打法","积分","冠军","交手胜负"};
             for(int i=0;i<columns.Length;i++)Line(columns[i],114,headers[i],17,Frost);
             var order=t.Order();
             for(int j=0;j<8;j++){
                 int i=order[j];float top=166+j*58;var ink=i==0?Wire:Ivory;
-                Line(575,top,(j+1).ToString("00"),18,ink);Line(653,top,t.names[i],20,ink);
-                Line(759,top,WorldTour.Countries[i],18,ink);
-                Line(850,top,i==0?options[5][activeCard.style]:WorldTour.Styles[i%3],17,ink);
-                Line(945,top,t.points[i].ToString(),18,ink);Line(1044,top,t.titles[i].ToString(),18,ink);
-                Line(1141,top,i==0?"-":t.wins[i]+" / "+t.losses[i],17,ink);
+                Line(columns[0],top,(j+1).ToString("00"),18,ink);Line(columns[1],top,t.names[i],17,ink);
+                Line(columns[2],top,WorldTour.Countries[i],18,ink);
+                Line(columns[3],top,i==0?options[5][activeCard.style]:WorldTour.Styles[i%3],17,ink);
+                Line(columns[4],top,t.points[i].ToString(),18,ink);Line(columns[5],top,t.titles[i].ToString(),18,ink);
+                Line(columns[6],top,i==0?"-":t.wins[i]+" / "+t.losses[i],17,ink);
             }
             Line(572,657,t.leaders.Length==0?"赛季结束后保留一半积分。":"上赛季世界第一    "+t.leaders[t.leaders.Length-1],18,Ice);
         }else if(tourTab==2){

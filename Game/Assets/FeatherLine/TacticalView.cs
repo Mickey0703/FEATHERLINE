@@ -23,7 +23,7 @@ namespace FeatherLine
                 for(int i=0;i<2;i++){
                     var p=i==0?practice:duel.Away;
                     float x=i==0?26:canvasW-288;
-                    float y=i==0?126:30;
+                    float y=i==0?126+BoardShift:30;
                     Fill(x,y,262,8,Panel);
                     Fill(x+1,y+1,(float)p.Energy*2.6f,6,i==0?Mint:Coral);
                     Fill(x+(float)p.Reserve*2.6f,y,2,8,Color.white);

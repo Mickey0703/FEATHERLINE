@@ -42,6 +42,7 @@ namespace FeatherLine {
             link=null;typingCode=false;guestShot=null;exitUntil=0;paused=false;
             Application.runInBackground=backgroundBefore;
             roomNote=reason;
+            DressForPlay();
             if(duel.Friends)Rematch(Environment.TickCount);
             Open(reason==""?Page.Home:Page.Room);
             Lobby();
@@ -51,7 +52,7 @@ namespace FeatherLine {
             if(link!=null)link.Dispose();
         }
         void OnDestroy(){CloseLink();}
-        Rect RoomRow(int i){return new Rect(canvasW/2-310,canvasH/2-96+i*76,620,64);}
+        Rect RoomRow(int i){return new Rect(canvasW/2-310,canvasH/2-96+i*62,620,55);}
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
@@ -65,7 +66,7 @@ namespace FeatherLine {
             Words(x+42,y+96,620,heading,19,Frost);
             string[] options=link==null?(typingCode?new[]{digits.PadRight(6,'_'),"加入房间","返回"}:
                 localRoom?new[]{"创建直连房间","从剪贴板加入","切换本机地址     "+addresses[adapter],"返回"}:
-                new[]{"创建房间","输入房间码","局域网直连","返回"}):
+                new[]{"创建房间","输入房间码","局域网直连","联机姓名与球衣","返回"}):
                 link.Host?new[]{relay==null?"复制邀请":"复制房间码","取消房间"}:new[]{"取消连接"};
             for(int i=0;i<options.Length;i++){
                 var r=RoomRow(i);
@@ -92,7 +93,8 @@ namespace FeatherLine {
                         if(digits.Length!=6){roomNote="请输入六位数字";return;}
                         link=new RoomRelay(digits,addresses[adapter]);typingCode=false;
                     }else if(!localRoom){
-                        if(selected==3){LeaveRoom("");return;}
+                        if(selected==4){LeaveRoom("");return;}
+                        if(selected==3){Open(Page.Settings);SwitchTab(4);selected=2;return;}
                         if(selected==2){localRoom=true;selected=0;roomNote="";return;}
                         if(selected==1){typingCode=true;digits="";selected=0;roomNote="可按 Ctrl + V 粘贴，按 Enter 加入";return;}
                         link=new RoomRelay(null,addresses[adapter]);
@@ -150,7 +152,7 @@ namespace FeatherLine {
                             if(c=='\b' && digits.Length>0)digits=digits.Substring(0,digits.Length-1);
                         }
                     }
-                    int n=link==null?(typingCode?3:4):link.Host?2:1;
+                    int n=link==null?(typingCode?3:localRoom?4:5):link.Host?2:1;
                     if(Input.GetKeyDown(KeyCode.DownArrow))selected=(selected+1)%n;
                     if(Input.GetKeyDown(KeyCode.UpArrow))selected=(selected+n-1)%n;
                     Vector3 p=Input.mousePosition;
@@ -190,6 +192,7 @@ namespace FeatherLine {
                 }
                 else duel.Mirror(packet);
             }
+            if(!kitConfirmed && kitAttempts<8 && NowUI>=retryKitAt)SendCard();
             if(!peerSeen){
                 if(!received)return;
                 peerSeen=true;
@@ -248,6 +251,7 @@ namespace FeatherLine {
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);
                 UpdateRally(dt,h,v,sprint);
                 if(previous!=practice.Path || before!=duel.State || changed || jump || NowUI>=nextPacket){
+                    duel.SyncChances=gotKit;
                     var snapshot=duel.Snapshot();
                     link.Send(snapshot);nextPacket=NowUI+cadence;
                     if(probeRoom && previous!=practice.Path && practice.Path!=null && duel.Points==0)

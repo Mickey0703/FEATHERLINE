@@ -13,6 +13,7 @@ namespace FeatherLine {
                 Check(pipe!=null,"URP");
                 bool restore=Array.IndexOf(Environment.GetCommandLineArgs(),"--settings08-load")>=0;
                 if(restore){
+                    Check(NameChoice(24)=="WWWWWWWWWW" && NameChoice(26)=="Z" && KitChoice(27)==4,"identity restore");
                     Check(quality==3 && scaleIndex==1 && samples==2 && shadows==1 && extraShadow && occlusion &&
                         !sync && cap==0 && volume==4 && adaptive && aimMode==2 && hints[6],"restore");
                     Check(pipe.msaaSampleCount==4 && Mathf.Abs(pipe.renderScale-.85f)<.001f && pipe.shadowDistance==18,"URP restore");
@@ -34,15 +35,15 @@ namespace FeatherLine {
                         Check(Choice(id)>=0 && Choice(id)<CountFor(id) && !String.IsNullOrEmpty(SettingHint(id)),"value "+id);
                         PaintUI();count++;
                         foreach(char c in SettingHint(id))Check(ui.HasCharacter(c),"font "+c);
-                        if(id<2 || id==15 || Locked(id))continue;
+                        if(id<2 || id==15 || id==24 || id==26 || Locked(id))continue;
                         int n=Choice(id);Change(id,1);Check(Choice(id)==(n+1)%CountFor(id),"step "+id);
                         Change(id,-1);Check(Choice(id)==n,"reverse "+id);
                     }
                     if(t==3){Preset(2);ApplyOptions(false);}
                     instantKeys=true;selected=t==3?3:t==0?0:1;Capture("Tab"+t);
                 }
-                Check(count==23,"rows");
-                SwitchTab(-1);Check(tab==3,"previous tab");SwitchTab(4);Check(tab==0,"next tab");
+                Check(count==27,"rows");
+                SwitchTab(-1);Check(tab==4,"previous tab");SwitchTab(5);Check(tab==0,"next tab");
                 Set(22,1);Check(Locked(21) && QualitySettings.vSyncCount==1,"sync");Set(22,0);
                 Set(21,0);Set(4,4);Set(14,1);Set(13,2);Set(11,1);
                 Set(2,0);Check(pipe.msaaSampleCount==1 && !occlusion && !extraShadow,"fast");
@@ -54,7 +55,47 @@ namespace FeatherLine {
                     if(Rebuilt)Check(Locked(17) && Locked(18) && pipe.msaaSampleCount==1,"reconstruction");
                     Set(15,0);
                 }
+                SwitchTab(4);
+                BeginName(24);ReadName("wwwWWwwwwW1x");ConfirmName();
+                BeginName(26);ReadName("z");ConfirmName();Set(27,4);Set(25,3);
+                Check(PlayerTag=="WWWWWWWWWW" && Look.kit==2 && human.Wears(Look),"single kit");
+                Check(PlayerLook(true,false).tag=="Z" && PlayerLook(true,true).kit==3,"online kit");
+                Check(ScoreNameWidth("Z")>NameWidth("III"),"name width");
+                Capture("Identity09");
                 SelectItem(12);Check(page==Page.Home,"back");
+                Begin(true);Capture("LongScore");
+                bool reduced=quiet;quiet=false;
+                var score=duel.Score;
+                for(int i=0;i<12;i++){score.Point(true);score.Point(false);}
+                score.Point(true);score.Point(true);
+                demoClock=1;PaintUI();demoClock=1.08f;Capture("PointOpening");
+                demoClock=1.4f;Capture("TwoGamePoints");
+                score.Point(false);demoClock=2;PaintUI();demoClock=2.4f;Capture("SecondPoint");
+                score.Point(false);demoClock=3;PaintUI();demoClock=3.3f;PaintUI();
+                Check(BoardShift<.01f,"point retract");
+                for(int i=0;i<6;i++){score.Point(true);score.Point(false);}
+                quiet=true;Capture("Deciding");
+                Check(visiblePoint=="DECIDING POINT","cap");
+                score.Point(true);score.NextGame();
+                for(int i=0;i<11;i++){score.Point(true);score.Point(false);}
+                score.Point(true);score.Point(true);score.Point(true);
+                duel.Games.Add(new Singles.GameScore(21,20));Capture("ThreeMatchPoints");
+                score.Point(false);Capture("TwoMatchPoints");
+                score.Point(false);Capture("MatchPoint");
+                quiet=reduced;demoClock=-1;
+                Rematch(76);bool gameShot=false;
+                for(int i=0;i<150000 && duel.State!=RallyState.Final;i++){
+                    if(duel.State==RallyState.Serve && duel.Score.AServes)duel.Input(Shot.Clear,1,5);
+                    if(duel.State==RallyState.BetweenGames && duel.Timer>1.2 && !gameShot){
+                        Present(true);Capture("GameStats");gameShot=true;
+                    }
+                    if(duel.BreakSeconds>0 && duel.Timer>1.25)duel.SkipBreak();
+                    duel.Step(0,0,false);
+                }
+                Check(gameShot && duel.State==RallyState.Final,"game summary");
+                for(int k=0;k<130;k++)duel.Step(0,0,false);
+                Present(true);Capture("FinalStats");
+                Open(Page.Home);
                 SelectItem(5);studioRow=6;Capture("Studio08");
                 Open(Page.Pause);SelectItem(3);SelectItem(12);Check(page==Page.Pause && paused,"pause");
                 instantKeys=true;Capture("Pause08");
