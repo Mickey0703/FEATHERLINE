@@ -43,21 +43,34 @@ namespace FeatherLine
                 Words((canvasW-w)*.5f,canvasH-145,w,message,19,Mint,TextAnchor.MiddleCenter);
             }
         }
-        void EnterFilm(){
-            viewing=true;freezeFilm=false;
+        bool coachReview;
+        void EnterFilm(bool coach=false){
+            var f=duel.Film;
+            coachReview=coach;viewing=true;freezeFilm=false;
+            f.Select(coach?f.Suggest():f.Total-1);
             playhead=System.Math.Max(0,duel.Film.Duration-4.5);
             ShowFrame();
         }
         void LeaveFilm(){
-            viewing=false;lastMouse=Input.mousePosition;Present(true);
+            duel.Film.Select(duel.Film.Total-1);coachReview=false;viewing=false;lastMouse=Input.mousePosition;Present(true);
         }
         bool FilmInput(){
             if(!singles||lab||page!=Page.Play)return false;
             if(!viewing){
-                if(!Input.GetKeyDown(KeyCode.V)||duel.Film.Count==0)return false;
-                EnterFilm();return true;
+                bool coach=!watching && Input.GetKeyDown(KeyCode.C);
+                if((!coach && !Input.GetKeyDown(KeyCode.V)) || duel.Film.Count==0)return false;
+                if(duel.State==RallyState.Final && ((touring && tour.serial==tourMatch)||(campusPlay && season.week==fixtureWeek)))return false;
+                EnterFilm(coach);return true;
             }
             if(Input.GetKeyDown(KeyCode.V)||Input.GetKeyDown(KeyCode.Escape)){LeaveFilm();return true;}
+            var film=duel.Film;
+            if(!watching && Input.GetKeyDown(KeyCode.C)){EnterFilm(!coachReview);return true;}
+            int step=Input.GetKeyDown(KeyCode.UpArrow)?-1:Input.GetKeyDown(KeyCode.DownArrow)?1:0;
+            if(step!=0){
+                film.Select(coachReview?film.NextExample(step):(film.Selected+film.Total+step)%film.Total);
+                freezeFilm=false;playhead=0;
+            }
+            if(coachReview && duel.State==RallyState.Final && Input.GetKeyDown(KeyCode.T)){CoachTraining();return true;}
             if(Input.GetKeyDown(KeyCode.Space)){
                 if(playhead>=duel.Film.Duration){playhead=0;freezeFilm=false;}
                 else freezeFilm=!freezeFilm;
@@ -67,6 +80,11 @@ namespace FeatherLine
             if(!freezeFilm)playhead+=Time.unscaledDeltaTime*.5;
             playhead=System.Math.Max(0,System.Math.Min(duel.Film.Duration,playhead));
             ShowFrame();return true;
+        }
+        void CoachTraining(){
+            var drill=duel.Film.Current.drill;LeaveFilm();
+            if(touring)LeaveTour();else if(campusPlay){campusPlay=false;LeaveCampus();}
+            Begin(false);SetDrill(drill);
         }
         void ShowFrame(){
             var snap=duel.Film.At(playhead);
@@ -84,19 +102,31 @@ namespace FeatherLine
             var f=duel.Film;var current=f.At(playhead);
             float w=canvasW,h=canvasH;
             Fill(26,24,373,78,Panel);Fill(26,24,5,78,Mint);
-            Words(47,32,327,"上一分    /    0.5×    /    第 "+current.Rally+" 拍",21,Mint);
+            Words(47,32,327,"第 "+(f.Selected+1)+" / "+f.Total+" 分    0.5×    第 "+current.Rally+" 拍",21,Mint);
             var hitter=current.A.Phase==Stage.Returning?current.A:current.B;
             string action=current.Rally==1?"发球":StrokeName(hitter);
-            Words(47,67,338,(hitter==current.A?"玩家":"电脑")+"   "+(hitter.Deceived?"变招 · ":"")+action+
+            Words(47,67,338,(hitter==current.A?PlayerTag:FriendTag)+"   "+(hitter.Deceived?"变招 · ":"")+action+
                 "    "+hitter.Contact.Y.ToString("F2")+" m",16,Color.white);
-            Meter(current.A,26,110,"玩家",Mint);
-            Meter(current.B,w-248,24,"电脑",Coral);
+            Meter(current.A,26,110,PlayerTag,Mint);
+            Meter(current.B,w-248,24,FriendTag,Coral);
             Fill(0,h-129,w,129,Panel);
             Fill(35,h-128,w-70,4,Secondary);
             Fill(35,h-128,(w-70)*(float)(playhead/System.Math.Max(.001,f.Duration)),4,Mint);
-            Words(0,h-110,w,f.Explanation,23,Color.white,TextAnchor.MiddleCenter);
+            var p=f.Current;
+            string why=watching?(p.won?PlayerTag:FriendTag)+" 得分":f.Explanation;
+            Words(0,h-110,w,"第 "+p.game+" 局   "+p.a+" : "+p.b+"    "+why,22,Color.white,TextAnchor.MiddleCenter);
+            if(coachReview){
+                Fill(0,h-203,w,74,Panel);
+                string note=p.won?"本场尚未丢分。回看这次得分，留意击球前的站位。":
+                    p.drill==Drill.Corners?"来球落地前没能到位。击球后先回中，再向落点移动。":
+                    p.drill==Drill.Short?"回球下网。试着在更高的位置触球，给球留出过网高度。":
+                    p.drill==Drill.Deep?"回球出界。把目标移到边线或底线以内，留出余量。":
+                    "检查发球方向和挥拍时机，提前准备好下一拍。";
+                string sample=p.won?"":"全场 "+f.Total+" 分中，有 "+f.Samples(p.drill)+" 分因同类问题丢失。";
+                Words(0,h-184,w,"教练建议    "+sample+note,19,Wire,TextAnchor.MiddleCenter);
+            }
             string status=playhead>=f.Duration?"空格 重播":freezeFilm?"空格 继续":"空格 暂停";
-            Words(0,h-56,w,levels[f.PlayedLevel]+"       "+status+"       ← → 拖动       V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
+            Words(0,h-56,w,status+"     ← → 拖动     ↑ ↓ "+(coachReview?"同类回合":"切换回合")+(watching?"":coachReview?"     C 全部回合":"     C 教练建议")+(coachReview && duel.State==RallyState.Final?"     T 练习"+drills[(int)p.drill]:"")+"     V 返回比赛",17,Frost,TextAnchor.MiddleCenter);
         }
     }
 }

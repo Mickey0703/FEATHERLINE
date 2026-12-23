@@ -23,7 +23,7 @@ namespace FeatherLine
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,Adaptive=adaptive};
+            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,Adaptive=adaptive && !watching};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -43,7 +43,7 @@ namespace FeatherLine
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){Difficulty=OpponentLevel,Adaptive=adaptive};
+            duel=new Singles(true,seed){Difficulty=OpponentLevel,Adaptive=adaptive && !watching};
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -89,6 +89,11 @@ namespace FeatherLine
                 return;
             }
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
+            if(watching){
+                if(Input.GetKeyDown(KeyCode.X))watchSpeed=watchSpeed==1?2:watchSpeed==2?4:1;
+                if(Input.GetKeyDown(KeyCode.Return) && duel.BreakSeconds>0)duel.SkipBreak();
+                UpdateRally(Math.Min(.05,Time.unscaledDeltaTime)*watchSpeed,0,0,false);return;
+            }
             if(Input.GetKeyDown(KeyCode.H))assists=!assists;
             if(Input.GetKeyDown(KeyCode.Return)){
                 if(duel.State==RallyState.Serve)Hit(Shot.Clear);
@@ -109,7 +114,8 @@ namespace FeatherLine
             while(lag>=Practice.Tick){
                 int rally=duel.Rally;
                 var state=duel.State;
-                duel.Step(h,f,sprint);lag-=Practice.Tick;
+                if(watching)duel.SpectateStep(tour.Level(nearId,farId),nearId%3);else duel.Step(h,f,sprint);
+                lag-=Practice.Tick;
                 if(duel.Rally>rally){
                     if(!verify){
                         if(duel.Service)speaker.PlayOneShot(launch,.72f);
@@ -158,16 +164,20 @@ namespace FeatherLine
                 Fill(0,0,w,h,new Color(0,.03f,.02f,.54f));
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,106,3,Mint);
-                Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 "+FriendTag),26,white,TextAnchor.MiddleCenter);
+                Words(left,top+19,588,watching?(s.GamesA==2?PlayerTag:FriendTag)+" 获胜":s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+76,588,watching?PlayerTag+"     /     "+FriendTag:"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 "+FriendTag),26,white,TextAnchor.MiddleCenter);
                 for(int j=0;j<duel.Games.Count;j++){
                     var result=duel.Games[j];
                     FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
                 }
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+276,588,campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Ivory,TextAnchor.MiddleCenter);
+                if(!duel.Friends)Words(left,top+250,588,watching?"V 回看比赛":"C 教练建议     V 逐分回放",17,Ice,TextAnchor.MiddleCenter);
+                Words(left,top+289,588,touring?(saveFailed?"保存失败，按 Enter 重试":"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单",20,Ivory,TextAnchor.MiddleCenter);
                 return;
+            }
+            if(watching){
+                Type(w-514,25,484,45,"观战   "+watchSpeed+"×    X 变速    Tab 换机位    V 回放",18,ui,Ice,TextAnchor.MiddleRight);return;
             }
             if(serve && s.A+s.B==0 && duel.Timer<3){
                 string opening="第 "+duel.Number+" 局    "+(s.AServes?"左键 / J   发短球      右键 / K   发高远球":duel.Friends?"好友发球":"电脑发球");

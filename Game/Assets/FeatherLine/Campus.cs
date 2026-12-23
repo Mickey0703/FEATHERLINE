@@ -11,7 +11,7 @@ namespace FeatherLine
         int fixtureWeek,fixtureRival,campusRow;
         string campusNotice="",checkFolder;
         string SeasonPath=>Path.Combine(checkFolder??Application.persistentDataPath,"campus-"+activeSlot+".json");
-        int OpponentLevel=>campusPlay?Mathf.Clamp(difficulty+(season.Strength(fixtureRival)-1)/2,0,4):difficulty;
+        int OpponentLevel=>touring?(watching?tour.Level(farId,nearId):Mathf.Clamp(difficulty+tour.Level(farId,0)-2,0,4)):campusPlay?Mathf.Clamp(difficulty+(season.Strength(fixtureRival)-1)/2,0,4):difficulty;
         string CampusPrompt=>saveFailed?"保存失败    Enter 重试":"已保存    Enter 返回周历";
         CampusSeason ReadSeason(string path){
             if(!File.Exists(path))return null;
@@ -83,7 +83,7 @@ namespace FeatherLine
             return true;
         }
         bool Offer=>season!=null && season.week>=3 && season.week<=5 && season.sponsor==0;
-        int CampusRows=>blockedSlot?1:season==null?5:season.Done?3:season.week==1?4:Offer?8:6;
+        int CampusRows=>blockedSlot?1:season==null?5:season.Done?(season.pro?4:3):season.week==1?4:Offer?8:6;
         WeekAction FirstAction=>season.week==1?WeekAction.Test:WeekAction.Match;
         void CampusAction(int i){
             int end=CampusRows-1;
@@ -95,6 +95,7 @@ namespace FeatherLine
                 if(i==3)setupRetire=!setupRetire;
                 return;
             }
+            if(season.Done && season.pro && i==0){LeaveCampus();EnterTour();return;}
             if(i==end-1){
                 var previous=ReadSeason(SeasonPath+".bak");
                 if(previous==null){campusNotice="暂无有效备份";return;}

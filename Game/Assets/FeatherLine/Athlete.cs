@@ -209,11 +209,7 @@ namespace FeatherLine
             warmup.Z=-3.47;
             warmup.X=.68;
             warmup.Swing=2;
-            Pose(warmup);
-            body.localRotation*=Quaternion.Euler(-6+2*Mathf.Sin(t*6),10*Mathf.Sin(t*2),-3);
-            head.localRotation=Quaternion.Euler(-7,20+12*Mathf.Sin(t*2),3);
-            model?.Fit();
-            body.localPosition+=Vector3.up*.008f*Mathf.Sin(t*6);
+            Pose(warmup,idleTime:t);
         }
         public void BodyShadow(Vector4[] data,int index){
             bool visible=root.gameObject.activeInHierarchy;
@@ -225,7 +221,7 @@ namespace FeatherLine
         }
         public Vector3 SweetSpot=>racket.position+racket.up*.52f;
         public Quaternion RacketRotation=>racket.rotation;
-        public void Pose(Practice m,bool serving=false,float until=10,Vector3 outgoing=default)
+        public void Pose(Practice m,bool serving=false,float until=10,Vector3 outgoing=default,float? idleTime=null)
         {
             var pos=new Vector3((float)m.X,(float)m.Height,(float)m.Z);
             root.localPosition=(away||Remote)?new Vector3(-pos.x,pos.y,-pos.z):pos;
@@ -243,9 +239,16 @@ namespace FeatherLine
             hip.localPosition=hips; hip.localRotation=Quaternion.Euler(0,yaw*.54f-stroke.extend*8,0);
             body.localPosition=hips+Vector3.up*.093f;
             body.localRotation=Quaternion.Euler(13-prep*22+v.z*2+25*crouch+absorb*8+stroke.weight*Ease(stroke.time/.18f)*12,yaw,-v.x*2+stroke.extend*stroke.high*14);
+            // Solve neck, sleeves and jersey from the same final chest transform.
+            if(idleTime.HasValue){
+                float t=idleTime.Value,breath=Mathf.Sin(t*6);
+                body.localRotation*=Quaternion.Euler(-6+.45f*breath,2.5f*Mathf.Sin(t*2),-3);
+                body.localPosition+=Vector3.up*.0025f*breath;
+            }
             neck.localPosition=body.localPosition+body.localRotation*Vector3.up*.50f;
             head.localPosition=neck.localPosition+new Vector3(0,away?.167f:.133f,.028f);
             head.localRotation=Quaternion.Euler(-24*prep-13*stroke.high*stroke.extend,yaw*.17f+stroke.weight*stroke.yaw*.31f,0);
+            if(idleTime.HasValue)head.localRotation=Quaternion.Euler(-7,20+9*Mathf.Sin(idleTime.Value*2),3);
             for(int i=0;i<2;i++){
                 var l=limbs[i];int sign=i*2-1;
                 float cycle=Mathf.Repeat(phase/(2*Mathf.PI)+i*.5f,1);

@@ -205,7 +205,7 @@ namespace FeatherLine
             if(m.Challenge){ChallengeHud(m);return;}
             Color lime=new Color32(195,251,75,255),dim=new Color32(186,205,198,255),bg=new Color32(7,21,17,228);
             Fill(24,23,292,86,bg);Fill(24,23,5,86,lime);
-            Words(44,30,265,"FeatherLine    /    08",17,lime);
+            Words(44,30,265,"FeatherLine    /    09",17,lime);
             Words(44,58,260,drills[(int)m.Mode]+"    "+(broadcast?"转播视角":"跟随视角"),21,Color.white);
             Fill(w-340,23,316,86,bg);
             string[] labels={"回球入界","连续入界","最佳连击"};

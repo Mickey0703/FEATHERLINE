@@ -54,6 +54,7 @@ namespace FeatherLine {
         if(p==null)return;
         bool normal=link!=null || (singles && duel!=null && duel.Friends);
         p.PowerFactor=normal?1:activeCard.Power;p.CostFactor=normal?1:activeCard.Cost;p.MovementFactor=normal?1:activeCard.Pace;
+        if(touring && !watching)p.PowerFactor*=1+tour.skill*.004;
         if(campusPlay){p.PowerFactor*=1+season.skill*.004;p.CostFactor*=1+season.fatigue*.003;}
     }
     void EnterStudio(){

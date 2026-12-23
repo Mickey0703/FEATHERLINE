@@ -14,6 +14,7 @@ namespace FeatherLine
             if(i==CampusRows-2)return confirmRestore?"确认恢复备份":"恢复上次备份";
             if(i==CampusRows-3)return "手动保存";
             if(i==0){
+                if(s.Done && s.pro)return "进入国际巡回赛";
                 if(s.week==1)return "开始测试    /    "+options[9][activeCard.drill]+"    10 球";
                 if(!s.CanPlay)return s.injured?"受伤休整":s.week==10?"未获选拔资格":"本周没有比赛";
                 return (s.Trial && s.week!=2?"主力复选":"参赛")+"   "+CampusSeason.Names[s.Rival]+

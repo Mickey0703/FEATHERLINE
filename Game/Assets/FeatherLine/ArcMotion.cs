@@ -5,7 +5,7 @@ namespace FeatherLine
     public sealed partial class CourtView
     {
         readonly float[] focusFrom=new float[16],focusAt=new float[16],focusTo=new float[16];
-        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f,.25f};
+        readonly float[] rowDelay={0,.05f,.095f,.134f,.167f,.197f,.227f,.25f,.27f};
         bool instantKeys,quiet;
         float demoClock=-1;
         float NowUI=>demoClock<0?Time.unscaledTime:demoClock;
@@ -73,10 +73,10 @@ namespace FeatherLine
                 float trail=quiet||instantKeys||selected!=i?1:Response((NowUI-selectedAt)/.3f,.2f,.6f,.47f,1);
                 Art(gleam,x+(w-97)*trail,y+2,96,h-6,Alpha(Color.white,.13f*Mathf.Sin(trail*Mathf.PI)*f));
             }
-            int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?14:i==7?4:i;
+            int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?14:i==7?7:i==8?4:i;
             float offset=quiet?0:9*f;
             Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Wire,f),enter));
-            string name=guide?"返回":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i];
+            string name=guide?"返回":touring && i==4?"返回巡回赛":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i];
             Type(x+73+offset,y,285,h,name,26,ui,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
             if(f>0)Type(x+w-48,y-2,36,h,"›",34,ui,Alpha(Wire,f*enter));
         }

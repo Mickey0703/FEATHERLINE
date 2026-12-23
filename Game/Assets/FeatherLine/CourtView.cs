@@ -111,6 +111,7 @@ namespace FeatherLine
             StartUI();
             InitRoster(args);
             InitCampusCheck(args);
+            InitTourCheck(args);
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
@@ -180,9 +181,9 @@ namespace FeatherLine
             if(page==Page.Room || link!=null){RoomUpdate();return;}
             if(!verify && FilmInput())return;
             if(UIInput())return;
-            if(!campusPlay && Input.GetKeyDown(KeyCode.F2))SwitchLab();
+            if(!touring && !campusPlay && Input.GetKeyDown(KeyCode.F2))SwitchLab();
             if(!lab){
-                if(!verify && !campusPlay && Input.GetKeyDown(KeyCode.F1))SetSingles(!singles);
+                if(!verify && !touring && !campusPlay && Input.GetKeyDown(KeyCode.F1))SetSingles(!singles);
                 if(singles)PlaySingles();else Train();
                 return;
             }

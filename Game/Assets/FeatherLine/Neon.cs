@@ -10,7 +10,7 @@ namespace FeatherLine {
         Page previousMenu;
         float focusStart,lastTick=-1;
         void MenuFocus(){
-            int row=page==Page.Studio?studioRow:page==Page.Campus?campusRow:page==Page.Settings?tab*32+selected:selected;
+            int row=page==Page.Tour?tourRow:page==Page.Studio?studioRow:page==Page.Campus?campusRow:page==Page.Settings?tab*32+selected:selected;
             if(previousMenu==page && lastFocus==row)return;
             if(previousMenu==page && !verify && page!=Page.Play && Time.unscaledTime-lastTick>.075f){
                 speaker.PlayOneShot(dropSound,.095f);lastTick=Time.unscaledTime;

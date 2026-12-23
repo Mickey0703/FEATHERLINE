@@ -49,7 +49,7 @@ namespace FeatherLine {
             float top=y+48*i;
             Fill(x,top,7,48,i==0?new Color32(50,123,255,255):new Color32(245,66,37,255));
             Type(x+22,top-1,68,48,i==0?(exhibition?"WU":PlayerTag):(exhibition?"LIN":FriendTag),!exhibition && (i==0?PlayerTag:FriendTag).Length>3?23:29,brand,Color.white);
-            Type(x+91,top,63,48,"CHN",24,codeFont,Color.white);
+            Type(x+91,top,63,48,touring && !exhibition?WorldTour.Countries[i==0?nearId:farId]:"CHN",24,codeFont,Color.white);
             Block<RawImage>(x+166,top+17,14,14,!lastComplete && server==i?GameGold:Color.clear).texture=serveDot;
         }
         for(int j=0;j<=previous;j++){
