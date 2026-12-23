@@ -175,3 +175,12 @@ Windows x64 独立程序位于 Builds/Training。通过参数 `--training-test` 
 - [x] 连续三场无崩溃、卡死或重复计分。高速过网采用步内交点判定。
 - [ ] 真人检查极限救球、起跳落地和快速转向时有无动作穿插，试听合成音效。
 - [x] 构建与验证日志包括 preview-tests.log、PreviewBuild.log、Performance.log、Restored.log、Match04.log 和 Training04.log。Unity 访问令牌刷新与 D3D12 调试队列提示未影响独立构建和自动测试。
+
+## v0.8 校队生涯本地验收
+
+2026-12-23，在 Unity 6000.7.1f1 上构建 Windows x64 独立版。程序为 `Builds/Campus/FeatherLine.exe`。
+
+- `node Tools/build.mjs test Tests\Focused\CampusChecks.cs` 通过 100 个种子的赛季模拟及未晋级分支。覆盖选拔失利、复选、赞助、重复结算、联赛积分、缺赛、收支和康复。
+- 依次启动独立版并传入 `--campus-check` 和 `--campus-restore`。两次退出码均为 0。第 5 周保存和读取的 JSON 完全一致，余额 530、疲劳 72、积分 3，球员 YAN 的装备、对手状态和交锋记录一致。
+- 落点测试实际完成 10 球，队内选拔通过单打引擎逐步模拟至 0 比 2。后续轮次向结算逻辑传入预设比分，最终联赛 9 分，职业选拔通过。验证了手动保存保留上一周备份、回滚再恢复、主档损坏时读取备份以及退出后普通单打属性恢复。
+- 日志位于 Builds/Campus-build.log、Builds/campus-check.log 和 Builds/campus-restore.log，截图位于 Builds/CampusChecks。两次运行均有 D3D12 调试信息队列查询提示，未中断画面采集或测试。整季真人操作体验与平衡性待试玩。

@@ -9,7 +9,7 @@ namespace FeatherLine
 {
     public sealed partial class CourtView
     {
-        enum Page { Play,Home,Settings,Help,Pause,Room,Studio }
+        enum Page { Play,Home,Settings,Help,Pause,Room,Studio,Campus }
         Page page,back;
         int selected,quality=1,sizeIndex=1,difficulty=1,volume=7;
         bool full,profileTest,adaptive;
@@ -36,7 +36,7 @@ namespace FeatherLine
         static readonly Color InkBlack=new Color32(7,20,20,255);
         static readonly Color Solid=new Color32(12,15,29,248);
         static readonly Color Hairline=new Color32(145,194,162,65);
-        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","球员工坊","退出游戏"};
+        readonly string[] homeOptions={"单打比赛","自由训练","操作指南","设置","好友对战","球员工坊","校队生涯","退出游戏"};
         readonly string[] pauseOptions={"继续","重新开始","操作指南","设置","返回主菜单"};
         string pref="fl67.";
         void StartUI()
@@ -84,7 +84,7 @@ namespace FeatherLine
             }
             QualitySettings.vSyncCount=0;Application.targetFrameRate=quality==0?144:120;
             AudioListener.volume=volume*.1f;
-            if(duel!=null){duel.Difficulty=difficulty;duel.Adaptive=adaptive;}
+            if(duel!=null){duel.Difficulty=OpponentLevel;duel.Adaptive=adaptive;}
             if(resize)Screen.SetResolution(sizes[sizeIndex].x,sizes[sizeIndex].y,
                 full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         }
@@ -147,7 +147,7 @@ namespace FeatherLine
             if(feature){FeatureScore();}
             else if(viewing){FilmHud();}
             else if(!lab){
-                if(page==Page.Studio)StudioPanel();else if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
+                if(page==Page.Campus)CampusPanel();else if(page==Page.Studio)StudioPanel();else if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
                 else if(singles)MatchHud();else TrainingHud();
                 if(page==Page.Play && (!singles || duel.BreakSeconds==0)){Coach();AimMap();TacticalHud();}
             }
@@ -177,10 +177,10 @@ namespace FeatherLine
             rig.gameObject.SetActive(true);
             if(game!=singles)SetSingles(game);
             feeder.gameObject.SetActive(!game);opponent.root.gameObject.SetActive(game);
-            if(game)Rematch(Environment.TickCount);else SetDrill(Drill.Centre);
+            if(game)Rematch(campusPlay?season.seed^fixtureWeek:Environment.TickCount);else SetDrill(campusPlay?(Drill)(3+activeCard.drill):Drill.Centre);
             Open(Page.Play);
         }
-        int Rows {get{return page==Page.Settings?16:page==Page.Help?1:page==Page.Home?7:5;}}
+        int Rows {get{return page==Page.Settings?16:page==Page.Help?1:page==Page.Home?homeOptions.Length:5;}}
         Rect Row(int i){
             float y=canvasH*.5f;
             if(page==Page.Help)return new Rect(88,y+277,292,58);
@@ -193,7 +193,7 @@ namespace FeatherLine
                 }
                 return new Rect(left+599,y-222+(i-5)*61,541,55);
             }
-            return page==Page.Home?new Rect(88,y-115+i*62,439,57):new Rect(88,y-94+i*75,439,67);
+            return page==Page.Home?new Rect(88,y-115+i*56,439,51):new Rect(88,y-94+i*75,439,67);
         }
         void Change(int i,int delta){
             switch(i){
@@ -218,16 +218,19 @@ namespace FeatherLine
             if(page==Page.Help){Open(back);return;}
             switch(i){
                 case 0:if(page==Page.Pause)Open(Page.Play);else Begin(true);break;
-                case 1:Begin(page==Page.Pause && singles);break;
+                case 1:if(campusPlay){StartFixture();break;}Begin(page==Page.Pause && singles);break;
                 case 2:Open(Page.Help);break;
                 case 3:Open(Page.Settings);break;
-                case 4:if(page==Page.Pause)Open(Page.Home);else ShowRoom();break;
+                case 4:if(campusPlay)BackToCalendar();else if(page==Page.Pause)Open(Page.Home);else ShowRoom();break;
                 case 5:EnterStudio();break;
-                case 6:Application.Quit();break;
+                case 6:EnterCampus();break;
+                case 7:Application.Quit();break;
             }
         }
         bool UIInput(){
             if(verify)return true;
+            if(page==Page.Campus){CampusInput();return true;}
+            if(campusPlay && page==Page.Play && CampusFinished())return true;
             if(page==Page.Studio){StudioInput();return true;}
             if(page==Page.Play){
                 if(lab)return false;
@@ -242,7 +245,7 @@ namespace FeatherLine
                 if(page==Page.Pause)Open(Page.Play);else if(page!=Page.Home)Open(back);
                 return true;
             }
-            if(page==Page.Pause && Input.GetKeyDown(KeyCode.R)){Begin(singles);return true;}
+            if(page==Page.Pause && Input.GetKeyDown(KeyCode.R)){if(campusPlay)StartFixture();else Begin(singles);return true;}
             int step=Input.GetKeyDown(KeyCode.UpArrow)?-1:Input.GetKeyDown(KeyCode.DownArrow)?1:0;
             if(step!=0){
                 instantKeys=true;

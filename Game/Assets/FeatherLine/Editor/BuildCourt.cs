@@ -120,8 +120,8 @@ namespace FeatherLine.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="0.7.0";
-            string target="SuperResolution";
+            PlayerSettings.bundleVersion="0.8.0";
+            string target="Campus";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),

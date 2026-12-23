@@ -5,7 +5,7 @@ namespace FeatherLine {
         PlayerCard remoteCard;
         Figure cpuFigure,friendFigure;
         float cardTime;
-        string FriendTag=>remoteCard?.tag??"LIN";
+        string FriendTag=>campusPlay?CampusSeason.Names[fixtureRival]:remoteCard?.tag??"LIN";
 
         // Nine bytes so earlier clients can ignore the unknown control message.
         // Only cosmetic indices are exchanged. Never send stats or local saves.

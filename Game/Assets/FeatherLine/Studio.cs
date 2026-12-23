@@ -54,6 +54,7 @@ namespace FeatherLine {
         if(p==null)return;
         bool normal=link!=null || (singles && duel!=null && duel.Friends);
         p.PowerFactor=normal?1:activeCard.Power;p.CostFactor=normal?1:activeCard.Cost;p.MovementFactor=normal?1:activeCard.Pace;
+        if(campusPlay){p.PowerFactor*=1+season.skill*.004;p.CostFactor*=1+season.fatigue*.003;}
     }
     void EnterStudio(){
         Open(Page.Studio);studioRow=0;slot=activeSlot;draft=LoadCard(slot);
@@ -201,12 +202,12 @@ namespace FeatherLine {
         float w=canvasW,h=canvasH;
         Fill(26,22,320,86,Panel);Fill(26,22,4,86,Mint);
         Words(44,32,280,drills[(int)p.Mode]+"    "+Math.Max(1,p.Attempts)+" / 10",21,Mint);
-        Words(44,69,290,"命中  "+p.Targets+"     连中  "+p.Chain+"     纪录  "+PlayerPrefs.GetInt(RecordKey,0),16,Color.white);
+        Words(44,69,290,"命中  "+p.Targets+"     连中  "+p.Chain+(campusPlay?"     校队测试":"     纪录  "+PlayerPrefs.GetInt(RecordKey,0)),16,Color.white);
         if(p.Complete){
             Fill(w/2-256,h/2-124,512,248,Solid);
             Type(w/2-256,h/2-112,512,52,drills[(int)p.Mode]+"   /   完成",24,ui,Color.white,TextAnchor.MiddleCenter);
             Type(w/2-256,h/2-62,512,84,p.Targets+" / 10",56,brand,Mint,TextAnchor.MiddleCenter);
-            Type(w/2-256,h/2+23,512,38,"最长连中   "+p.BestChain+"      最佳成绩   "+PlayerPrefs.GetInt(RecordKey,0),19,ui,Cyan,TextAnchor.MiddleCenter);
+            Type(w/2-256,h/2+23,512,38,"最长连中   "+p.BestChain+(campusPlay?"      校队测试":"      最佳成绩   "+PlayerPrefs.GetInt(RecordKey,0)),19,ui,Cyan,TextAnchor.MiddleCenter);
         }else if(p.Phase!=Stage.Rest){
             Vector2 Corner(int k){
                 var v=eye.WorldToScreenPoint(new Vector3((float)p.Goal.X+(k==0||k==3?-.90f:.90f),.02f,(float)p.Goal.Z+(k<2?-.88f:.88f)));
@@ -219,7 +220,7 @@ namespace FeatherLine {
         }
         string label=p.Complete?"R 再来一轮":p.Phase==Stage.Rest?(p.OnTarget?"命中":"未命中"):"目标   "+(p.Goal.X<0?"左":"右")+(p.Goal.Z>3?"后场":"前场");
         Fill(w/2-314,h-84,628,52,Panel);
-        Type(w/2-314,h-84,628,52,label+"       4 后场    5 网前    6 长短交替    1 自由训练",18,ui,Color.white,TextAnchor.MiddleCenter);
+        Type(w/2-314,h-84,628,52,campusPlay?(p.Complete?CampusPrompt:"校队测试    "+label):label+"       4 后场    5 网前    6 长短交替    1 自由训练",18,ui,Color.white,TextAnchor.MiddleCenter);
     }
     System.Collections.IEnumerator StudioProbe(bool restore){
         yield return null;

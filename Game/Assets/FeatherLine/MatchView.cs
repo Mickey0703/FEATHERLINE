@@ -22,7 +22,7 @@ namespace FeatherLine
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){Difficulty=difficulty,Adaptive=adaptive};
+            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,Adaptive=adaptive};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -42,7 +42,7 @@ namespace FeatherLine
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){Difficulty=difficulty,Adaptive=adaptive};
+            duel=new Singles(true,seed){Difficulty=OpponentLevel,Adaptive=adaptive};
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -158,14 +158,14 @@ namespace FeatherLine
                 float left=w*.5f-294,top=h*.5f-171;
                 Fill(left,top,588,342,Panel);Fill(left,top,588,4,Mint);
                 Words(left,top+19,588,s.GamesA==2?"比赛胜利":"比赛结束",30,Mint,TextAnchor.MiddleCenter);
-                Words(left,top+76,588,"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 LIN"),26,white,TextAnchor.MiddleCenter);
+                Words(left,top+76,588,"玩家 "+PlayerTag+(duel.Friends?"     /     好友 "+FriendTag:"     /     电脑 "+FriendTag),26,white,TextAnchor.MiddleCenter);
                 for(int j=0;j<duel.Games.Count;j++){
                     var result=duel.Games[j];
                     FinishedPair(left+294+140*(j-(duel.Games.Count-1)*.5f),top+123,result.A,result.B);
                 }
                 Words(left,top+175,588,"总得分    "+duel.TotalA+" : "+duel.TotalB+"        制胜分    "+duel.WinnersA+" : "+duel.WinnersB,18,Secondary,TextAnchor.MiddleCenter);
                 Words(left,top+212,588,"最长回合   "+duel.Longest+" 拍       诱导误判   "+duel.Brain.WrongSteps+" 次",18,Secondary,TextAnchor.MiddleCenter);
-                Words(left,top+276,588,duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
+                Words(left,top+276,588,campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     V 回放     F1 训练     Esc 主菜单",20,Mint,TextAnchor.MiddleCenter);
                 return;
             }
             if(serve && s.A+s.B==0 && duel.Timer<3){

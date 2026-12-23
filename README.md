@@ -2,6 +2,15 @@
 
 一款以预判、跑位、击球时机和落点为核心的 Windows 羽毛球单打游戏。玩家用三种基本击球打完整场比赛，再逐渐掌握假动作和节奏变化。
 
+## v0.8 · 校队生涯（本地开发版）
+
+运行 `Builds/Campus/FeatherLine.exe`，在主菜单选择「校队生涯」。工程位于 `E:\GameDev\Projects\FeatherLine\Game`，使用 Unity 6000.7.1f1。
+
+1. 在球员工坊选择档案、球员和装备，保存并启用。每个档案对应一个独立赛季。生涯保留开季时的球员配置，之后修改工坊不会改变已创建的赛季。
+2. 第 1 周参加十球落点测试，第 2 周参加队内选拔。替补最晚可在第 8 周申请复选。主力在第 4、6、8 周参加高校联赛，错过当周比赛按负场处理。
+3. 第 3 至 5 周可以签约一个赞助商。训练提高潜力，参加比赛把潜力转化为技术，休息降低疲劳。第 9 周赢得地区公开赛可参加第 10 周的职业选拔。
+4. 每周结算和签约后自动保存，按 Enter 返回周历。比赛中途暂停并返回周历可重新开始当周比赛。恢复备份需要确认两次。详见[生涯规则](Docs/CAREER.md)。
+
 ## v0.7 · 球员工坊与专项训练
 
 完整解压 Windows x64 游戏包，运行 FeatherLine.exe。本地程序位于 Builds/Profile/FeatherLine.exe。
@@ -13,7 +22,7 @@
 
 ## v0.6.5 · Unity 6.7 与画质升级
 
-完整解压 Windows 试玩包，双击 FeatherLine.exe。开发机的主程序位于 `Builds/SuperResolution/FeatherLine.exe`。
+完整解压 Windows 试玩包，双击 FeatherLine.exe。开发机的主程序位于 `Builds/Archive-6.7/SuperResolution/FeatherLine.exe`。
 
 - 近侧球员使用重新制作的面部、发丝、皮肤和动态球衣。场馆使用线性光照、环境光遮蔽及更稳定的广告牌渲染。
 - 设置中的 DLSS / DLAA 提供六种渲染模式。精细 + Native 使用原生 4× MSAA，RTX 显卡可选择 DLAA 或 DLSS 质量、平衡、性能和超性能。
