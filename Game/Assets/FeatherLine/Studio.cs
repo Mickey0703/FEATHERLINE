@@ -76,7 +76,7 @@ namespace FeatherLine {
         new[]{"平衡拍","重头拍","轻头拍"},new[]{"均衡线","高弹线","耐久线"},null,
         new[]{"后场压线","网前轻放","长短交替"}};
     readonly string[] fieldTips={
-        "切换档案后，保存即可启用。每份档案独立记录装备与训练成绩。",
+        "切换档案后，保存即可启用。各档案分别保存装备和训练成绩。",
         "按 Enter 或点击姓名，输入一至四个英文字母，再按 Enter 确认。",
         "持拍手决定挥拍方向。跑位和瞄准操作不变。",
         "调整肩宽和上身轮廓，不改变击球范围。",
@@ -154,22 +154,23 @@ namespace FeatherLine {
     }
     void StudioPanel(){
         float top=canvasH*.5f-410;
-        Fill(42,top,638,824,Solid);Fill(42,top,176,3,Mint);
+        Fill(42,top,638,824,Solid);Glow(42,top,116,Wire,.73f);
         Words(78,top+12,300,"球员工坊",34,Color.white);
         Type(354,top+20,289,38,"ESC   /   返回主菜单",17,ui,Frost,TextAnchor.MiddleRight);
         var fields=Fields();
         for(int i=0;i<13;i++){
             Rect r=StudioRect(i);bool hot=studioRow==i;
-            Color ink=hot?InkBlack:Color.white;
-            Fill(r.x,r.y,r.width,r.height,hot?Mint:CompletedCell);
-            if(hot)Fill(r.x-7,r.y,4,r.height,Hot);
+            Color ink=hot?Ice:Color.white;
+            Edge(r.x,r.y,r.width,r.height,hot);
+
             if(i>=10){
-                Type(r.x,r.y,r.width,r.height,i==10?"保存并启用":i==11?"保存并训练":"恢复备份",19,ui,ink,TextAnchor.MiddleCenter);continue;
+                Type(r.x,r.y,r.width,r.height,i==10?"保存并启用":i==11?"保存并训练":"载入备份",19,ui,ink,TextAnchor.MiddleCenter);continue;
             }
             Type(r.x+20,r.y,200,r.height,fieldNames[i],19,ui,ink);
             string value=i==1?draft.tag+(typing?"_":""):i==8?(20+2*draft.tension)+" lb":options[i][fields[i]];
             if(i==0)value+="   "+draft.tag;
-            Type(r.x+244,r.y,274,r.height,value,20,ui,ink,TextAnchor.MiddleCenter);
+            Type(r.x+244,r.y-(i==1?0:5),274,r.height,value,20,ui,ink,TextAnchor.MiddleCenter);
+            if(i!=1)Segments(r.x+260,r.y+39,246,i==8?5:options[i].Length,fields[i],hot);
             if(i==4){
                 Color32[] hues={new Color32(60,119,235,255),new Color32(225,48,79,255),new Color32(36,210,151,255),new Color32(177,94,240,255)};
                 for(int j=0;j<hues.Length;j++)
@@ -183,7 +184,7 @@ namespace FeatherLine {
         Type(78,top+650,565,60,status!=""?status:studioRow<10?fieldTips[studioRow]:"Esc 返回，未保存的修改会丢弃。",15,ui,Cyan);
         float x=canvasW-374,y=28;
         Fill(x,y,332,166,Panel);Fill(x,y,332,2,Cyan);
-        Type(x+20,y+9,150,42,draft.tag,32,brand,Mint);
+        Type(x+20,y+9,150,42,draft.tag,32,brand,Ice);
         Type(x+148,y+12,164,36,"单机属性   /   "+options[5][draft.style],16,ui,Frost,TextAnchor.MiddleRight);
         MeterLine(0,"杀球速度",draft.Power);MeterLine(1,"跑动速度",draft.Pace);MeterLine(2,"体力消耗",draft.Cost);
         void MeterLine(int i,string name,double value){

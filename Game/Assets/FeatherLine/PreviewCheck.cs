@@ -11,6 +11,7 @@ namespace FeatherLine
     {
         IEnumerator CheckPreview(){
             verify=true;Application.runInBackground=true;
+            if(SettingsProbe){yield return CheckSettings08();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-motion")>=0){
                 yield return ArcPreview();yield break;
             }
@@ -26,7 +27,7 @@ namespace FeatherLine
                 Debug.Log("PREFERENCES restored="+kept+" mode="+Screen.fullScreenMode+" size="+Screen.width+"x"+Screen.height+" aim="+aimNames[aimMode]);
                 Application.Quit(kept?0:1);yield break;
             }
-            sizeIndex=0;quality=1;full=false;difficulty=1;volume=7;aimMode=0;adaptive=false;
+            sizeIndex=0;Preset(1);full=false;difficulty=1;volume=7;aimMode=0;adaptive=false;
             for(int i=0;i<7;i++)hints[i]=i<4;
             sizeIndex=8;full=true;ApplyOptions(true);
             yield return new WaitForSecondsRealtime(.72f);
@@ -82,7 +83,7 @@ namespace FeatherLine
             Debug.Log("UI_FLOW_OK hints=7 help training pause home restart");
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--ui-only")>=0){difficulty=4;adaptive=true;aimMode=1;SaveOptions();Application.Quit();yield break;}
             for(int i=0;i<3;i++){
-                quality=i==2?0:1;
+                Preset(i==2?0:1);
                 ApplyOptions(false);
                 Rematch(47);
                 yield return Benchmark(i+1);

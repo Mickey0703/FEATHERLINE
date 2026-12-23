@@ -55,11 +55,11 @@ namespace FeatherLine {
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
-            Fill(x,y,704,516,Solid);Fill(x,y,704,3,Cyan);
+            Fill(x,y,704,516,Solid);Glow(x,y,440,Wire);
             Words(x+42,y+24,450,"好友对战",35,Color.white);
-            Type(x+464,y+34,198,36,"FL   //   DIRECT",18,codeFont,Cyan,TextAnchor.MiddleRight);
+            Type(x+464,y+34,198,36,"FeatherLine",18,codeFont,Cyan,TextAnchor.MiddleRight);
             var relay=link as RoomRelay;
-            string heading=typingCode?"输入好友发来的六位房间码":localRoom?"局域网直连   /   无需联网": "六位房间码   /   优先直连";
+            string heading=typingCode?"输入好友发来的六位房间码":localRoom?"请让两台电脑连接到同一局域网。": "创建房间后，把六位房间码发给好友。";
             if(link!=null)heading=link.Host?(relay!=null && !relay.Registered?"正在创建房间":"已创建房间，等待好友加入"):"正在连接房主";
             if(relay!=null && relay.Negotiating)heading="正在连接   /   P2P";
             Words(x+42,y+96,620,heading,19,Frost);
@@ -70,12 +70,12 @@ namespace FeatherLine {
             for(int i=0;i<options.Length;i++){
                 var r=RoomRow(i);
                 bool active=selected==i;
-                Fill(r.x,r.y,r.width,r.height,active?Mint:CompletedCell);
-                Type(r.x+24,r.y,568,r.height,options[i],22,ui,active?InkBlack:Color.white);
+                Edge(r.x,r.y,r.width,r.height,active);
+                Type(r.x+24,r.y,568,r.height,options[i],22,ui,active?Ice:Color.white);
             }
             if(link!=null && link.Host){
                 if(relay==null){
-                    Words(x+42,y+329,616,"将邀请私发给好友，好友复制后选择从剪贴板加入。",18,Frost);
+                    Words(x+42,y+329,616,"请把邀请发给好友。好友复制后，选择“从剪贴板加入”。",18,Frost);
                     Type(x+42,y+380,620,36,addresses[adapter]+"   /   TCP 45860",20,codeFont,Cyan);
                 }else if(relay.Registered){
                     Type(x+42,y+317,620,90,relay.Invite.Substring(0,3)+"  "+relay.Invite.Substring(3),68,brand,Mint,TextAnchor.MiddleCenter);

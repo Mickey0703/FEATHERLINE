@@ -31,15 +31,15 @@ namespace FeatherLine
                 float scan=j%5==0?.048f:0;
                 float hatch=(i+j)%15<4?.048f:0;
                 float r=grain+scan+v*.046f+(u>.79f?hatch:0);
-                a[k]=bevel?new Color32(72,103,124,180):
-                    (Color32)new Color(.035f+r*.32f,.046f+r*.43f,.097f+r*.57f,.91f-u*.18f);
+                a[k]=bevel?new Color32(240,60,76,192):
+                    (Color32)new Color(.12f+r*.46f,.012f+r*.16f,.042f+r*.32f,.91f-u*.18f);
                 float facet=u+v*.057f;
                 float light=.87f+v*.10f+grain*.76f-scan*.49f;
                 if(facet>.76f)light-=.035f;
                 if(facet>.82f)light-=hatch;
                 if(facet>.965f)light-=.08f;
                 b[k]=bevel?new Color32(255,255,194,255):
-                    (Color32)new Color(light+.05f,light+.019f,.095f+.20f*v+grain);
+                    (Color32)new Color(light+.05f,light,light);
             }
             chassis=SurfaceMap(w,h,a);charge=SurfaceMap(w,h,b);
             var strip=new Color32[256];

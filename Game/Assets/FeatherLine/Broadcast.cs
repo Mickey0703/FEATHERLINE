@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace FeatherLine {
  public sealed partial class CourtView {
     static readonly Color Signal=new Color32(247,246,57,255), Cyan=new Color32(83,237,250,255),
-        Hot=new Color32(255,81,77,255), Glass=new Color32(10,13,26,244);
+        Hot=new Color32(255,81,77,255), Glass=new Color32(10,16,27,244);
     Font displayFont,codeFont;
     Texture2D serveDot,notch;
     float opened,selectedAt;
@@ -25,7 +25,7 @@ namespace FeatherLine {
     void Type(float x,float y,float width,float height,string value,int px,Font font,Color tint,
               TextAnchor align=TextAnchor.MiddleLeft,bool headline=false){
         var e=Block<Text>(x,y,width,height,tint);
-        e.font=headline && font==ui?chineseTitle:font;e.fontStyle=FontStyle.Normal;
+        e.lineSpacing=1;e.font=headline && font==ui?chineseTitle:font;e.fontStyle=FontStyle.Normal;
         e.fontSize=Mathf.RoundToInt(px*unit);e.alignment=align;
         e.horizontalOverflow=HorizontalWrapMode.Overflow;e.verticalOverflow=VerticalWrapMode.Overflow;
         e.text=value;
@@ -33,8 +33,8 @@ namespace FeatherLine {
     void Slice(float x,float y,float width,float height,Color tint){
         Block<RawImage>(x,y,width,height,tint).texture=notch;
     }
-    static readonly Color CompletedCell=new Color32(21,34,56,255);
-    static readonly Color LiveCell=new Color32(47,79,112,255);
+    static readonly Color CompletedCell=new Color32(26,35,52,255);
+    static readonly Color LiveCell=new Color32(43,73,98,255);
     static readonly Color GameGold=new Color32(255,222,57,255);
     static Color ScoreColor(int own,int other,bool complete){
         return complete && own>other ? GameGold : Color.white;

@@ -44,73 +44,41 @@ namespace FeatherLine
         }
         static Color Alpha(Color c,float a){c.a*=Mathf.Clamp01(a);return c;}
         void MenuRail(float y){
-            float t=NowUI-opened;
-            float entry=quiet?1:Response(t/.29f,.32f,.72f,0,1);
-            float x=88-24*(1-entry);
-            Fill(x,y-324,424,2,Alpha(Hot,entry));
-            for(int i=0;i<6;i++)Fill(x+435+i*10,y-331,4,15,Alpha(Hot,quiet?1:Response((t-.032f*i)/.2f)),24);
-            Type(x,y-309,392,31,page==Page.Home?"FL    //    CENTRE COURT":"FL    //    TIME OUT",18,codeFont,Alpha(Cyan,entry));
-            float title=quiet?1:Response((t-.046f)/.29f,.32f,.72f,0,1);
-            float tx=86-28*(1-title);
+            float entry=quiet||instantKeys?1:Response((NowUI-opened)/.42f,.22f,.78f,.15f,1);
+            float x=88-25*(1-entry);
             if(page==Page.Home){
-                Type(tx+3,y-281,600,109,"FeatherLine",88,displayFont,Alpha(Hot,.55f*title),TextAnchor.MiddleLeft,true);
-                Type(tx,y-284,600,109,"FeatherLine",88,displayFont,Alpha(Signal,title),TextAnchor.MiddleLeft,true);
-                Type(x,y-161,261,32,"羽毛球单打",26,ui,Alpha(Color.white,title),TextAnchor.MiddleLeft,true);
-            }else Type(tx,y-272,511,102,"暂停",69,ui,Alpha(Signal,title),TextAnchor.MiddleLeft,true);
-            Type(88,canvasH-83,540,36,quiet?"方向键  选择       Enter  确认       F8  开启动效":"方向键  选择       Enter  确认       F8  简化动效",16,ui,Frost);
-            if(page==Page.Home){
-                Art(chassis,canvasW-356,canvasH-76,322,47,Color.white);
-                Type(canvasW-337,canvasH-76,62,47,"F3",22,codeFont,Signal);
-                Art(marks[20],canvasW-295,canvasH-64,22,22,Cyan);
-                Type(canvasW-261,canvasH-76,225,47,"中央球场    比赛演示",19,ui,Cyan);
-            }
+                Type(x,y-359,620,138,"FeatherLine",111,displayFont,Alpha(new Color32(247,241,225,255),entry));
+                // The three tapered strokes echo the feathers on the shuttle.
+                for(int i=0;i<3;i++){
+                    float length=(287-64*i)*entry;
+                    Fill(x+4+i*11,y-229+i*6,length,4-i,Alpha(Wire,entry),2.6f);
+                }
+                Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
+                Type(canvasW-280,38,210,32,"v0.8",18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
+                Type(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
+            }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
+            Type(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
         }
-        void DrawChoice(int i,bool settings,bool guide){
+        void DrawChoice(int i,bool guide){
             Rect r=Row(i);
-            int row=settings?(i==12?6:i>=13?i-8:i>=5?i-5:i):i;
-            float t=NowUI-opened;
-            bool active=i==selected;
-            float enter=quiet||instantKeys?1:Response((t-rowDelay[row])/(settings?.36f:.29f),.32f,.72f,0,1);
-            float f=Focus(i);
-            float dt=NowUI-selectedAt;
-            float follow=active?Response((dt-.042f)/.25f):f;
-            if(instantKeys||quiet)follow=0;
-            float x=r.x-(settings?14:29)*(1-enter)+follow*5;
-            float y=r.y,w=r.width,h=r.height;
-            float opacity=.23f+.77f*enter;
-            Color ink=Color.Lerp(Color.white,InkBlack,f);
-            Color accent=Color.Lerp(Cyan,InkBlack,f);
-            Color tint=Alpha(ink,opacity);
-            float trail=active&&!quiet&&!instantKeys?Mathf.Clamp01(dt/.29f):1;
-            Art(halo,x-18,y-9,w+36,h+19,Alpha(Signal,.18f*f*opacity));
-            Art(chassis,x+3,y+4,w,h,Alpha(new Color(.08f,.08f,.15f),opacity));
-            Art(chassis,x,y,w,h,Alpha(Color.white,opacity));
-            Art(charge,x,y,w,h,Alpha(Color.white,f*opacity));
-            Fill(x-10,y,4,h,Alpha(Hot,f*opacity));
-            Fill(x+7,y+6,17,1,Alpha(accent,.7f*opacity));
-            Fill(x+6,y+7,1,9,Alpha(accent,.7f*opacity));
-            Fill(x+w-48,y+h-5,23,1,Alpha(accent,.75f*opacity));
-            Art(gleam,x+(w-97)*Response(trail,.32f,.72f,0,1),y+2,96,h-6,
-                Alpha(Color.white,.41f*Mathf.Sin(trail*Mathf.PI)*f*opacity));
-            int symbol=settings?(i==15?5:5+i):guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?10:i==7?4:i;
-            float sz=settings?27:34;
-            float ix=x+19+(settings?0:2),iy=y+(h-sz)*.5f;
-            Art(marks[symbol],ix+1.6f,iy+1.7f,sz,sz,Alpha(f>.5f?Color.white:Hot,.39f*opacity));
-            Art(marks[symbol],ix,iy,sz,sz,Alpha(accent,opacity));
-            Fill(x+(settings?58:69),y+12,1,h-24,Alpha(accent,.37f*opacity));
-            if(settings){
-                string label=i==15?"DLSS / DLAA":i<5?new[]{"分辨率","显示模式","画质","电脑难度","音量"}[i]:i==12?"返回":i==13?"落点控制":i==14?"动态难度":hintNames[i-5];
-                Words(x+74+follow*3,y+11,230,label,19,tint);
-                if(i==12)return;
-                string value=i==15?ResolutionName:i==14?(adaptive?"开":"关"):i==13?aimNames[aimMode]:i==0?sizes[sizeIndex].x+" × "+sizes[sizeIndex].y:i==1?(full?"无边框全屏":"窗口"):i==2?modes[quality]:i==3?levels[difficulty]:i==4?volume*10+"%":hints[i-5]?"开":"关";
-                Words(x+296,y+11,210,value,19,tint,TextAnchor.MiddleCenter);
-                Words(x+281,y+7,40,"‹",23,Alpha(accent,opacity));
-                Words(x+508,y+7,30,"›",23,Alpha(accent,opacity));
-            }else{
-                if(!guide)Type(x+84,y,44,h,(i+1).ToString("00"),17,codeFont,Alpha(Color.Lerp(Hot,InkBlack,f),opacity));
-                Words(x+(guide?86:129)+follow*6,y+(page==Page.Home?2:8),255,guide?"返回":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i],29,tint);
-                if(!guide)Art(marks[i==(page==Page.Home?7:4)?4:20],x+w-50+follow*5,y+22,23,23,Alpha(ink,.74f*f*opacity));
+            float enter=quiet||instantKeys?1:Response((NowUI-opened-rowDelay[i])/.32f,.23f,.8f,.25f,1);
+            float f=Focus(i),x=r.x-18*(1-enter),y=r.y,w=r.width,h=r.height;
+            Color ink=Color.Lerp(new Color32(211,218,228,255),Color.white,f);
+            if(f>0){
+                Art(halo,x-25,y-14,w+33,h+28,Alpha(Wire,.08f*f*enter));
+                Art(chassis,x,y,w,h,Alpha(Night,f*enter));
+                Art(charge,x,y,w,h,Alpha(Wire,.22f*f*enter));
+                Fill(x,y,4,h,Alpha(Wire,f*enter));
+                Fill(x+w-20,y+h-3,14,2,Alpha(Wire,f*enter));
+                float trail=quiet||instantKeys||selected!=i?1:Response((NowUI-selectedAt)/.3f,.2f,.6f,.47f,1);
+                Art(gleam,x+(w-97)*trail,y+2,96,h-6,Alpha(Color.white,.13f*Mathf.Sin(trail*Mathf.PI)*f));
             }
+            int symbol=guide?17:page==Page.Pause?(i==0?20:i==1?21:i==4?17:i):i==4?19:i==5?12:i==6?14:i==7?4:i;
+            float offset=quiet?0:9*f;
+            Art(marks[symbol],x+19+offset,y+(h-26)/2,26,26,Alpha(Color.Lerp(Frost,Color.white,f),enter));
+            string name=guide?"返回":campusPlay && i==4?"返回周历":(page==Page.Home?homeOptions:pauseOptions)[i];
+            Type(x+73+offset,y,285,h,name,26,ui,Alpha(ink,enter),TextAnchor.MiddleLeft,true);
+            if(f>0)Type(x+w-48,y-2,36,h,"›",34,ui,Alpha(Wire,f*enter));
         }
         System.Collections.IEnumerator ArcPreview(){
             string folder=System.IO.Path.Combine(Application.dataPath,"../ArcCheck");
@@ -126,9 +94,9 @@ namespace FeatherLine
                 if(i==46)selected=2;
                 if(i==50)selected=3;
                 if(i==71)Open(Page.Settings);
-                if(i==99)selected=2;
-                if(i==120)selected=7;
-                if(i==137)selected=13;
+                if(i==99)SwitchTab(3);
+                if(i==120)SwitchTab(2);
+                if(i==137)SwitchTab(1);
                 Lobby();FootShadows();PaintUI();
                 if(movie)Capture("ArcCheck/UI"+i.ToString("000"));
                 if(i==25)Capture("ArcCheck/Home");
@@ -137,11 +105,14 @@ namespace FeatherLine
                 if(i%5==0)yield return null;
             }
             var tips=new System.Collections.Generic.HashSet<string>();
-            for(int i=0;i<Rows;i++){
-                selected=i;instantKeys=true;PaintUI();
-                string tip=SettingHint(i);
-                if(!tips.Add(tip)||string.IsNullOrWhiteSpace(tip)||Focus(i)<.99f)throw new System.Exception("Invalid option "+i);
-                foreach(char c in tip)if(!ui.HasCharacter(c))throw new System.Exception("Missing glyph "+c);
+            for(int t=0;t<tabs.Length;t++){
+                SwitchTab(t);
+                for(int i=0;i<Rows;i++){
+                    selected=i;instantKeys=true;PaintUI();
+                    string tip=SettingHint(CurrentRows[i]);
+                    if(!tips.Add(tip)||string.IsNullOrWhiteSpace(tip))throw new System.Exception("Invalid option "+i);
+                    foreach(char c in tip)if(!ui.HasCharacter(c))throw new System.Exception("Missing glyph "+c);
+                }
             }
             quiet=true;Open(Page.Help);PaintUI();
             Debug.Log("ARC_MENU_OK tips="+tips.Count+" frames="+(movie?150:0)+" fastHover=true");

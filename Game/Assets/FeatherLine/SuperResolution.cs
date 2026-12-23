@@ -13,7 +13,7 @@ namespace FeatherLine {
         int resolutionMode,activeMode=-1;
         UniversalRenderPipeline lastPipeline;
         bool dlssAvailable;
-        string ResolutionName=>activeMode<=0 && quality==0?"85%":srLabels[dlssAvailable?resolutionMode:0];
+        string ResolutionName=>activeMode<=0 && scaleIndex<2?scales[scaleIndex]+"%":srLabels[dlssAvailable?resolutionMode:0];
 
         void SetResolutionMode(UniversalRenderPipelineAsset pipe){
             var urp=RenderPipelineManager.currentPipeline as UniversalRenderPipeline;
@@ -42,8 +42,8 @@ namespace FeatherLine {
                 eye.GetUniversalAdditionalCameraData().resetHistory=true;
                 Debug.Log("SR_MODE "+srLabels[mode]+" active="+urp.activeUpscalerName);
             }
-            pipe.msaaSampleCount=mode>0?1:quality==0?1:quality==1?2:4;
-            pipe.renderScale=mode==0 && quality==0?.85f:1f;
+            pipe.msaaSampleCount=mode>0?1:1<<samples;
+            pipe.renderScale=mode==0?scales[scaleIndex]*.01f:1f;
         }
         void RefreshPipeline(){
             if(RenderPipelineManager.currentPipeline!=lastPipeline &&

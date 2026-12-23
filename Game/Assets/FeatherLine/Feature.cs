@@ -108,13 +108,13 @@ namespace FeatherLine {
         }
         compare=Array.IndexOf(args,"--sr-compare")>=0;
         if(compare){
-            quality=2;sizeIndex=8;full=true;resolutionMode=0;recording=true;
+            Preset(2);sizeIndex=8;full=true;resolutionMode=0;recording=true;
             ApplyOptions(true);StartFeature();return;
         }
         study=Array.IndexOf(args,"--player-film")>=0;
         nativeCheck=Array.IndexOf(args,"--native-check")>=0;
         recording=study || nativeCheck || Array.IndexOf(args,"--film-export")>=0 || Array.IndexOf(args,"--native-film")>=0;
-        if(recording){quality=2;ApplyOptions(false);Screen.SetResolution(1920,1080,false);}
+        if(recording){Preset(2);ApplyOptions(false);Screen.SetResolution(1920,1080,false);}
         if(recording || Array.IndexOf(args,"--centre-court")>=0)StartFeature();
     }
     void StartFeature(){

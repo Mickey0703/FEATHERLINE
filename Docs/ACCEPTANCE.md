@@ -184,3 +184,12 @@ Windows x64 独立程序位于 Builds/Training。通过参数 `--training-test` 
 - 依次启动独立版并传入 `--campus-check` 和 `--campus-restore`。两次退出码均为 0。第 5 周保存和读取的 JSON 完全一致，余额 530、疲劳 72、积分 3，球员 YAN 的装备、对手状态和交锋记录一致。
 - 落点测试实际完成 10 球，队内选拔通过单打引擎逐步模拟至 0 比 2。后续轮次向结算逻辑传入预设比分，最终联赛 9 分，职业选拔通过。验证了手动保存保留上一周备份、回滚再恢复、主档损坏时读取备份以及退出后普通单打属性恢复。
 - 日志位于 Builds/Campus-build.log、Builds/campus-check.log 和 Builds/campus-restore.log，截图位于 Builds/CampusChecks。两次运行均有 D3D12 调试信息队列查询提示，未中断画面采集或测试。整季真人操作体验与平衡性待试玩。
+
+## v0.8 正式包验收
+
+Windows x64 独立版位于 `Builds/Release08`。Unity 6000.7.1f1 构建成功。2026-12-23 在 RTX 5060 Laptop GPU 和 Direct3D 12 下完成以下检查。
+
+- `--settings08-check` 遍历四页共 23 项设置，检查选项范围、文字、分类切换、暂停返回、预设与自定义画质。确认 DLAA 与原生渲染可以切换，图像重建启用时手动采样和渲染比例不可调。
+- `--settings08-load` 在新进程恢复 85% 渲染比例、4 倍 MSAA、18 米阴影距离、60 FPS 上限、音量和玩法选项。两次进程退出码均为 0。
+- 正式包再次通过 `--campus-check` 和 `--campus-restore`，第 5 周存档逐字一致。后续赛果由测试程序提供，比赛平衡仍需真人试玩。
+- 实机截图位于 Builds/Release08Checks。设置页按 1440 × 900 检查，生涯页按 1600 × 900 检查。发行压缩包含 199 个文件，已排除截图、日志和 Unity 调试备份，并通过 ZIP 校验。

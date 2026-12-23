@@ -26,7 +26,7 @@ namespace FeatherLine
         void CampusPanel(){
             float x=CampusX,y=CampusY;
             var s=season;
-            Fill(x,y,1304,800,Solid);Fill(x,y,516,4,Mint);
+            Fill(x,y,1304,800,Solid);Glow(x,y,138,Wire,.73f);
             Fill(x+546,y+32,1,736,Hairline);
             void Line(float dx,float dy,string value,int size,Color ink){
                 Type(x+dx,y+dy,690,36,value,size,ui,ink);
@@ -35,28 +35,28 @@ namespace FeatherLine
             Line(30,76,"0"+(activeSlot+1)+"   "+PlayerTag+"     "+options[5][activeCard.style]+"    "+options[6][activeCard.bat]+"    "+
                 options[7][activeCard.line]+"    "+(20+activeCard.tension*2)+" lb",18,Frost);
             if(s==null){
-                Line(30,144,"新生报到",28,Mint);
-                Line(30,195,"请先在球员工坊选好档案。开季后，装备独立保存。",18,Color.white);
-                Line(30,235,"年龄衰退和退役设置留待跨赛季时使用。",17,Frost);
+                Line(30,144,"新生报到",28,Ice);
+                Line(30,195,"开季后，修改工坊档案不会改变生涯装备。",18,Color.white);
+                Line(30,235,"本赛季不计算年龄衰退和退役。",17,Frost);
             }else{
                 string title=s.Done?(s.pro?"获得职业资格":"赛季结束"):"第 "+s.week+" 周    "+CampusSeason.Calendar[s.week-1];
-                Line(30,127,title,27,Mint);
+                Line(30,127,title,27,Ice);
                 Line(30,174,(s.week<=2?"试训":s.starter?"主力":"替补")+"     余额 "+s.cash+"     疲劳 "+s.fatigue+" / 100     技术 "+s.skill+" / "+s.potential,19,Color.white);
                 Line(30,215,s.sponsor==1?"云弦赞助    每周 +40":s.sponsor==2?"迅羽赞助    每胜一场 +140":
-                    s.week<=5?"赞助签约期    第 3 至 5 周，二选一":"赞助签约已截止",17,Cyan);
+                    s.week<=5?"第 3 至 5 周可选择一家赞助商签约。":"赞助签约已截止",17,Cyan);
                 string tip=s.Done?"最终联赛排名    第 "+s.Rank(0)+" 名":s.injured?"受伤后需要休息一周。":
                     s.injuries && s.fatigue>=55?"疲劳达到 85 有 35% 受伤风险，可选择休息。":
                     s.week==1?"命中越多，初始技术潜力越高。":
                     s.Trial?"赢球成为主力，复选周无法同时参加联赛。":
                     s.week==9?"赢得公开赛即可参加下周的职业选拔。":
-                    s.League?"本周截止，训练或休息将判负。":"训练提高潜力，比赛提升技术，疲劳增加消耗。";
+                    s.League?"本周选择训练或休息将视为弃赛。":"训练提高潜力，比赛提升技术，疲劳增加消耗。";
                 Line(30,254,tip,17,Coral);
             }
             for(int i=0;i<CampusRows;i++){
                 Rect r=CampusButton(i);bool hot=campusRow==i;
                 bool disabled=s!=null && !s.Done && s.week>1 && i<2 && !s.Allowed(i==0?FirstAction:WeekAction.Train);
-                Fill(r.x,r.y,r.width,r.height,hot?Mint:CompletedCell);
-                Type(r.x+17,r.y,r.width-34,r.height,CampusLabel(i),18,ui,hot?InkBlack:disabled?Frost:Color.white);
+                Edge(r.x,r.y,r.width,r.height,hot);
+                Type(r.x+17,r.y,r.width-34,r.height,CampusLabel(i),18,ui,hot?Ice:disabled?Frost:Color.white);
             }
             Line(30,748,campusNotice==""?"↑ ↓ 选择     Enter 确认     Esc 返回":campusNotice,17,Cyan);
             Line(580,23,"赛程与周报",26,Color.white);
@@ -66,11 +66,11 @@ namespace FeatherLine
                 bool now=(s?.week??1)==i+1,played=s!=null && i+1<s.week;
                 if(now)Fill(x+572,y+top,702,37,CompletedCell);
                 string date=new System.DateTime(2027,9,6).AddDays(i*7).ToString("MM.dd");
-                Line(584,top,date,17,now?Mint:Frost);
+                Line(584,top,date,17,now?Ice:Frost);
                 string plan=CampusSeason.Calendar[i];
                 if(now && s!=null && s.CanPlay)
                     plan+=(s.Trial && s.week!=2?"    主力复选":"")+"    /    "+CampusSeason.Schools[s.Rival]+"  "+CampusSeason.Names[s.Rival];
-                Line(668,top,played?s.reports[i]:plan,18,now?Mint:Color.white);
+                Line(668,top,played?s.reports[i]:plan,18,now?Ice:Color.white);
                 if(played)Line(1200,top,s.balance[i].ToString("+0;-0;0"),17,s.balance[i]<0?Coral:Cyan);
             }
             Fill(x+580,y+519,690,1,Hairline);
@@ -84,7 +84,7 @@ namespace FeatherLine
                         if(s.Rank(team)==rank && index++==row)i=team;
                 }
                 float top=592+row*44;
-                Color ink=i==0?Mint:Color.white;
+                Color ink=i==0?Ice:Color.white;
                 Line(583,top,"0"+(s?.Rank(i)??1),18,ink);
                 Line(654,top,CampusSeason.Schools[i],18,ink);
                 Line(866,top,i==0?PlayerTag:CampusSeason.Names[i],18,ink);

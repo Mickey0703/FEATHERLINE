@@ -10,7 +10,7 @@ namespace FeatherLine {
     // Use the normal player window and the real singles simulation, without readbacks.
     IEnumerator NativeMatch(){
         Application.runInBackground=true;
-        quality=2;sizeIndex=8;full=true;ApplyOptions(true);
+        Preset(2);sizeIndex=8;full=true;ApplyOptions(true);
         Begin(true);verify=true;Rematch(47);
         int renders=0,playing=0,missed=0;
         void Count(ScriptableRenderContext context,Camera cam){if(cam==eye)renders++;}

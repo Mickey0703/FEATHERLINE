@@ -1,0 +1,152 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace FeatherLine {
+    public sealed partial class CourtView {
+        static readonly Color Wire=new Color32(255,98,88,255),Ice=new Color32(127,231,236,255),
+            Blood=new Color32(71,29,42,228),Night=new Color32(10,15,25,252);
+        int lastFocus=-1;
+        Page previousMenu;
+        float focusStart,lastTick=-1;
+        void MenuFocus(){
+            int row=page==Page.Studio?studioRow:page==Page.Campus?campusRow:page==Page.Settings?tab*32+selected:selected;
+            if(previousMenu==page && lastFocus==row)return;
+            if(previousMenu==page && !verify && page!=Page.Play && Time.unscaledTime-lastTick>.075f){
+                speaker.PlayOneShot(dropSound,.095f);lastTick=Time.unscaledTime;
+            }
+            focusStart=NowUI;previousMenu=page;lastFocus=row;
+        }
+        Texture2D vignette;
+        void TheatreMask(){
+            const int w=512,h=288;
+            var colors=new Color32[w*h];var grain=new System.Random(81);
+            for(int j=0;j<h;j++)for(int i=0;i<w;i++){
+                float u=i/(float)w,v=j/(float)h;
+                float rim=Mathf.Clamp01((u-.65f)*(u-.65f)*2.7f+(v-.58f)*(v-.58f)*2.1f);
+                float edge=1-Mathf.SmoothStep(0,1,Mathf.Min(1,v*5));
+                float warm=Mathf.Exp(-9*u*u-10*(v-.48f)*(v-.48f));
+                colors[j*w+i]=new Color(.015f+.107f*warm,.025f,.061f+.02f*warm,
+                    Mathf.Clamp01(.035f+rim*.69f+edge*.51f+.31f*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((u-.22f)/.25f)))+.02f*(float)grain.NextDouble()));
+            }
+            vignette=SurfaceMap(w,h,colors);
+        }
+        void Theatre(){
+            Art(vignette,0,0,canvasW,canvasH,Color.white);
+            Art(fade,0,0,Mathf.Max(860,canvasW*.67f),canvasH,new Color(.022f,.024f,.054f,.94f));
+        }
+        void Portrait(float t){
+            float slide=quiet?0:Mathf.Sin(t*.63f);
+            Vector3 center=player.position+Vector3.up*1.26f;
+            var view=new Vector3(1.56f+.12f*slide,.09f,-2.13f);
+            eye.transform.position=center+view;
+            eye.transform.LookAt(center-Vector3.Cross(Vector3.up,-view).normalized*.325f*Mathf.Max(1,canvasW/Mathf.Max(1,canvasH)/1.6f));
+            eye.fieldOfView=quiet?36:36f+.32f*slide;
+        }
+        void SettingSummary(float x,float y){
+            string a,b,c;
+            switch(tab){
+                case 0:
+                    a="输出分辨率";b=Screen.width+" × "+Screen.height;
+                    c=sync?"垂直同步已开启":frameCaps[cap]<0?"帧率不限":"帧率上限    "+frameCaps[cap]+" FPS";break;
+                case 1:
+                    a="单打比赛";b=levels[difficulty];c=adaptive?"电脑会根据连续得分调整难度。":"电脑使用固定难度。";break;
+                case 2:
+                    int n=0;foreach(bool on in hints)if(on)n++;
+                    a="击球辅助";b="已开启 "+n+" 项";c="比赛中按 H 可显示或隐藏辅助提示。";break;
+                default:
+                    a=Rebuilt?"图像重建":"场景渲染分辨率";
+                    b=Rebuilt?OptionValue(15):Mathf.RoundToInt(Screen.width*scales[scaleIndex]*.01f)+" × "+Mathf.RoundToInt(Screen.height*scales[scaleIndex]*.01f);
+                    c=Rebuilt?"界面使用屏幕分辨率。":"多重采样抗锯齿    "+OptionValue(18);break;
+            }
+            Type(x,y+520,380,38,a,17,ui,Frost);
+            Type(x,y+562,384,58,b,30,ui,Ice);
+            Type(x,y+631,384,38,c,17,ui,Frost);
+        }
+        Texture2D bloom,meshGrid;
+        void NeonArt(){
+            TheatreMask();
+            var pixels=new Color32[128*32];
+            for(int j=0;j<32;j++)for(int i=0;i<128;i++){
+                float dx=Mathf.Max(0,Mathf.Abs(i-63.5f)-49)/8f,dy=(j-15.5f)/7;
+                pixels[j*128+i]=new Color(1,1,1,Mathf.Exp(-dx*dx-dy*dy));
+            }
+            bloom=SurfaceMap(128,32,pixels);
+            var grid=new Color32[128*128];
+            for(int j=0;j<128;j++)for(int i=0;i<128;i++)
+                grid[j*128+i]=new Color(1,1,1,i==0||j==0?.22f:j%4==0?.07f:0);
+            meshGrid=SurfaceMap(128,128,grid);meshGrid.wrapMode=TextureWrapMode.Repeat;
+        }
+        void Grid(float x,float y,float w,float h,float opacity){
+            var g=Block<RawImage>(x,y,w,h,Alpha(Wire,opacity));
+            g.texture=meshGrid;g.uvRect=new Rect(0,0,w/105,h/105);
+        }
+        void Glow(float x,float y,float w,Color c,float intensity=1){
+            Art(bloom,x-w*.12f,y-10,w*1.24f,23,Alpha(c,.48f*intensity));
+            Fill(x,y,w,3,c);
+        }
+        void Segments(float x,float y,float width,int count,int current,bool focus){
+            float step=width/count,len=step-Mathf.Min(6,step*.18f);
+            for(int j=0;j<count;j++){
+                float left=x+step*j;
+                if(j==current){
+                    float peak=quiet||!focus?0:Mathf.Clamp01(1-(NowUI-Mathf.Max(focusStart,changedAt))*4);
+                    Glow(left,y,len,focus?Ice:Alpha(Ice,.68f),(focus?1.05f:.15f)+peak);
+                    if(focus)Fill(left,y+1,len,1,Color.white);
+                }else Fill(left,y,len,3,focus?new Color32(126,70,80,255):new Color32(59,65,80,255));
+            }
+        }
+        void Edge(float x,float y,float w,float h,bool focus){
+            Fill(x,y,w,h,focus?Blood:new Color32(16,23,35,116));
+            if(focus)Fill(x,y,w,1,Alpha(Wire,.68f));
+            Fill(x,y+h-1,w-13,1,focus?Alpha(Wire,.68f):Alpha(Frost,.17f));
+            if(focus){
+                Fill(x,y,4,h,Wire);Fill(x+w-1,y,1,h-13,Wire);
+                Fill(x+w-15,y+h-7,17,1,Wire,45);
+            }
+        }
+        void SettingsPanel(){
+            float x=SettingsX,y=SettingsY;
+            Theatre();
+            Fill(0,0,canvasW,canvasH,new Color(.027f,.04f,.076f,.956f));
+            Grid(x+886,y+173,386,328,.11f);
+            Type(x,y,310,61,"设置",43,ui,Color.white,TextAnchor.MiddleLeft,true);
+            Type(x+112,y+10,380,42,"FeatherLine    /    0.8",18,codeFont,Frost);
+            Type(x+820,y+8,451,42,"Q   /   E    切换分类",19,ui,Ice,TextAnchor.MiddleRight);
+            Fill(x,y+67,1272,1,Alpha(Frost,.28f));Glow(x,y+66,86,Wire);
+            for(int i=0;i<tabs.Length;i++){
+                var r=TabBox(i);bool on=tab==i;
+                if(on)Fill(r.x,r.y,r.width,r.height,Alpha(Wire,.08f));
+                Type(r.x,r.y,r.width,r.height,tabs[i],22,ui,on?Wire:Frost,TextAnchor.MiddleCenter,true);
+                if(on)Glow(r.x,r.y+r.height-2,r.width,Wire,.7f);
+            }
+            for(int i=0;i<CurrentRows.Length;i++){
+                var r=OptionBox(i);int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
+                Edge(r.x,r.y,r.width,r.height,hot);
+                Color text=locked?Frost:hot?Ice:Color.white;
+                Type(x+26,r.y,306,r.height,labels08[id],22,ui,hot?Color.white:locked?Alpha(Frost,.56f):Frost);
+                if(!locked){
+                    Type(x+340,r.y,45,62,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
+                    Type(x+777,r.y,45,62,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
+                    Segments(x+393,r.y+50,381,CountFor(id),Choice(id),hot);
+                }
+                Type(x+385,r.y+(locked?0:1),396,locked?66:45,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
+            }
+            int key=CurrentRows[selected];
+            float right=x+886;
+            float reveal=quiet||instantKeys?0:12*(1-Response((NowUI-focusStart)/.19f,.19f,.75f,.25f,1));
+            Fill(right,y+172,386,1,Alpha(Frost,.34f));
+            Type(right+reveal,y+190,386,54,labels08[key],27,ui,Wire,TextAnchor.MiddleLeft,true);
+            var help=Block<Text>(right+reveal,y+262,380,229,Frost);
+            help.font=ui;help.fontSize=Mathf.RoundToInt(20*unit);help.lineSpacing=1.38f;
+            help.horizontalOverflow=HorizontalWrapMode.Wrap;help.verticalOverflow=VerticalWrapMode.Truncate;
+            help.alignment=TextAnchor.UpperLeft;help.text=SettingHint(key);
+            Fill(right,y+512,386,1,Alpha(Frost,.28f));
+            SettingSummary(right,y);
+            Fill(x,y+704,1272,1,Alpha(Frost,.28f));
+            var b=ExitBox;Edge(b.x,b.y,b.width,b.height,false);
+            Type(x,b.y,b.width,b.height,"Esc    返回",20,ui,Ice,TextAnchor.MiddleCenter);
+            Type(x+223,b.y,810,b.height,"↑ ↓   选择设置项        ← →   调整数值",18,ui,Frost);
+            Type(x+965,b.y,307,b.height,"更改会自动保存",18,ui,Ice,TextAnchor.MiddleRight);
+        }
+    }
+}
