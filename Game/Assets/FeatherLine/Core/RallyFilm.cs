@@ -27,7 +27,7 @@ namespace FeatherLine
         public int Samples(Drill drill){return points.FindAll(p=>!p.won && p.drill==drill).Count;}
         public int Suggest(){
             int best=-1,highest=0;
-            foreach(Drill drill in new[]{Drill.Corners,Drill.Short,Drill.Deep,Drill.Alternate}){
+            foreach(Drill drill in new[]{Drill.Corners,Drill.Short,Drill.Deep,Drill.Sideline,Drill.Alternate}){
                 int count=Samples(drill);
                 if(count<=highest)continue;
                 highest=count;best=points.FindLastIndex(p=>!p.won && p.drill==drill);
@@ -75,11 +75,14 @@ namespace FeatherLine
             var attacker=game.LastA?game.Home:game.Away;
             var defender=game.LastA?game.Away:game.Home;
             var path=attacker.Path;
+            double wide=Math.Abs(path.Last.P.X)-Flight.HalfWidth;
+            double deep=path.Last.P.Z-Flight.End;
             string who=game.LastA?"玩家":"电脑";
             if(reason==Finish.Net) Explanation=who+"下网，触网点低于网带 "+(-path.Clearance*100).ToString("F0")+" 厘米";
             else if(reason==Finish.Out){
-                double excess=Math.Max(Math.Abs(path.Last.P.X)-Flight.HalfWidth,path.Last.P.Z-Flight.End);
-                Explanation=who+"出界，超出边线或底线 "+Math.Max(0,excess*100).ToString("F0")+" 厘米";
+                double mm=Math.Max(wide,deep)*1000;
+                string distance=mm<.5?"不足 1":mm.ToString("F0");
+                Explanation=who+"回球超出"+(wide>deep?"边线":"底线")+" "+distance+" 毫米";
             }else if(reason==Finish.ServiceFault)Explanation=who+"发球没有落入对角发球区";
             else if(game.LastA)Explanation=wrong?"电脑预判失误，反向移动后未能救回":"对方未能接回你的球";
             else if(!defender.HadWindow)Explanation=defender.Shortfall>.05 && defender.Shortfall<20?
@@ -88,7 +91,7 @@ namespace FeatherLine
             else if(defender.Expired)Explanation="引拍已超时，提前准备时请按住击球键";
             else Explanation="错过触球窗口，请稍早按下击球键";
             Drill drill=game.WonA?Drill.Alternate:game.LastA?
-                (reason==Finish.Net?Drill.Short:reason==Finish.Out?Drill.Deep:Drill.Alternate):
+                (reason==Finish.Net?Drill.Short:reason==Finish.Out?(deep>=wide?Drill.Deep:path.Last.P.Z<=1.98?Drill.Short:Drill.Sideline):Drill.Alternate):
                 !defender.HadWindow?Drill.Corners:Drill.Alternate;
             points.Add(new Point{frames=last,game=game.Number,a=game.Score.A,b=game.Score.B,level=level,
                 shots=game.Rally,won=game.WonA,wrong=wrong,reason=Explanation,drill=drill});

@@ -5,7 +5,9 @@ namespace FeatherLine
     {
         int aimMode;
         readonly string[] aimNames={"自动选点","场地直指","区域精瞄"};
-        V3 directTarget=new V3(0,0,4.5);
+        static readonly V3 DirectCenter=new V3(0,0,4.5);
+        V3 directTarget=DirectCenter;
+        Vector2? directMouse;
         Flight aimFlight;
         float autoLane,mouseLane;
         Vector2 exact=new Vector2(0,3.69f);
@@ -18,6 +20,7 @@ namespace FeatherLine
         }}
         void ResetAim(){
             mouseLane=0;autoLane=0;aimFlight=null;
+            directMouse=null;directTarget=DirectCenter;
             exact=new Vector2(0,3.69f);lastMouse=Input.mousePosition;
         }
         void PointAt(float u,float v){
@@ -29,6 +32,9 @@ namespace FeatherLine
             else if(u>.39f && u<.61f)mouseLane=0;
         }
         void DirectAt(Vector3 mouse){
+            // A moving camera must not drag a stationary player's target over the line.
+            if(directMouse.HasValue && directMouse.Value==(Vector2)mouse)return;
+            directMouse=(Vector2)mouse;
             // Intersect the analytic floor, never the net, player mesh or HUD.
             Ray ray=eye.ScreenPointToRay(mouse);
             float t;
@@ -41,9 +47,10 @@ namespace FeatherLine
             bool toggle=Input.GetKeyDown(KeyCode.M);
             if(toggle){aimMode=(aimMode+1)%3;SaveOptions();}
             var mouse=Input.mousePosition;
-            if(ActiveAim==1 && !practice.Armed.HasValue && practice.Phase==Stage.Incoming)DirectAt(mouse);
+            if(ActiveAim!=1)directMouse=null;
+            else if(!practice.Armed.HasValue && practice.Phase==Stage.Incoming)DirectAt(mouse);
             float threshold=Fine?1:Mathf.Max(6,Screen.width*.008f);
-            if((mouse-lastMouse).sqrMagnitude>threshold*threshold || toggle || Input.GetKeyDown(KeyCode.LeftAlt)){
+            if((mouse-lastMouse).sqrMagnitude>threshold*threshold || toggle || Input.GetKeyUp(KeyCode.LeftAlt)){
                 lastMouse=mouse;
                 if(ActiveAim!=1)PointAt(mouse.x/Screen.width,mouse.y/Screen.height);
             }

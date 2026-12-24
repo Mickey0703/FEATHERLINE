@@ -53,14 +53,14 @@ namespace FeatherLine {
                 StartTourMatch();Check(watching,"spectate");
                 // The first exchange can last longer than 24 seconds. Let it finish
                 // within the existing match simulation budget, without rendering every tick.
-                for(int i=0;i<240000 && duel.Points<1;i++)duel.SpectateStep(tour.Level(nearId,farId),nearId%3);
+                for(int i=0;i<240000 && duel.Points<1;i++)duel.SpectateStep(tour.Level(nearId,farId),WorldTour.Style(nearId));
                 Present(true);
                 Debug.Log("TOUR_FIRST_POINT shots="+duel.Rally+" seconds="+duel.Film.Duration);
                 Check(duel.Film.Total>0,"AI point");Capture("Watch09");
                 EnterFilm();Capture("Replay09");LeaveFilm();
                 for(int k=0;k<240000 && duel.State!=RallyState.Final;k++){
                     if(duel.BreakSeconds>0)duel.SkipBreak();
-                    duel.SpectateStep(tour.Level(nearId,farId),nearId%3);
+                    duel.SpectateStep(tour.Level(nearId,farId),WorldTour.Style(nearId));
                 }
                 Check(FinishTour() && tour.serial==2,"AI finish");ReturnTour();
                 while(tour.serial<44)SimTourGuarded();

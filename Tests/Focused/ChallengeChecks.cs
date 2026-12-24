@@ -2,7 +2,7 @@ using System;
 using FeatherLine;
 static class ChallengeChecks {
     static void Main(){
-        foreach(Drill mode in new[]{Drill.Deep,Drill.Short,Drill.Alternate}){
+        foreach(Drill mode in new[]{Drill.Deep,Drill.Short,Drill.Alternate,Drill.Sideline}){
             var p=new Practice{Mode=mode};
             for(int i=0;i<7000 && !p.Complete;i++){
                 if(p.Phase==Stage.Incoming && p.Reached && p.Attempts!=3){

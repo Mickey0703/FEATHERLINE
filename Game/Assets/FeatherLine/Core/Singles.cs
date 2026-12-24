@@ -22,7 +22,8 @@ namespace FeatherLine
         public int Rally,Longest,TotalA,TotalB,WinnersA,WinnersB;
         public bool LastA,WonA,Service;
         public readonly Opponent Brain=new Opponent();
-        public int Difficulty=1;
+        public int Difficulty=1,AwayStyle;
+        const int Attack=1,RallyControl=2,Counter=3,NetPlay=4,Speed=5,Disguise=6;
         public bool Friends,RemoteSprint;
         public double RemoteX,RemoteZ;
         public void RemoteHit(Shot shot,double x,double z){
@@ -44,7 +45,8 @@ namespace FeatherLine
         public int Points {get{return TotalA+TotalB;}}
         public bool DeciderBreak {get{return Score.Interval && Score.GamesA==1 && Score.GamesB==1;}}
         public bool NextWins(bool a){return Score.CanClose(a);}
-        readonly Random rand,execution;
+        readonly Random rand,execution,preparation;
+        bool showAttack;
         public int ErrorTier=-1;
         double wantX,wantZ,nearX,nearZ,delay;
         readonly Opponent nearBrain=new Opponent();
@@ -55,12 +57,12 @@ namespace FeatherLine
         {
             Score=new Match(aServes);
             Away.Guided=false;
-            rand=new Random(seed);execution=new Random(seed^0x51ae19);
+            preparation=new Random(seed^0x3471);rand=new Random(seed);execution=new Random(seed^0x51ae19);
             Prepare();
         }
         static void Place(Practice p,bool serving,int sign)
         {
-            p.NewBall();
+            p.NewBall();p.AttackRun=0;
             p.X=sign*(serving?.85:1.03);p.Z=serving?-2.63:-3.42;
             p.VX=p.VZ=p.Time=p.Height=0;
             p.Jump=p.Swing=2;p.Path=null;p.Phase=Stage.Ready;p.Armed=null;
@@ -118,12 +120,21 @@ namespace FeatherLine
         // Observe a launched shuttle only after the reaction delay. No player aim or queued strokes.
         void Track(Practice self,Practice other,Opponent brain,int tier,ref double wantX,ref double wantZ)
         {
+            int style=self==Home?nearStyle:AwayStyle;
             if(self.Phase==Stage.Returning && self.Swing>.28){
                 wantX=brain.SideBias*(.22+.26*tier);
                 wantZ=brain.ReadDepth(other.Visible,tier);
+                if(self.AttackRun>0 && self.Energy>24){
+                    wantZ+=style==Attack?.58:.23;
+                    if(self.AttackRun>=2)wantZ+=.18;
+                }
+                if(style==NetPlay && self.Stroke==Shot.Drop)wantZ+=.72;
+                if(style==Counter)wantZ-=.32;
+                if(style==Speed)wantZ+=.24;
             }
             if(self.Phase==Stage.Incoming && !judged && Timer>=delay){
                 judged=true;
+                showAttack=preparation.NextDouble()<(style==Disguise?.88:style==Attack?.72:.23);
                 Sample s=self.Ball;
                 var forecast=Flight.Launch(s.P,s.V);
                 var estimate=forecast.Last.P;
@@ -137,7 +148,7 @@ namespace FeatherLine
                 wantX=estimate.X+(rand.NextDouble()-.5)*(.52-.08*tier);
                 wantZ=estimate.Z-.08;
                 // Meet the shuttle at a reachable height instead of chasing its shadow.
-                if(tier>=2 && !leave){
+                if((tier>=2 || style==Speed) && !leave){
                     for(double t=.03;t<forecast.Last.Time;t+=.025){
                         var intercept=forecast.At(t).P;
                         if(intercept.Z>-.15 || intercept.Y>2.52 || intercept.Y<.5)continue;
@@ -148,7 +159,7 @@ namespace FeatherLine
                     }
                 }
             }
-            if(self.Phase==Stage.Incoming && judged && !leave && self.Ball.P.Z<0 && self.Ball.P.Y>2.55 && tier>=2)
+            if(self.Phase==Stage.Incoming && judged && showAttack && !leave && self.Ball.P.Z<0 && self.Ball.P.Y>2.55 && (tier>=2 || style==Disguise))
                 self.Visible=Shot.Smash;
             double dx=wantX-self.X,dz=wantZ-self.Z;
             double dist=Math.Sqrt(dx*dx+dz*dz);
@@ -175,14 +186,48 @@ namespace FeatherLine
                 direction=-Math.Sign(other.X);
             double x=direction*Math.Min(2.44,.78+.34*level+rand.NextDouble()*.91);
             // Attack high returns immediately. Vary the line, including attacks at the moving player's body.
-            double aggression=.15+.18*level+(style==1?.09:style==2?-.05:0);
+            double aggression=.15+.18*level;
+            bool stretched=Math.Abs(other.X)>1.45 || other.Energy<35;
+            switch(style){
+                case Attack: aggression+=.19;break;
+                case RallyControl: aggression-=.22;break;
+                case Counter: aggression+=stretched?.16:-.16;break;
+                case NetPlay: aggression-=.15;break;
+                case Speed: aggression+=hit.Z>-3.8?.18:-.09;break;
+                case Disguise: aggression-=.08;break;
+            }
+            // Follow a weak reply, but recover on a low or stretched contact.
+            if(self.AttackRun>0 && self.Energy>30 && hit.Y>1.65 && hit.Z>-4.4){
+                aggression+=style==Attack?.18:.10;
+                if(Math.Abs(other.VX)>2.4)direction=-Math.Sign(other.VX);
+            }
             if(level>=3 && (pressure||other.Energy<38))aggression+=.09;
             // Only inside the short service line. Preserve every decision behind it.
             if(hit.Z>-1.98)aggression*=.88;
             bool overhead=hit.Y>=2.12;
             bool drive=level>=1 && hit.Y>=1.52-.09*level && !overhead && hit.Z>-3.8;
+            // Follow an exposed corner with a change of depth. Keep a safety
+            // margin for low, stretched contacts and never inspect a queued input.
+            if(other.AttackRun>0 && hit.Y<1.6 && depth>3.4 && roll<(style==Counter?.7:.28)){
+                self.Request(Shot.Drop,direction*1.75,1.58);return;
+            }
+            if(style==NetPlay && hit.Z>-2.55 && hit.Y>.65 && depth>1.75 && roll<.78){
+                self.Request(Shot.Drop,direction*1.87,.78+.6*rand.NextDouble());return;
+            }
+            if(style==Counter && !stretched && hit.Y<1.65 && roll<.72){
+                if(depth>3.8)self.Request(Shot.Drop,direction*1.52,1.34);
+                else self.Request(Shot.Clear,direction*.82,6.37);
+                return;
+            }
+            if(style==RallyControl && depth<3.85 && roll<.69){
+                self.Request(Shot.Clear,direction*(hit.Y<1.3?1.05:2.12),6.32);return;
+            }
+            if(style==Disguise && overhead && self.Visible==Shot.Smash && roll>.64){
+                self.Request(Shot.Drop,direction*2.04,1.25);return;
+            }
             if(self.Energy>24-5*level && (overhead || drive) && roll<aggression*(drive?.59+.08*level:1)){
                 double lane=rand.NextDouble();
+                if(style==Attack && lane<.28)lane=.05;
                 double target=x;
                 if(level>=1 && lane<.16)target=Math.Max(-2.2,Math.Min(2.2,-other.X-.12*other.VX));
                 else if(level>=2 && lane<.37)target=hit.X<0?-2.1:2.1;
@@ -195,15 +240,17 @@ namespace FeatherLine
                 }
             }
             // Push past a forward opponent. When pressed, buy recovery time with a central clear.
-            if(hit.Y>=1.95 && hit.Z<=-1.8 && depth<3.45 && self.Energy>24 &&
-                rand.NextDouble()<.38+.115*level){
+            if(hit.Y>=1.95 && hit.Z<=-1.8 && depth<(style==Speed?4.6:3.45) && self.Energy>24 &&
+                rand.NextDouble()<(style==Speed?.55+.095*level:.38+.115*level)){
                 self.Request(Shot.Clear,direction*(1.76+.12*level),5.88+.11*level);
                 return;
             }
             if(hit.Y<1.15 && (self.Energy<30 || Math.Abs(self.X)>1.85) && roll>.3){
                 self.Request(Shot.Clear,direction*.85,6.1);return;
             }
-            if((self.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<(depth>4.3?.38:.12)+.08*level){
+            double dropChance=(depth>4.3?.38:.12)+.08*level;
+            if(style==NetPlay || (style==RallyControl && depth>=3.85))dropChance+=.32;
+            if((self.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<dropChance){
                 choice=Shot.Drop;
                 z=1.36-.16*level+rand.NextDouble()*.85;
                 if(level>=2 && hit.Z>-2.2 && Math.Abs(hit.X)>.65)x=-Math.Sign(hit.X)*2.12;
@@ -290,7 +337,7 @@ namespace FeatherLine
             if(Timer>=hitter.Path.Last.Time){FinishPoint(hitter.Path);return;}
             var next=LastA?Away:Home;
             int botLevel=next==Home?nearLevel:Friends?-1:Level;
-            if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,hitter,botLevel,next==Home?nearStyle:0);
+            if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,hitter,botLevel,next==Home?nearStyle:AwayStyle);
             if(!next.TryContact())return;
             Flight path=botLevel>=0?BotReturn(next,botLevel):next.ReturnFlight();
             StartFlight(next==Home,path);

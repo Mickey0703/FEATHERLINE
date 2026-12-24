@@ -14,7 +14,7 @@ namespace FeatherLine
         AudioSource speaker;
         AudioClip strike,launch;
         Font ui,chineseTitle;
-        readonly string[] drills={"定点喂球","四角步法","随机落点","后场压线","网前轻放","长短交替"};
+        readonly string[] drills={"定点喂球","四角步法","随机落点","后场压线","网前轻放","长短交替","边线控制"};
 
 
         Transform Ring(string label,Material mat,float radius)
@@ -187,7 +187,7 @@ namespace FeatherLine
             if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
             if(Input.GetKeyDown(KeyCode.H)){assists=!assists;DrawBall();}
             if(Input.GetKeyDown(KeyCode.R))SetDrill(practice.Mode);
-            if(!campusPlay)for(int i=0;i<6;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
+            if(!campusPlay)for(int i=0;i<drills.Length;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i)))SetDrill((Drill)i);
             if(paused)return;
             if(practice.Complete){Advance(Math.Min(.05,Time.deltaTime),0,0,false);return;}
             ReadStroke();
@@ -225,7 +225,7 @@ namespace FeatherLine
             }
             Fill(0,h-78,w,78,bg);
             Words(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
-            Words(0,h-38,w,"1 定点     2 四角     3 随机     4–6 专项训练     Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
+            Words(0,h-38,w,"1 定点     2 四角     3 随机     4–7 专项训练     Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
         }
     }
 }

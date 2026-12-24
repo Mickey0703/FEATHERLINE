@@ -63,6 +63,8 @@ namespace FeatherLine
             fade.wrapMode=TextureWrapMode.Clamp;fade.Apply();
             if(verify && !profileTest)return;
             MenuMusic();
+            professional=PlayerPrefs.GetInt(pref+"professional",0)==1;
+            rivalStyle=Mathf.Clamp(PlayerPrefs.GetInt(pref+"rivalStyle",0),0,WorldTour.Styles.Length-1);
             ReadGraphics();
             resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,13);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
@@ -91,11 +93,14 @@ namespace FeatherLine
             }
             QualitySettings.vSyncCount=sync?1:0;Application.targetFrameRate=sync?-1:frameCaps[cap];
             AudioListener.volume=volume*.1f;
-            if(duel!=null){duel.Difficulty=OpponentLevel;duel.ErrorTier=difficulty;duel.Adaptive=!watching && adaptive;}
+            if(practice!=null && link==null)practice.Professional=professional && !watching;
+            if(duel!=null){duel.AwayStyle=OpponentStyle;duel.Difficulty=OpponentLevel;duel.ErrorTier=difficulty;duel.Adaptive=!watching && adaptive;}
             if(resize)Screen.SetResolution(sizes[sizeIndex].x,sizes[sizeIndex].y,
                 full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         }
         void SaveOptions(){
+            PlayerPrefs.SetInt(pref+"professional",professional?1:0);
+            PlayerPrefs.SetInt(pref+"rivalStyle",rivalStyle);
             WriteGraphics();
             PlayerPrefs.SetInt(pref+"sr",resolutionMode);
             PlayerPrefs.SetInt(pref+"aimMode",aimMode);
@@ -134,7 +139,10 @@ namespace FeatherLine
             rect.anchoredPosition=new Vector2((x+w*.5f)*unit,-(y+h*.5f)*unit);
             rect.sizeDelta=new Vector2(w*unit,h*unit);
             rect.localRotation=Quaternion.Euler(0,0,angle);
-            if(element is RawImage image)image.uvRect=new Rect(0,0,1,1);
+            if(element is RawImage image){
+                image.uvRect=new Rect(0,0,1,1);
+                if(lineMaterial!=null && image.material==lineMaterial)image.material=null;
+            }
             element.color=Alpha(c,paintAlpha);
             return element;
         }
@@ -159,6 +167,7 @@ namespace FeatherLine
                 if(page==Page.Tour)TourPanel();else if(page==Page.Campus)CampusPanel();else if(page==Page.Studio)StudioPanel();else if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
                 else if(singles)MatchHud();else TrainingHud();
                 if(page==Page.Play && !watching && (!singles || duel.BreakSeconds==0)){Coach();AimMap();TacticalHud();}
+                if(page==Page.Play && singles)LineReview();
             }
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
@@ -266,6 +275,8 @@ namespace FeatherLine
                 case 0: return "选择游戏画面的宽度和高度。所选高度达到屏幕高度时，游戏会切换到无边框全屏。";
                 case 1: return "窗口模式方便切换应用，无边框全屏让游戏画面铺满屏幕。";
                 case 2: return "竞技预设优先保证帧率。精细预设会开启更多阴影效果。单独调整渲染比例、抗锯齿或阴影后，预设会切换为自定义。";
+                case 30: return professional?"专业模式需要自己完成最后一步。触球过低、跑动中出手或准备不足会让落点偏移。好友对战跟随房主。":"标准模式会辅助最后一步，尽量让球落在选定的位置。好友对战跟随房主。";
+                case 31: return "选择普通单打对手的打法。校队和巡回赛选手各有自己的习惯。";
                 case 3: return "难度越高，电脑预判越快，回球失误越少。世界级不会主动打出界或下网，但仍可能接不到球。";
                 case 4: return "同时调节菜单音乐、击球声、脚步声和观众声。调至 0% 可静音。";
                 case 5: return "蓝圈标出对方来球的预计落点，方便你提前跑位。";
@@ -280,8 +291,8 @@ namespace FeatherLine
                 case 25: return "选择单打和自由训练中的球衣颜色。工坊和生涯档案保持原来的配色。";
                 case 26: return "好友会在比分牌和球衣背面看到这个名字。按 Enter 输入 1 至 10 个英文字母，再按 Enter 保存。清空可恢复默认名称。";
                 case 27: return "双方看到的球衣和比分牌色条都使用你选的颜色。请在进入房间前设置。";
-                case 13: return aimMode==1?"鼠标可指向边线和底线外 30 厘米。越线目标显示为红色，落地判出界。":
-                    aimMode==2?"用鼠标控制落点，屏幕边缘可瞄到界外。越线目标显示为红色。":
+                case 13: return aimMode==1?"鼠标越过边线或底线时，准星会先停在线上。继续向外拖动，准星变红时表示瞄准了界外。":
+                    aimMode==2?"用鼠标控制落点。准星到达边线或底线后，继续向屏幕边缘拖动才会瞄到界外。":
                     "系统自动选择空当。左右移动鼠标可以指定线路，击球键决定远近。";
                 case DlssRow:return "即 Deep Learning Super Sampling。利用运动信息和历史画面还原细节。DLAA 只做原生抗锯齿。"+(dlssVersion!=""?"DLSS 库版本 "+dlssVersion+"。":"使用 Unity DLSS 4 接口。")+(dlssAvailable?"":"当前设备不支持。");
                 case FsrRow:return "即 FidelityFX Super Resolution。利用前几帧的画面和运动矢量还原细节。"+(fsrGeneration==4?"当前可用 FSR "+fsrVersion+"，采用机器学习重建。":fsrGeneration==3?"当前设备不支持 FSR 4，使用 FSR "+fsrVersion+"。":"当前设备无法使用 FSR 4 或 FSR 3.1。");
@@ -294,7 +305,7 @@ namespace FeatherLine
                 case 21: return sync?"垂直同步已开启。关闭垂直同步后即可单独设置帧率上限。":"限制游戏每秒绘制的画面数量。降低上限可以减少耗电和发热。";
                 case 22: return "让画面更新与显示器刷新保持同步，减少画面撕裂。开启后可能增加操作延迟。";
                 case 23: return "为球员的躯干和双腿在地胶上补充阴影，方便判断起跳时离地的高度。";
-                case 14: return "你连续得分或丢分达到三分后，电脑会调整难度。调整幅度不超过初始难度的一档。";
+                case 14: return "你连续得分或丢分达到三分后，电脑会调整难度。最多调整一档，世界级保持不变。";
                 default: return "";
             }
         }
@@ -309,7 +320,7 @@ namespace FeatherLine
             else MenuRail(y);
             if(guide){
                 Words(88,y-367,538,"第一场比赛",39,Color.white);
-                string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键进攻，Q 放短。高点击球时，右键瞄后场两侧打平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
+                string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键高点击杀、中低点平抽。Q 在网前搓球，接快球时挡网。右键打高远球或平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
                 for(int i=0;i<5;i++){
                     Words(90,y-257+i*100,565,steps[i*2],23,Ivory);
                     Words(90,y-218+i*100,565,steps[i*2+1],19,Color.white);

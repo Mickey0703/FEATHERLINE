@@ -6,10 +6,10 @@ namespace FeatherLine
     {
         bool viewing,freezeFilm;
         double playhead;
-        static readonly string[] actions={"","点杀","重杀","跳杀","劈吊","勾对角"};
+        static readonly string[] actions={"","点杀","重杀","跳杀","劈吊","勾对角","搓球","平抽","挡网"};
         string StrokeName(Practice p){
-            if(p.PunchClear)return "平高球";
-            return p.Style==Variant.Basic?techniques[(int)Flight.Select(p.Stroke,p.Contact)]:actions[(int)p.Style];
+            string shot=p.PunchClear?"平高球":p.Style==Variant.Basic?techniques[(int)Flight.Select(p.Stroke,p.Contact)]:actions[(int)p.Style];
+            return (p.AttackRun>1?"连攻 · ":"")+(p.Backhand?"反手":"正手")+shot;
         }
         void Meter(Practice p,float x,float y,string title,Color tint){
             Fill(x,y,222,51,Panel);
@@ -120,8 +120,9 @@ namespace FeatherLine
                 Fill(0,h-203,w,74,Panel);
                 string note=p.won?"本场尚未丢分。回看这次得分，留意击球前的站位。":
                     p.drill==Drill.Corners?"来球落地前没能到位。击球后先回中，再向落点移动。":
-                    p.drill==Drill.Short?"回球下网。试着在更高的位置触球，给球留出过网高度。":
-                    p.drill==Drill.Deep?"回球出界。把目标移到边线或底线以内，留出余量。":
+                    p.drill==Drill.Short?"网前轻放时，尽量在高点触球，瞄准边线内侧。":
+                    p.drill==Drill.Sideline?"回球出了侧边线。先站稳，再把目标向场内收一点。":
+                    p.drill==Drill.Deep?"回球出了底线。瞄准后场时，给底线留出余量。":
                     "检查发球方向和挥拍时机，提前准备好下一拍。";
                 string sample=p.won?"":"全场 "+f.Total+" 分中，有 "+f.Samples(p.drill)+" 分因同类问题丢失。";
                 Words(0,h-184,w,"教练建议    "+sample+note,19,Wire,TextAnchor.MiddleCenter);

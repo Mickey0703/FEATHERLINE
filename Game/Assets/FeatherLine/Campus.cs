@@ -11,7 +11,8 @@ namespace FeatherLine
         int fixtureWeek,fixtureRival,campusRow;
         string campusNotice="",checkFolder;
         string SeasonPath=>Path.Combine(checkFolder??Application.persistentDataPath,"campus-"+activeSlot+".json");
-        int OpponentLevel=>touring?(watching?tour.Level(farId,nearId):Mathf.Clamp(difficulty+tour.Level(farId,0)-2,0,4)):campusPlay?Mathf.Clamp(difficulty+(season.Strength(fixtureRival)-1)/2,0,4):difficulty;
+        int OpponentStyle=>touring?WorldTour.Style(farId):campusPlay?fixtureRival%WorldTour.Styles.Length:rivalStyle;
+        int OpponentLevel=>!watching && difficulty==4?4:touring?(watching?tour.Level(farId,nearId):Mathf.Clamp(difficulty+tour.Level(farId,0)-2,0,4)):campusPlay?Mathf.Clamp(difficulty+(season.Strength(fixtureRival)-1)/2,0,4):difficulty;
         string CampusPrompt=>saveFailed?"保存失败    Enter 重试":"已保存    Enter 返回周历";
         CampusSeason ReadSeason(string path){
             if(!File.Exists(path))return null;

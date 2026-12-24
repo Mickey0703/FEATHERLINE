@@ -6,7 +6,7 @@ namespace FeatherLine {
     struct StrokeMotion {
         public float time,weight,coil,yaw,high,low,drive,turn,extend;
         public Vector3 contact,normal;
-        public bool serve;
+        public bool serve,backhand,brush,block;
         public StrokeMotion(Practice m,Vector3 pos,float until,Vector3 outgoing,bool serving){
             this=default;
             bool staged=until!=10;
@@ -35,6 +35,9 @@ namespace FeatherLine {
             }
             high=Ease((contact.y-1.42f)/.61f);
             low=1-Ease((contact.y-1.08f)/.55f);
+            backhand=!serve && (time<0?m.AcrossBody(pos.x+contact.x):m.Backhand);
+            brush=m.Style==Variant.Spin;
+            block=m.Style==Variant.Block;
             drive=shot==Shot.Smash?1:shot==Shot.Clear?.73f:.32f;
             Vector3 plan=new Vector3(outgoing.x,0,outgoing.z).normalized;
             if(plan.sqrMagnitude<.5f)plan=Vector3.forward;
@@ -49,6 +52,7 @@ namespace FeatherLine {
             extend=Ease((time+.17f)/.17f)*(1-Ease(time/.23f));
             float unwind=Ease((time+.25f)/.39f);
             turn=weight*(yaw*Mathf.Lerp(.48f,.85f,unwind)+Mathf.Lerp(serve?18:36+38*high,-16-31*high*drive,unwind));
+            if(backhand)turn-=weight*(44*coil+18*extend);
             if(!staged && time<=0 && !m.Armed.HasValue && m.Phase==Stage.Incoming){
                 weight*=.62f;turn*=.62f;
             }
@@ -67,13 +71,14 @@ namespace FeatherLine {
                 Vector3 vertical=Vector3.Cross(normal,across);
                 // The hoop is 52 cm from the grip. Construct an orthogonal face at contact,
                 // then rotate the whole racket about the wrist in the intended shot plane.
-                float sign=serve?-1:1;
+                float sign=serve||backhand?-1:1;
                 var shaft=Vector3.Slerp((across*sign-vertical*(.12f+low*.67f)).normalized,
-                                        (vertical+across*.14f).normalized,high).normalized;
+                                        (vertical+across*(.14f*sign)).normalized,high).normalized;
                 Vector3 hinge=Vector3.Cross(shaft,normal).normalized;
                 Quaternion face=Quaternion.LookRotation(normal,shaft);
                 float whip=Mathf.Atan(time/(.106f-.046f*high*drive))*Mathf.Rad2Deg;
                 float angle=whip*(serve?.57f:Mathf.Lerp(.63f,1.23f,high)*(.76f+drive*.28f));
+                if(block)angle*=.38f;
                 float through=Ease(time/.24f);
                 var rotation=Quaternion.AngleAxis(-through*high*drive*48,vertical)*Quaternion.AngleAxis(angle,hinge);
                 // Interpolate the ready-to-face adjustment separately from the swing.
@@ -83,6 +88,8 @@ namespace FeatherLine {
                 Vector3 wind=shoulder+across*sign*(.23f+.12f*high)+Vector3.up*Mathf.Lerp(-.34f,.34f,high)
                             +normal*(.14f-.29f*high);
                 Vector3 finish=shoulder+normal*(.38f+.12f*low)-across*(high*.38f*drive)+Vector3.up*(.08f-.35f*high);
+                if(brush)finish+=across*(sign*.24f);
+                if(block)finish=Vector3.Lerp(grip,finish,.28f);
                 if(serve)wind=hand;
                 // The wrist leads the head and continues through impact instead of stopping there.
                 float pass=Mathf.Clamp(time,-.18f,.24f);

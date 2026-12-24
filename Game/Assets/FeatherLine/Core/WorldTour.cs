@@ -9,7 +9,8 @@ namespace FeatherLine
     {
         public static readonly string[] Stops={"吉隆坡公开赛","新加坡大师赛","东京公开赛","哥本哈根大师赛","巴黎世界冠军赛","上海年终总决赛"};
         public static readonly string[] Countries={"CHN","JPN","DEN","MAS","FRA","IND","KOR","INA"};
-        public static readonly string[] Styles={"均衡","强攻","跑动"};
+        public static readonly string[] Styles={"均衡","强攻","拉吊","防反","网前","突击","假动作"};
+        public static int Style(int player){return player%Styles.Length;}
         public string[] names={"WU","ITO","BO","TAN","LEO","RAJ","KIM","ADI"};
         public int[] form=new int[8],points={0,230,430,120,300,160,500,200},wins=new int[8],losses=new int[8],titles=new int[8];
         public int[] strength={2,2,3,1,2,1,3,2},draw=new int[15],scores=new int[7];

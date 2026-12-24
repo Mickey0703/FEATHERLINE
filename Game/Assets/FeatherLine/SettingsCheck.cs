@@ -14,6 +14,7 @@ namespace FeatherLine {
                 bool restore=Array.IndexOf(Environment.GetCommandLineArgs(),"--settings08-load")>=0;
                 if(restore){
                     Check(NameChoice(24)=="WWWWWWWWWW" && NameChoice(26)=="Z" && KitChoice(27)==4,"identity restore");
+                    Check(professional && rivalStyle==6,"mode restore");
                     Check(quality==3 && scaleIndex==1 && samples==2 && shadows==1 && extraShadow && occlusion &&
                         !sync && cap==0 && volume==4 && adaptive && aimMode==2 && hints[6],"restore");
                     Check(pipe.msaaSampleCount==4 && Mathf.Abs(pipe.renderScale-.85f)<.001f && pipe.shadowDistance==18,"URP restore");
@@ -44,7 +45,8 @@ namespace FeatherLine {
                     if(t==3){Preset(2);ApplyOptions(false);}
                     instantKeys=true;selected=t==3?3:t==0?0:1;Capture("Tab"+t);
                 }
-                Check(count==29,"rows");
+                Set(30,1);Set(31,6);SwitchTab(1);selected=0;Capture("Mode093");
+                Check(count==31,"rows");
                 SwitchTab(-1);Check(tab==4,"previous tab");SwitchTab(5);Check(tab==0,"next tab");
                 Set(22,1);Check(Locked(21) && QualitySettings.vSyncCount==1,"sync");Set(22,0);
                 Set(21,0);Set(4,4);Set(14,1);Set(13,2);Set(11,1);
@@ -65,7 +67,7 @@ namespace FeatherLine {
                 Check(ScoreNameWidth("Z")>NameWidth("III"),"name width");
                 Capture("Identity09");
                 SelectItem(12);Check(page==Page.Home,"back");
-                Begin(true);Capture("LongScore");
+                Begin(true);Check(duel.Home.Professional && duel.AwayStyle==6,"active rules");Capture("LongScore");
                 bool reduced=quiet;quiet=false;
                 var score=duel.Score;
                 for(int i=0;i<12;i++){score.Point(true);score.Point(false);}

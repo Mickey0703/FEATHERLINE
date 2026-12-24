@@ -13,6 +13,7 @@ namespace FeatherLine {
         }
         IEnumerator RoomProbe(){
             yield return null;
+            professional=probeHost; // Guest preference deliberately conflicts with the host.
             activeCard=probeHost?new PlayerCard{tag="QIN",hand=1,build=2,kit=1,bat=1,line=2,tension=4,style=1}:
                 new PlayerCard{tag="CHEN",kit=2,bat=2,line=1,tension=1,style=2};
             pref=probeHost?"fl09.host.probe.":"fl09.guest.probe.";
@@ -51,7 +52,7 @@ namespace FeatherLine {
             while(NowUI<deadline && link!=null){
                 if(!cards && duel.Friends && remoteCard!=null && duel.Rally>0){
                     var p=remoteCard;
-                    cards=opponent==friendFigure && opponent.Remote && p.tag==(probeHost?"Z":"FEATHERABC") && PlayerTag==(probeHost?"FEATHERABC":"Z") &&
+                    cards=duel.Home.Professional && duel.Away.Professional && opponent==friendFigure && opponent.Remote && p.tag==(probeHost?"Z":"FEATHERABC") && PlayerTag==(probeHost?"FEATHERABC":"Z") &&
                         p.hand==(probeHost?0:1) && p.build==(probeHost?0:2) && p.kit==(probeHost?2:3) && Look.kit==(probeHost?3:2) && human.Wears(Look) && opponent.Wears(p) &&
                         p.bat==(probeHost?2:1) && p.line==(probeHost?1:2) && p.tension==(probeHost?1:4) &&
                         duel.Home.PowerFactor==1 && duel.Home.MovementFactor==1 && duel.Home.CostFactor==1 &&
@@ -81,7 +82,7 @@ namespace FeatherLine {
                     final=duel.Score.Conversion(!probeHost,true)=="2 / 2" && duel.Points==30 && (probeHost?duel.Score.GamesB:duel.Score.GamesA)==2 && duel.Longest>=2;
                     Debug.Log("FRIEND_FINAL "+duel.TotalA+"-"+duel.TotalB);
                 }
-                if(duel.Round==2 && cards && gotKit && remoteCard!=null && human.Wears(Look) && opponent.Wears(remoteCard) && opponent==friendFigure && final && point && latencyShown && duel.Points==0){
+                if(duel.Round==2 && duel.Home.Professional && duel.Away.Professional && cards && gotKit && remoteCard!=null && human.Wears(Look) && opponent.Wears(remoteCard) && opponent==friendFigure && final && point && latencyShown && duel.Points==0){
                     cardTime=NowUI;RoomCapture(probeHost?"HostKit":"GuestKit");
                     Debug.Log("FRIEND_OK relay="+ViaRelay+" rematch="+duel.Round+" host="+probeHost);
                     if(probeHost)yield return new WaitForSecondsRealtime(1.5f);

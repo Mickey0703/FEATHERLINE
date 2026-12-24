@@ -17,7 +17,7 @@ namespace FeatherLine {
             }
         }
         public void FriendMatch(int round){
-            Friends=true;Away.Guided=true;Round=round;
+            Friends=true;Away.Guided=true;Away.Professional=Home.Professional;Round=round;
         }
         public byte[] Controls(float x,float z,bool sprint,bool jump,bool held,Shot? shot,double u,double v){
             var data=new MemoryStream();
@@ -50,7 +50,7 @@ namespace FeatherLine {
         static void Athlete(BinaryWriter w,Practice p){
             foreach(double d in new[]{p.X,p.Z,p.VX,p.VZ,p.Height,p.Time,p.Clock,p.Stride,p.Swing,p.Jump,p.Energy,p.Reserve,p.AimX,p.AimZ})w.Write(d);
             Vector(w,p.Contact);Vector(w,p.Landing);
-            w.Write((byte)p.Phase);w.Write((byte)p.Style);w.Write((byte)p.Stroke);
+            w.Write((byte)p.Phase);w.Write((byte)(p.Style>Variant.Cross?Variant.Basic:p.Style));w.Write((byte)p.Stroke);
             w.Write(p.Armed.HasValue?(byte)p.Armed.Value:(byte)255);
             w.Write(p.Visible.HasValue?(byte)p.Visible.Value:(byte)255);
         }
@@ -66,6 +66,14 @@ namespace FeatherLine {
             p.Phase=(Stage)r.ReadByte();p.Style=(Variant)r.ReadByte();p.Stroke=(Shot)r.ReadByte();
             int a=r.ReadByte(),v=r.ReadByte();p.Armed=a<3?(Shot?)a:null;p.Visible=v<3?(Shot?)v:null;
             if((int)p.Phase>3 || (int)p.Style>5 || (int)p.Stroke>2)throw new InvalidDataException();
+        }
+        static byte ShotFlags(Practice p){
+            return (byte)((int)p.Style | (p.LeftHanded?16:0) | (p.Backhand?32:0) | (Math.Min(3,p.AttackRun)<<6));
+        }
+        static void RestoreShot(Practice p,byte flags){
+            if((flags&15)>(int)Variant.Block)throw new InvalidDataException();
+            p.Style=(Variant)(flags&15);p.LeftHanded=(flags&16)!=0;
+            p.Backhand=(flags&32)!=0;p.AttackRun=flags>>6;
         }
         Flight sent;
         internal void RefreshFlight(){sent=null;}
@@ -107,6 +115,9 @@ namespace FeatherLine {
                 w.Write((byte)Score.ChancesB);w.Write((byte)Score.ChancesA);
                 w.Write((byte)Score.TotalChancesB);w.Write((byte)Score.TotalChancesA);
             }
+            // Receiver's local athlete first. Keep the base pose readable by previous clients.
+            w.Write(Home.Professional);
+            w.Write(ShotFlags(Away));w.Write(ShotFlags(Home));
             w.Write(FastVersion);w.Write(Acknowledged);
             return data.ToArray();
         }
@@ -152,8 +163,16 @@ namespace FeatherLine {
                 double end=Bound(r.ReadDouble(),11);f.Path[f.Path.Count-1]=new Sample(Vector(r),f.Last.V,end);
                 Home.Path=f;Away.Path=f.Opposite();
             }
-            if(r.BaseStream.Length-r.BaseStream.Position==12)
+            long remaining=r.BaseStream.Length-r.BaseStream.Position;
+            if(remaining==12 || remaining==13 || remaining==15)
                 Score.RestoreChances(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
+            bool details=remaining==11 || remaining==15;
+            Home.Professional=Away.Professional=(details || remaining==9 || remaining==13) && r.ReadByte()==1;
+            if(details){
+                RestoreShot(Home,r.ReadByte());RestoreShot(Away,r.ReadByte());
+                if(State!=RallyState.Serve && Home.Path!=null)
+                    Home.Path.Spinning=Away.Path.Spinning=(LastA?Home:Away).Style==Variant.Spin;
+            }
             ReadVersion(r);
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();

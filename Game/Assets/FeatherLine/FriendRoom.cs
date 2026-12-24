@@ -51,14 +51,14 @@ namespace FeatherLine {
             if(link is RoomRelay room)room.ReleasePeer();
             if(link!=null)link.Dispose();
         }
-        void OnDestroy(){CloseLink();}
+        void OnDestroy(){CloseLink();if(lineMaterial!=null)Destroy(lineMaterial);}
         Rect RoomRow(int i){return new Rect(canvasW/2-310,canvasH/2-96+i*62,620,55);}
         void RoomPanel(){
             float x=canvasW/2-352,y=canvasH/2-258;
             Fill(0,0,canvasW,canvasH,new Color(0,.015f,.04f,.59f));
             Fill(x,y,704,516,Solid);Glow(x,y,104,Wire,.56f);
             Words(x+42,y+24,450,"好友对战",35,Color.white);
-            Type(x+464,y+34,198,36,"FeatherLine",18,codeFont,Cyan,TextAnchor.MiddleRight);
+            Type(x+464,y+34,198,36,link!=null && !link.Host?"跟随房主":professional?"建房模式  /  专业":"建房模式  /  标准",18,ui,Cyan,TextAnchor.MiddleRight);
             var relay=link as RoomRelay;
             string heading=typingCode?"输入好友发来的六位房间码":localRoom?"请让两台电脑连接到同一局域网。": "创建房间后，把六位房间码发给好友。";
             if(link!=null)heading=link.Host?(relay!=null && !relay.Registered?"正在创建房间":"已创建房间，等待好友加入"):"正在连接房主";
@@ -245,7 +245,7 @@ namespace FeatherLine {
                 if(duel.ReadyHome && duel.ReadyAway){
                     if(duel.State==RallyState.Final){
                         int round=duel.Round+1;
-                        Rematch(Environment.TickCount);duel.FriendMatch(round);
+                        Rematch(Environment.TickCount);duel.FriendMatch(round);duel.Away.LeftHanded=remoteCard?.hand==1;
                     }else duel.SkipBreak();
                 }
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);

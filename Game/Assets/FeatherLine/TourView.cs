@@ -177,7 +177,7 @@ namespace FeatherLine {
                 int i=order[j];float top=166+j*58;var ink=i==0?Wire:Ivory;
                 Line(columns[0],top,(j+1).ToString("00"),18,ink);Line(columns[1],top,t.names[i],17,ink);
                 Line(columns[2],top,WorldTour.Countries[i],18,ink);
-                Line(columns[3],top,i==0?options[5][activeCard.style]:WorldTour.Styles[i%3],17,ink);
+                Line(columns[3],top,i==0?options[5][activeCard.style]:WorldTour.Styles[WorldTour.Style(i)],17,ink);
                 Line(columns[4],top,t.points[i].ToString(),18,ink);Line(columns[5],top,t.titles[i].ToString(),18,ink);
                 Line(columns[6],top,i==0?"-":t.wins[i]+" / "+t.losses[i],17,ink);
             }

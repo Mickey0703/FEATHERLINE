@@ -31,7 +31,7 @@ namespace FeatherLine
         public static readonly V3 Origin=new V3(0,2.82,-4.65);
         public readonly List<Sample> Path=new List<Sample>();
         public double Peak, Clearance=double.NaN;
-        public bool TapeTouch;
+        public bool TapeTouch,Spinning;
         public Sample? NetContact;
         public V3 ExitVelocity;
         public static Technique Select(Shot shot,V3 hit)
@@ -139,6 +139,26 @@ namespace FeatherLine
             // stroke can produce. Use a cut return with stronger forward drag.
             return CutReturn(origin,x,z);
         }
+        // For flat exchanges, find the lowest playable launch angle at the
+        // selected range. A defensive block trades pace for more tape clearance.
+        internal static Flight FlatReturn(V3 hit,Shot shot,double x,double z,Variant kind,bool backhand){
+            x=Math.Sign(x)*LineTarget(Math.Min(Math.Abs(x),Placement.MaxX),HalfWidth);
+            z=LineTarget(Math.Max(.01,Math.Min(Placement.MaxZ,z)),End);
+            double gap=kind==Variant.Spin?.045:kind==Variant.Block?.17:.09;
+            if(backhand && kind==Variant.Drive)gap+=.045;
+            double lo=-.48,hi=1.42;
+            Flight best=null;
+            for(int i=0;i<10;i++){
+                double angle=(lo+hi)*.5;
+                var f=Solve(hit,shot,x,z,1,angle);
+                if(f.Clearance>=gap && Matches(f,x,z)){
+                    hi=angle;best=f;
+                }else lo=angle;
+            }
+            if(best==null)best=Guided(hit,shot,x,z);
+            best.Spinning=kind==Variant.Spin;
+            return best;
+        }
         static Flight CutReturn(V3 origin,double x,double z)
         {
             // Solve both components before launch. Linear damping in Y gives
@@ -196,7 +216,7 @@ namespace FeatherLine
         // Every athlete plays from negative Z in their own frame.
         public Flight Opposite()
         {
-            var copy=new Flight{StandardFlight=StandardFlight,Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
+            var copy=new Flight{Spinning=Spinning,StandardFlight=StandardFlight,Peak=Peak,Clearance=Clearance,Result=Result,TapeTouch=TapeTouch};
             if(NetContact.HasValue){
                 Sample n=NetContact.Value;
                 copy.NetContact=new Sample(new V3(-n.P.X,n.P.Y,0),new V3(-n.V.X,n.V.Y,-n.V.Z),n.Time);

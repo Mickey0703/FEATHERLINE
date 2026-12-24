@@ -23,7 +23,7 @@ namespace FeatherLine
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            duel=new Singles(true,Environment.TickCount){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -43,7 +43,7 @@ namespace FeatherLine
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
+            duel=new Singles(true,seed){AwayStyle=OpponentStyle,Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -114,7 +114,7 @@ namespace FeatherLine
             while(lag>=Practice.Tick){
                 int rally=duel.Rally;
                 var state=duel.State;
-                if(watching)duel.SpectateStep(tour.Level(nearId,farId),nearId%3);else duel.Step(h,f,sprint);
+                if(watching)duel.SpectateStep(tour.Level(nearId,farId),WorldTour.Style(nearId));else duel.Step(h,f,sprint);
                 lag-=Practice.Tick;
                 if(duel.Rally>rally){
                     if(!verify){

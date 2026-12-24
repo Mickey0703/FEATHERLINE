@@ -113,6 +113,7 @@ namespace FeatherLine
             InitCampusCheck(args);
             InitTourCheck(args);
             if(Array.IndexOf(args,"--rally-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckRallyUpdate());}
+            if(Array.IndexOf(args,"--line-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckLines());}
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
@@ -142,6 +143,11 @@ namespace FeatherLine
         {
             Vector3 p=World(sample.P),v=World(sample.V);
             Vector3 axis=v.normalized;
+            if(path.Spinning && rest<0){
+                float u=Mathf.Clamp01((float)sample.Time/.32f);
+                Vector3 side=Vector3.Cross(axis,Vector3.up).normalized;
+                axis=Quaternion.AngleAxis(360f*u*(2-u),side)*axis;
+            }
             if(path.NetContact.HasValue){
                 Sample contact=path.NetContact.Value;
                 float t=(float)(sample.Time-contact.Time);

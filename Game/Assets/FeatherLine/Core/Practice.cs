@@ -3,8 +3,8 @@ using System;
 namespace FeatherLine
 {
     public enum Stage { Ready, Incoming, Returning, Rest }
-    public enum Drill { Centre, Corners, Shuffle, Deep, Short, Alternate }
-    public enum Variant { Basic, Snap, Power, Jump, Slice, Cross }
+    public enum Drill { Centre, Corners, Shuffle, Deep, Short, Alternate, Sideline }
+    public enum Variant { Basic, Snap, Power, Jump, Slice, Cross, Spin, Drive, Block }
     public sealed class Practice
     {
         public const double Tick=1.0/120;
@@ -22,7 +22,7 @@ namespace FeatherLine
         public bool Reached {get {return CanReach(Ball.P);}}
         public bool Returned {get;private set;}
         public double AimX,AimZ;
-        public bool Guided=true;
+        public bool Guided=true,Professional;
         public double ReadyTime=1.4;
         double buffer,prepare,changeAt;
         public double PowerFactor=1,CostFactor=1,MovementFactor=1;
@@ -30,27 +30,32 @@ namespace FeatherLine
         public bool Complete {get{return Challenge && Attempts>=10 && Phase==Stage.Rest;}}
         public int Targets,Chain,BestChain;
         public bool OnTarget;
+        public double GoalHalfWidth {get{return Mode==Drill.Sideline?.38:.90;}}
         public V3 Goal {
             get{
                 int n=Math.Max(0,Attempts-1);
+                if(Mode==Drill.Sideline)return new V3(n%2==0?-2.10:2.10,0,4.35);
                 bool deep=Mode==Drill.Deep || Mode==Drill.Alternate && n%2==0;
                 return new V3((Mode==Drill.Alternate?n/2:n)%2==0?-1.65:1.65,0,deep?5.7:1.6);
             }
         }
         void Judge(){
-            OnTarget=Returned && Path.Result==Verdict.In && Math.Abs(Path.Last.P.X-Goal.X)<=.90 && Math.Abs(Path.Last.P.Z-Goal.Z)<=.88;
+            OnTarget=Returned && Path.Result==Verdict.In && Math.Abs(Path.Last.P.X-Goal.X)<=GoalHalfWidth && Math.Abs(Path.Last.P.Z-Goal.Z)<=.88;
             if(OnTarget){Targets++;Chain++;BestChain=Math.Max(BestChain,Chain);}else Chain=0;
         }
         public double Energy=100,Reserve=100;
         public Shot? Visible;
         public Variant Style;
+        public bool LeftHanded,Backhand;
+        public int AttackRun;
+        public bool AcrossBody(double x){return (x-X)*(LeftHanded?-1:1)<-.17;}
         public bool Deceived,Expired,HadWindow,Commanded;
         public double Shortfall=99;
         public double Explosive {get{return .70+.30*Math.Min(1,Energy/48);}}
         public Practice Snapshot(){return (Practice)MemberwiseClone();}
         public void NewBall(){
             Visible=Armed=null;prepare=changeAt=0;Deceived=Expired=HadWindow=Commanded=false;
-            Shortfall=99;Style=Variant.Basic;
+            Shortfall=99;Style=Variant.Basic;Backhand=false;
         }
         public void Rest(double amount,double reserve){
             Reserve=Math.Min(100,Reserve+reserve);
@@ -89,7 +94,7 @@ namespace FeatherLine
 
         void Feed()
         {
-            NewBall();Rest(10,1);
+            NewBall();AttackRun=0;Rest(10,1);
             int i=Attempts%4;
             double x=0,z=4.78;
             if(Mode==Drill.Corners){x=corners[i,0];z=corners[i,1];}
@@ -110,7 +115,7 @@ namespace FeatherLine
         public void Move(double horizontal,double forward,bool sprint)
         {
             // Only finish the last short step after the player lets go of movement.
-            if(Guided && Armed.HasValue && Phase==Stage.Incoming && horizontal==0 && forward==0 && !Reached && Height==0){
+            if(Guided && !Professional && Armed.HasValue && Phase==Stage.Incoming && horizontal==0 && forward==0 && !Reached && Height==0){
                 double dx=Landing.X-X,dz=Landing.Z-Z;
                 double distance=Math.Sqrt(dx*dx+dz*dz);
                 if(distance>.15 && distance<1.6 && Time>Path.Last.Time-.84){
@@ -156,7 +161,16 @@ namespace FeatherLine
                 if(overhead)Style=Height>.12?Variant.Jump:prepare>=.23?Variant.Power:Variant.Snap;
                 if(Stroke==Shot.Drop && Contact.Z<=-2.2 && (Deceived||prepare>.23))Style=Variant.Slice;
                 if(Stroke==Shot.Drop && Contact.Z> -2.2 && Contact.X*AimX<0 && Math.Abs(AimX-Contact.X)>1.75)Style=Variant.Cross;
-                Spend((overhead?(Style==Variant.Snap?5:11):2)+(Deceived?4:0));
+                Backhand=AcrossBody(Contact.X);
+                bool fast=Path.Path[0].V.Norm>=15 && Ball.V.Norm>=5;
+                if(Stroke==Shot.Smash && !overhead)Style=Variant.Drive;
+                if(Stroke==Shot.Drop && Style!=Variant.Cross && AimZ<=2.2){
+                    if(fast && Contact.Y<2.12)Style=Variant.Block;
+                    else if(Contact.Z> -1.98 && Contact.Y>=1.05 && Contact.Y<=1.95 && AimZ<=1.8)
+                        Style=Variant.Spin;
+                }
+                AttackRun=Stroke==Shot.Smash?AttackRun+1:0;
+                Spend((AttackRun>1?1.5:0)+(overhead?(Style==Variant.Snap?5:11):2)+(Deceived?4:0));
                 Armed=Visible=null;return true;
             }
             if(buffer<=0){Armed=Visible=null;Expired=true;changeAt=0;}
@@ -188,7 +202,25 @@ namespace FeatherLine
             double smash=Style==Variant.Jump?62:Style==Variant.Power?45:36;
             double? angle=Style==Variant.Slice?.085:Style==Variant.Cross?.36:(double?)null;
             if(PunchClear)angle=Flight.PunchAngle(Contact,AimX,AimZ)+.32*(1-Explosive);
-            return Flight.StrokePath(Contact,Stroke,AimX,AimZ,Guided,smash*Explosive*PowerFactor,angle);
+            if(Backhand){
+                smash*=.86;
+                if(Stroke==Shot.Clear)angle=(angle??(Contact.Y<1.95?.84:.72))+.065;
+            }
+            if(AttackRun>1)smash*=.96+.04*Explosive;
+            double x=AimX,z=AimZ;
+            if(Professional && Guided){
+                // Apply once at contact, leaving the locked reticle and replay input intact.
+                double rush=Clamp((.20-prepare)/.20,0,1);
+                double low=Clamp(((Stroke==Shot.Smash?2.1:1.45)+Height-Contact.Y)/1.1,0,1);
+                double speed=Clamp((Math.Sqrt(VX*VX+VZ*VZ)-1.5)/4.4,0,1);
+                double strain=.40*rush+.35*low+.25*speed;
+                double reach=Clamp((Contact.X-X)/1.1,-1,1);
+                x+=strain*(.21*VX/5.9+.14*reach+.09*x/Flight.HalfWidth);
+                z+=strain*(.22*VZ/5.9+.18*low+(Stroke==Shot.Drop?.18:-.16)*rush);
+            }
+            if(Style==Variant.Spin || Style==Variant.Block || Style==Variant.Drive)
+                return Flight.FlatReturn(Contact,Stroke,x,z,Style,Backhand);
+            return Flight.StrokePath(Contact,Stroke,x,z,Guided,smash*Explosive*PowerFactor,angle);
         }
     }
 }
