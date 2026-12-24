@@ -11,7 +11,10 @@ namespace FeatherLine {
         m.mainTexture=print;
         var q=Part(parent,"LED "+id,m,x,y,z,w,h,1,PrimitiveType.Quad);
         q.localRotation=Quaternion.Euler(0,yaw,0);
-        q.GetComponent<Renderer>().shadowCastingMode=ShadowCastingMode.Off;
+        var screen=q.GetComponent<Renderer>();
+        screen.shadowCastingMode=ShadowCastingMode.Off;
+        if(parent!=transform && Mathf.Abs(x)<3)venueScreens.Add((screen,m,-1));
+        else if(id=="Rail" || id=="Final")venueScreens.Add((screen,m,y>5?2:1));
     }
     Material rubber;
     readonly Vector4[] soles=new Vector4[4], torso=new Vector4[4];
@@ -26,7 +29,7 @@ namespace FeatherLine {
         rubber=new Material(Resources.Load<Shader>("Taraflex"));
         rubber.SetTexture("_Grain",Resources.Load<Texture2D>("Rubber"));
         transform.Find("Mat").GetComponent<Renderer>().sharedMaterial=rubber;
-        var navy=Surface(0x102C63,.24f);
+        var navy=apron=Surface(0x102C63,.24f);
         var steel=Surface(0x47516A,.48f);
         var led=Ink(0xffffff);led.color=new Color(3,3.6f,4);
         foreach(Transform t in transform){
@@ -106,7 +109,7 @@ namespace FeatherLine {
         tone.mode.Override(TonemappingMode.Neutral);
         var grade=volume.profile.Add<ColorAdjustments>();
         grade.contrast.Override(10f);grade.saturation.Override(6f);
-        ArenaLighting();
+        ArenaLighting();CreateTourSigns();
     }
  }
 }

@@ -52,6 +52,7 @@ namespace FeatherLine {
         return complete && own>other ? GameGold : Color.white;
     }
     const int NameSize=29;
+    const float TeamStripWidth=5;
     float NameWidth(string text,int size=NameSize,Font font=null){
         if(font==null)font=brand;
         int px=Mathf.Max(1,Mathf.RoundToInt(size*unit));
@@ -84,12 +85,12 @@ namespace FeatherLine {
         if(pointReveal<=.001f || visiblePoint=="")return;
         float old=paintAlpha;
         y+=BoardShift;
-        float h=33*pointReveal;
+        float h=BoardShift;
         float cap=Mathf.Max(142,NameWidth(visiblePoint,21,codeFont)+40);
         float top=y-h;
         var panel=new Color32(3,30,83,252);
         Fill(x,top,cap,h,panel);Art(headerEnd,x+cap,top,12,h,panel);
-        Fill(x,top,4,h,Ice);
+        Fill(x,top,TeamStripWidth,h,Ice);
         paintAlpha=old*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.98f,pointReveal))*
             (opening && pointFrom>.98f?.5f+.5f*pointSlide:1);
         Type(x+16+(opening?10*(1-pointSlide):0),y-34,cap-15,34,visiblePoint,21,codeFont,new Color32(94,223,255,255));
@@ -112,7 +113,7 @@ namespace FeatherLine {
         Art(angleMask,column-32,y,32,96,blue);
         for(int i=0;i<2;i++){
             float top=y+48*i;
-            Fill(x,top,5,48,TeamColor(i));
+            Fill(x,top,TeamStripWidth,48,TeamColor(i));
             AssociationFlag(x+18,top+11.25f,ranked?(i==0?nearId:farId):0);
             float width=i==0?nearWidth:farWidth;
             Type(x+64,top-1,width,48,i==0?PlayerTag:other,NameSize,brand,Color.white);

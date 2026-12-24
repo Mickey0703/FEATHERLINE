@@ -51,6 +51,7 @@ namespace FeatherLine
                         Array.IndexOf(Environment.GetCommandLineArgs(),"--verify-settings")>=0;
             if(profileTest)pref="fl67.test.";
             if(SettingsProbe){profileTest=true;pref="fl08.ui.test.";}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"--upscale-check")>=0 || Array.IndexOf(Environment.GetCommandLineArgs(),"--upscale-restore")>=0){profileTest=true;pref="fl09.sr.test.";}
             GameObject go=new GameObject("Match graphics",typeof(RectTransform),typeof(Canvas));
             overlay=go.GetComponent<Canvas>();overlay.renderMode=RenderMode.ScreenSpaceCamera;
             overlay.worldCamera=eye;overlay.planeDistance=.096f;overlay.sortingOrder=8;
@@ -63,7 +64,7 @@ namespace FeatherLine
             if(verify && !profileTest)return;
             MenuMusic();
             ReadGraphics();
-            resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,5);
+            resolutionMode=Mathf.Clamp(PlayerPrefs.GetInt(pref+"sr",0),0,13);
             bool highDisplay=Display.main.systemWidth>=3000 && Display.main.systemHeight>=2000;
             sizeIndex=Mathf.Clamp(PlayerPrefs.GetInt(pref+"size041",highDisplay?WidePreset:PlayerPrefs.GetInt(pref+"size",1)),0,sizes.Length-1);
             aimMode=PlayerPrefs.GetInt(pref+"aimMode",0);
@@ -90,7 +91,7 @@ namespace FeatherLine
             }
             QualitySettings.vSyncCount=sync?1:0;Application.targetFrameRate=sync?-1:frameCaps[cap];
             AudioListener.volume=volume*.1f;
-            if(duel!=null){duel.Difficulty=OpponentLevel;duel.Adaptive=!watching && adaptive;}
+            if(duel!=null){duel.Difficulty=OpponentLevel;duel.ErrorTier=difficulty;duel.Adaptive=!watching && adaptive;}
             if(resize)Screen.SetResolution(sizes[sizeIndex].x,sizes[sizeIndex].y,
                 full?FullScreenMode.FullScreenWindow:FullScreenMode.Windowed);
         }
@@ -265,7 +266,7 @@ namespace FeatherLine
                 case 0: return "选择游戏画面的宽度和高度。所选高度达到屏幕高度时，游戏会切换到无边框全屏。";
                 case 1: return "窗口模式方便切换应用，无边框全屏让游戏画面铺满屏幕。";
                 case 2: return "竞技预设优先保证帧率。精细预设会开启更多阴影效果。单独调整渲染比例、抗锯齿或阴影后，预设会切换为自定义。";
-                case 3: return "难度越高，电脑反应越快，也越擅长预判你的回球和寻找空当。";
+                case 3: return "难度越高，电脑预判越快，回球失误越少。世界级不会主动打出界或下网，但仍可能接不到球。";
                 case 4: return "同时调节菜单音乐、击球声、脚步声和观众声。调至 0% 可静音。";
                 case 5: return "蓝圈标出对方来球的预计落点，方便你提前跑位。";
                 case 6: return "来球进入击球范围时，画面会提示你挥拍。";
@@ -279,13 +280,15 @@ namespace FeatherLine
                 case 25: return "选择单打和自由训练中的球衣颜色。工坊和生涯档案保持原来的配色。";
                 case 26: return "好友会在比分牌和球衣背面看到这个名字。按 Enter 输入 1 至 10 个英文字母，再按 Enter 保存。清空可恢复默认名称。";
                 case 27: return "双方看到的球衣和比分牌色条都使用你选的颜色。请在进入房间前设置。";
-                case 13: return aimMode==1?"直接指向对方场地选点。鼠标移出有效区域时，保留上一次的落点。":
-                    aimMode==2?"用屏幕中间区域控制落点。镜头移动时，选中的位置保持不变。":
+                case 13: return aimMode==1?"鼠标可指向边线和底线外 30 厘米。越线目标显示为红色，落地判出界。":
+                    aimMode==2?"用鼠标控制落点，屏幕边缘可瞄到界外。越线目标显示为红色。":
                     "系统自动选择空当。左右移动鼠标可以指定线路，击球键决定远近。";
-                case 15: return dlssAvailable?"DLAA 保持原始分辨率并平滑边缘。DLSS 先以较低分辨率绘制场景，再重建画面。性能档更适合帧率偏低时使用。":"当前设备无法启用 DLSS 或 DLAA。你仍可调整渲染比例和多重采样抗锯齿。";
+                case DlssRow:return "即 Deep Learning Super Sampling。利用运动信息和历史画面还原细节。DLAA 只做原生抗锯齿。"+(dlssVersion!=""?"DLSS 库版本 "+dlssVersion+"。":"使用 Unity DLSS 4 接口。")+(dlssAvailable?"":"当前设备不支持。");
+                case FsrRow:return "即 FidelityFX Super Resolution。利用前几帧的画面和运动矢量还原细节。"+(fsrGeneration==4?"当前可用 FSR "+fsrVersion+"，采用机器学习重建。":fsrGeneration==3?"当前设备不支持 FSR 4，使用 FSR "+fsrVersion+"。":"当前设备无法使用 FSR 4 或 FSR 3.1。");
+                case MetalRow:return "即 Apple MetalFX Temporal Upscaling。结合颜色、深度和运动信息重建画面。使用 URP 17.7 时域接口，版本随 macOS 更新。"+(metalAvailable?SystemInfo.operatingSystem:"当前设备不支持。");
                 case 16: return "关闭菜单的滑入和扫光动效，比分变化时直接显示新数字。比赛速度不受影响。";
-                case 17: return Rebuilt?"图像重建会自动控制内部渲染分辨率。切换到原生渲染后即可手动调整。":"降低比例能减轻显卡负担，但远处的球网和场地线会变模糊。菜单文字保持清晰。";
-                case 18: return Rebuilt?"DLSS 和 DLAA 已经处理边缘。切换到原生渲染后即可使用多重采样。":"多重采样可以减轻球拍和球网边缘的锯齿。采样次数越多，显卡负担越大。";
+                case 17: return Rebuilt?"图像重建会自动控制内部渲染分辨率。关闭超分或原生抗锯齿后即可调整。":"降低比例能减轻显卡负担，但远处的球网和场地线会变模糊。菜单文字保持清晰。";
+                case 18: return Rebuilt?"当前图像重建已包含抗锯齿。关闭后即可使用多重采样。":"多重采样可以减轻球拍和球网边缘的锯齿。采样次数越多，显卡负担越大。";
                 case 19: return "设置相机绘制实时阴影的最远距离。缩短距离可以减少远处看台的渲染开销。";
                 case 20: return "让球员、球网和地面相接处的阴影更明显。关闭后可以减轻显卡负担。";
                 case 21: return sync?"垂直同步已开启。关闭垂直同步后即可单独设置帧率上限。":"限制游戏每秒绘制的画面数量。降低上限可以减少耗电和发热。";
@@ -306,7 +309,7 @@ namespace FeatherLine
             else MenuRail(y);
             if(guide){
                 Words(88,y-367,538,"第一场比赛",39,Color.white);
-                string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键进攻、右键打深、Q 放短。可提前按住击球键。","04   选择落点","M 切换自动、直指和精瞄。按住左 Alt 可临时直指。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
+                string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键进攻，Q 放短。高点击球时，右键瞄后场两侧打平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
                 for(int i=0;i<5;i++){
                     Words(90,y-257+i*100,565,steps[i*2],23,Ivory);
                     Words(90,y-218+i*100,565,steps[i*2+1],19,Color.white);

@@ -81,23 +81,25 @@ namespace FeatherLine
                 (singles && (duel.State!=RallyState.Play || duel.Service && duel.LastA)))return;
             bool locked=practice.Armed.HasValue||practice.Phase==Stage.Returning;
             bool exactMode=Fine;
+            bool outside=Mathf.Abs(aim.x)>(float)Flight.HalfWidth || aim.y>(float)Flight.End;
+            Color targetColor=outside?Hot:Mint;
             if(locked||exactMode){
                 // Draw above the net and character geometry so the selected floor point stays visible.
                 var pixel=eye.WorldToScreenPoint(new Vector3(aim.x,0,aim.y));
                 float cx=pixel.x/unit,cy=canvasH-pixel.y/unit;
                 if(pixel.z>0){
                     Fill(cx-7,cy-7,14,14,InkBlack,45);
-                    Fill(cx-5,cy-5,10,10,Mint,45);
+                    Fill(cx-5,cy-5,10,10,targetColor,45);
                     for(int side=-1;side<=1;side+=2){
-                        Fill(cx+side*16-5,cy-1,10,2,Mint);
-                        Fill(cx-1,cy+side*16-5,2,10,Mint);
+                        Fill(cx+side*16-5,cy-1,10,2,targetColor);
+                        Fill(cx-1,cy+side*16-5,2,10,targetColor);
                     }
                 }
             }
             float x=canvasW-205,y=canvasH*.5f-132,w=144,h=178;
             Fill(x-17,y-44,w+34,h+(singles?60:92),new Color(.018f,.074f,.066f,.87f));
-            string title=locked?"落点已锁定":Fine?aimNames[ActiveAim]:Lane==autoLane && mouseLane==0?"自动选点":Lane<0?"左路":"右路";
-            Words(x,y-36,w,title,16,Mint,TextAnchor.MiddleCenter);
+            string title=outside?"界外落点":locked?"落点已锁定":Fine?aimNames[ActiveAim]:Lane==autoLane && mouseLane==0?"自动选点":Lane<0?"左路":"右路";
+            Words(x,y-36,w,title,16,targetColor,TextAnchor.MiddleCenter);
             Fill(x,y,w,h,new Color(.04f,.25f,.19f,1));
             Fill(x,y,w,2,Frost);Fill(x,y,2,h,Frost);Fill(x+w-2,y,2,h,Frost);
             Fill(x,y+h-3,w,3,Color.white);Fill(x,y+h*.7f,w,1,Frost);Fill(x+w*.5f,y,1,h*.7f,Frost);
@@ -107,12 +109,12 @@ namespace FeatherLine
                 if(label.Length>0)Words(p.x>.1f?u-82:u+11,v-12,71,label,15,c,p.x>.1f?TextAnchor.MiddleRight:TextAnchor.MiddleLeft);
             }
             if(locked||exactMode){
-                Mark(aim,"",Mint);
+                Mark(aim,"",targetColor);
                 float px=x+w*(.5f+aim.x/5.18f),py=y+h*(1-aim.y/6.7f);
-                Fill(px-10,py-1,20,2,Mint);Fill(px-1,py-10,2,20,Mint);
+                Fill(px-10,py-1,20,2,targetColor);Fill(px-1,py-10,2,20,targetColor);
             }
             else{
-                Mark(TargetFor(Shot.Clear),"高远",Color.white);
+                Mark(TargetFor(Shot.Clear),Lane==0?"高远":"平高",Color.white);
                 Mark(TargetFor(Shot.Smash),"进攻",Mint);
                 Mark(TargetFor(Shot.Drop),"轻放",Color.white);
             }

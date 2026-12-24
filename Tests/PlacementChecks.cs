@@ -19,19 +19,19 @@ static class PlacementChecks
             if(raw.Result==Verdict.In && (raw.Last.P+target*(-1)).Norm<.05)before++;
             double error=(f.Last.P+target*(-1)).Norm;
             maxError=Math.Max(maxError,error);
-            if(f.Result==Verdict.In && error<.05)after++;
+            if(f.Result==(Flight.Inside(target)?Verdict.In:Verdict.Out) && error<.05)after++;
             else if(miss++<5)Console.WriteLine("miss {0} ({1},{2},{3}) => ({4},{5}) {6:F3} {7:F3}",kind,x,y,z,target.X,target.Z,f.Clearance,error);
             if(f.Result==Verdict.Net)net++;
         }
         Console.WriteLine("TARGET within 5 cm: original={0}/{1} guided={2}/{1} net={3} maxError={4:F4}m",before,cases,after,net,maxError);
-        check(after==cases && net==0,"guided return covers all court targets");
-        check(Placement.Precision(-1,4).X==-Placement.Wide && Placement.Precision(-1,4).Z==Placement.Back,"pointer beyond the edge stays in court");
+        check(after==cases && net==0,"guided return respects precision targets on both sides of the lines");
+        check(Placement.Precision(-1,4).X==-Placement.MaxX && Placement.Precision(-1,4).Z==Placement.MaxZ,"precision capped at the external margin");
         check(Placement.Smart(Shot.Drop,-1).Z<Placement.Smart(Shot.Smash,-1).Z &&
             Placement.Smart(Shot.Smash,1).Z<Placement.Smart(Shot.Clear,1).Z,"automatic depth follows stroke");
         var train=new Practice();
         while(train.Phase==Stage.Ready)train.Step(0,0,false);
         train.Request(Shot.Clear,9,8);
-        check(train.AimX==Flight.HalfWidth && train.AimZ==Flight.End,"buffered target limited to court");
+        check(train.AimX==Placement.MaxX && train.AimZ==Placement.MaxZ,"buffered target limited to external margin");
         V3 previous=new V3();
         check(Placement.TryDirect(2.55,6.64,ref previous) && previous.X==2.55 && previous.Z==6.64,"direct precision close to lines");
         check(!Placement.TryDirect(0,-2,ref previous) && !Placement.TryDirect(3,4,ref previous) &&

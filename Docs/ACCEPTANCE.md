@@ -217,3 +217,10 @@ Windows x64 独立版位于 `Builds/Release08`。Unity 6000.7.1f1 构建成功�
 - Windows 构建与截图分别在 Builds/Release091 和 Builds/Release091Checks。设置测试通过 27 项检查，验证主菜单操作指南和设置入口。巡回赛比赛与跨进程恢复均通过。截图核对了国旗、开赛排名、长姓名、关键分提示、青色当前分和深蓝历史比分。
 - macOS 构建在 Builds/Mac091。主程序和六个原生组件均含 x86_64 与 arm64，压缩包保留 Unix 可执行权限。本次未进行 Mac 真机测试、Developer ID 签名或公证。
 - 两个发行包的 Unity 游戏版本均为 0.9.1，均包含国旗图集许可，ZIP 校验通过。Windows 包 SHA-256 为 `880957a94e8218aafe2d0d4c6d70ac5037aa1e3ed47c12a9804b108ccc6ea85a`，macOS 包为 `7b623a670d4cb9824ee42bbfbe8c3457ae1a8a23b86180ad9b4e8ca0b6ebef7b`。
+
+## v0.9.2 正式版验收
+
+- 本次球路开发已通过 116 项核心检查、每档 10,000 次标准回球失误率抽样、三局比赛、逐分回放和本机双进程 WebRTC 复赛。平高球对照数据见 Docs/PHYSICS.md。
+- 正式版构建使用 Unity 6000.7.1f1。Windows 版通过六站场馆、越线准星和返回普通场地检查。RTX 5060 Laptop GPU 下实测 DLSS、FSR 3.1.6 的各档输入尺寸、互斥切换、禁用状态及跨进程恢复。测试截图位于 Builds/Release092Checks。已核对随包 AMD 4.1.2 运行库与许可内容，未在支持 FSR 4 的硬件上实测。
+- macOS 包含时域 MetalFX 接口。主程序与六个原生组件均含 arm64 和 x86_64，压缩包保留执行权限。未进行 Mac 真机验证、Apple Developer ID 签名或公证。
+- 两个 ZIP 内的游戏版本均为 0.9.2，完整性检查通过。Windows 包含 204 个文件，SHA-256 为 `6d94431f8edfc4dc73012a2dec97f235409f8b55790c3dcc2ddec8419e3b6deb`。macOS 包含 189 个文件，SHA-256 为 `9041e80c60477847bbb3404dced9d44e5c39b8bace35c632b4ae2883d2f6d825`。

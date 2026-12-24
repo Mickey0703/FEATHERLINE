@@ -133,7 +133,7 @@ namespace FeatherLine
                 Words(canvasW-250,canvasH-159,216,"预计出界",20,Coral,TextAnchor.MiddleRight);
             if(Hint(6)&&practice.Swing<.92){
                 string qualityInfo=practice.Contact.Y>2.2?"高点":practice.Contact.Y>1.1?"平稳":"低点";
-                Words(canvasW-334,canvasH-150,296,techniques[(int)Flight.Select(practice.Stroke,practice.Contact)]+"   /   "+qualityInfo,21,Mint,TextAnchor.MiddleRight);
+                Words(canvasW-334,canvasH-150,296,StrokeName(practice)+"   /   "+qualityInfo,21,Mint,TextAnchor.MiddleRight);
             }
         }
     }

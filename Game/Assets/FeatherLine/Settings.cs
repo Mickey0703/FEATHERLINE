@@ -5,19 +5,18 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         readonly string[] tabs={"通用","玩法","击球辅助","画质","球员"};
         readonly int[][] pages={
-            new[]{0,1,21,22,4,16},new[]{3,14,13},new[]{5,6,7,8,9,10,11},new[]{2,15,17,18,19,20,23},new[]{24,25,26,27}
+            new[]{0,1,21,22,4,16},new[]{3,14,13},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23},new[]{24,25,26,27}
         };
         readonly string[] labels08={"分辨率","显示模式","画质预设","电脑难度","主音量",
             "来球落点","击球时机","回球目标","球路拖尾","击球范围","界外提示","击球质量","返回",
-            "落点控制","动态难度","图像重建","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣"};
-        readonly string[] reconstruction={"原生渲染","DLAA","DLSS 质量","DLSS 均衡","DLSS 性能","DLSS 超高性能"};
+            "落点控制","动态难度","NVIDIA DLSS","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣","AMD FSR","Apple MetalFX"};
+        readonly string[] reconstruction={"关闭","DLAA","质量","均衡","性能","超高性能"};
         readonly int[] scales={70,85,100},frameCaps={60,90,120,144,165,240,-1},distances={12,18,24,27};
         int tab,scaleIndex=2,samples=1,shadows=2,cap=2;
         bool occlusion,extraShadow,sync;
         float changedAt=-10;
         int[] CurrentRows=>pages[tab];
-        bool Rebuilt=>resolutionMode>0 && dlssAvailable;
-        bool Locked(int id)=>id==15 && !dlssAvailable || (id==17||id==18)&&Rebuilt || id==21 && sync;
+        bool Locked(int id)=>IsScaler(id) && !Available(id) || (id==17||id==18)&&Rebuilt || id==21 && sync;
         int CountFor(int id){
             switch(id){
                 case 24:case 26:return 1;
@@ -27,7 +26,9 @@ namespace FeatherLine {
                 case 3:return levels.Length;
                 case 4:return 11;
                 case 13:return aimNames.Length;
-                case 15:return dlssAvailable?reconstruction.Length:1;
+                case DlssRow:return reconstruction.Length;
+                case FsrRow:return fsrLabels.Length;
+                case MetalRow:return metalLabels.Length;
                 case 17:return scales.Length;
                 case 18:return 3;
                 case 19:return distances.Length;
@@ -46,7 +47,7 @@ namespace FeatherLine {
                 case 4:return volume;
                 case 13:return aimMode;
                 case 14:return adaptive?1:0;
-                case 15:return dlssAvailable?resolutionMode:0;
+                case DlssRow:case FsrRow:case MetalRow:return Provider(activeMode)==id?activeMode-Offset(id):0;
                 case 16:return quiet?1:0;
                 case 17:return scaleIndex;
                 case 18:return samples;
@@ -59,7 +60,7 @@ namespace FeatherLine {
             }
         }
         string OptionValue(int id){
-            if(Locked(id) && id!=15)return id==21?"跟随刷新率":"由 "+(resolutionMode==1?"DLAA":"DLSS")+" 控制";
+            if(Locked(id))return IsScaler(id)?"不可用":id==21?"跟随刷新率":"由 "+ProviderName+" 控制";
             int n=Choice(id);
             switch(id){
                 case 24:case 26:
@@ -73,7 +74,9 @@ namespace FeatherLine {
                 case 3:return levels[n];
                 case 4:return n*10+"%";
                 case 13:return aimNames[n];
-                case 15:return reconstruction[n];
+                case DlssRow:return reconstruction[n];
+                case FsrRow:return fsrLabels[n];
+                case MetalRow:return metalLabels[n];
                 case 17:return scales[n]+"%";
                 case 18:return n==0?"关闭":"MSAA "+(1<<n)+"×";
                 case 19:return distances[n]+" 米";
@@ -119,7 +122,7 @@ namespace FeatherLine {
                 case 4:volume=n;break;
                 case 13:aimMode=n;break;
                 case 14:adaptive=n==1;break;
-                case 15:resolutionMode=n;break;
+                case DlssRow:case FsrRow:case MetalRow:resolutionMode=n==0?0:Offset(id)+n;break;
                 case 16:quiet=n==1;break;
                 case 17:scaleIndex=n;quality=3;break;
                 case 18:samples=n;quality=3;break;
@@ -136,7 +139,7 @@ namespace FeatherLine {
         float SettingsX=>canvasW*.5f-636;
         float SettingsY=>canvasH*.5f-391;
         Rect TabBox(int i)=>new Rect(SettingsX+i*215,SettingsY+87,208,50);
-        Rect OptionBox(int i)=>new Rect(SettingsX,SettingsY+172+i*74,833,66);
+        Rect OptionBox(int i)=>tab==3?new Rect(SettingsX,SettingsY+166+i*59,833,54):new Rect(SettingsX,SettingsY+172+i*74,833,66);
         Rect ExitBox=>new Rect(SettingsX,SettingsY+727,184,48);
         void SwitchTab(int n){tab=(n+tabs.Length)%tabs.Length;selected=0;lastMouse=Input.mousePosition;}
         void SettingsInput(){
@@ -164,7 +167,7 @@ namespace FeatherLine {
                 if(click){
                     int id=CurrentRows[i];float x=p.x-box.x;
                     if(id==24 || id==26){BeginName(id);return;}
-                    if(x>=393 && x<774 && p.y-box.y>=42){
+                    if(x>=393 && x<774 && p.y-box.y>=box.height-24){
                         int index=Mathf.Clamp((int)((x-393)*CountFor(id)/381),0,CountFor(id)-1);
                         if(index!=Choice(id))Change(id,index-Choice(id));
                     }else Change(id,x>=340 && x<583?-1:1);

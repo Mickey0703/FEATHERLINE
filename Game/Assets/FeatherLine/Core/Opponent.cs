@@ -11,6 +11,13 @@ namespace FeatherLine
         public int WrongSteps;
         public double SideBias {get{return observations<3?0:lateral;}}
         public double DepthBias {get{return observations<3?0:shortBias;}}
+        static readonly double[] errorRate={.027,.018,.011,.005,0};
+        public static double ErrorRate(int tier,Practice p){
+            // Fatigue and a stretched contact reduce control, even on a safe line.
+            double reach=Math.Min(1,Math.Abs(p.Contact.X-p.X));
+            double tired=Math.Max(0,1-p.Energy/55);
+            return errorRate[tier]*(1+.35*reach+.45*tired);
+        }
         public void Observe(V3 opponentEnd,Shot kind){
             observations++;
             lateral=.73*lateral+.27*Math.Sign(opponentEnd.X);

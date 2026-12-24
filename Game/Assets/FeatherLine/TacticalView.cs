@@ -8,6 +8,7 @@ namespace FeatherLine
         double playhead;
         static readonly string[] actions={"","点杀","重杀","跳杀","劈吊","勾对角"};
         string StrokeName(Practice p){
+            if(p.PunchClear)return "平高球";
             return p.Style==Variant.Basic?techniques[(int)Flight.Select(p.Stroke,p.Contact)]:actions[(int)p.Style];
         }
         void Meter(Practice p,float x,float y,string title,Color tint){

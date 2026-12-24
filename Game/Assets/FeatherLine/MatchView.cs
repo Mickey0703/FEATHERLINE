@@ -23,7 +23,7 @@ namespace FeatherLine
         {
             hallA=EndPanel(false);hallB=EndPanel(true);
             training=practice;
-            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,Adaptive=adaptive && !watching};
+            duel=new Singles(true,Environment.TickCount){Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
             SetSingles(true);
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--singles-test")>=0){
                 verify=true;Application.runInBackground=true;StartCoroutine(CheckSingles());
@@ -43,7 +43,7 @@ namespace FeatherLine
         }
         void Rematch(int seed)
         {
-            duel=new Singles(true,seed){Difficulty=OpponentLevel,Adaptive=adaptive && !watching};
+            duel=new Singles(true,seed){Difficulty=OpponentLevel,ErrorTier=difficulty,Adaptive=adaptive && !watching};
             practice=duel.Home;Equip(practice);ResetAim();lag=0;paused=false;
             aim=new Vector2(0,5.75f);lastMouse=Input.mousePosition;Present(true);
         }
@@ -181,6 +181,10 @@ namespace FeatherLine
                 if(!duel.Friends)Words(left,top+354,588,watching?"V 回看比赛":"C 教练建议     V 逐分回放",17,Ice,TextAnchor.MiddleCenter);
                 Words(left,top+392,588,touring?(saveFailed?"保存失败，按 Enter 重试":"Enter 返回巡回赛"):campusPlay?CampusPrompt:duel.Friends?(duel.ReadyHome?"等待好友     Esc 退出":"Enter 再来一场     Esc 退出"):"Enter 再来一场     F1 训练     Esc 主菜单",20,Ivory,TextAnchor.MiddleCenter);
                 return;
+            }
+            if(touring && serve && s.A+s.B==0 && duel.Number==1 && duel.Timer<4){
+                Fill(w/2-172,22,344,44,Panel);
+                Type(w/2-172,22,344,44,WorldTour.Stops[dressedStop],22,ui,Ivory,TextAnchor.MiddleCenter);
             }
             if(watching){
                 Type(w-514,25,484,45,"观战   "+watchSpeed+"×    X 变速    Tab 换机位    V 回放",18,ui,Ice,TextAnchor.MiddleRight);return;

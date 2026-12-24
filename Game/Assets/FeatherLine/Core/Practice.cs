@@ -75,8 +75,8 @@ namespace FeatherLine
             }
             Armed=choice;
             buffer=Guided?.72:.44;
-            AimX=Guided?Clamp(x,-Flight.HalfWidth,Flight.HalfWidth):Clamp(x,-3.1,3.1);
-            AimZ=Guided?Clamp(z,.01,Flight.End):Clamp(z,.45,7.15);
+            AimX=Guided?Clamp(x,-Placement.MaxX,Placement.MaxX):Clamp(x,-3.1,3.1);
+            AimZ=Guided?Clamp(z,.01,Placement.MaxZ):Clamp(z,.45,7.15);
         }
         double takeoff=1;
         public void Leap(){
@@ -183,9 +183,11 @@ namespace FeatherLine
                 Phase=Stage.Rest;Time=0;
             }
         }
+        public bool PunchClear {get{return Stroke==Shot.Clear && Flight.CanPunch(Contact,AimX,AimZ);}}
         public Flight ReturnFlight(){
             double smash=Style==Variant.Jump?62:Style==Variant.Power?45:36;
             double? angle=Style==Variant.Slice?.085:Style==Variant.Cross?.36:(double?)null;
+            if(PunchClear)angle=Flight.PunchAngle(Contact,AimX,AimZ)+.32*(1-Explosive);
             return Flight.StrokePath(Contact,Stroke,AimX,AimZ,Guided,smash*Explosive*PowerFactor,angle);
         }
     }

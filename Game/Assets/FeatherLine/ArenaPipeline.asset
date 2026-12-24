@@ -1,5 +1,55 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3921803418270186358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3774dde6548aeb649bc201c8f0e598f6, type: 3}
+  m_Name: FSR3
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::FSR3Options
+  m_UpscalerId: amd.fsr3
+  m_InjectionPoint: 0
+  m_ResolutionMode: 0
+  m_EnableReactiveMaskPass: 0
+  m_ReactiveMaskUseComponentMax: 0
+  m_ReactiveMaskScale: 1
+  m_ApplyReactiveMaskThreshold: 0
+  m_ReactiveMaskThreshold: 0.2
+  m_ReactiveMaskBinaryValue: 1
+  m_FSR3QualityMode: 1
+  m_EnableSharpening: 0
+  m_Sharpness: 0.92
+  m_EnableDebugChecking: 0
+--- !u!114 &-3712735370158207963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d8302ee23af37341a16d0557d3520d0, type: 3}
+  m_Name: FSR4
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::FSR4Options
+  m_UpscalerId: amd.fsr4
+  m_InjectionPoint: 0
+  m_ResolutionMode: 0
+  m_EnableReactiveMaskPass: 0
+  m_ReactiveMaskUseComponentMax: 0
+  m_ReactiveMaskScale: 1
+  m_ApplyReactiveMaskThreshold: 0
+  m_ReactiveMaskThreshold: 0.2
+  m_ReactiveMaskBinaryValue: 1
+  m_FSR4QualityMode: 1
+  m_EnableSharpening: 0
+  m_Sharpness: 0.92
+  m_EnableDebugChecking: 0
 --- !u!114 &-2369366993500825455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -61,10 +111,18 @@ MonoBehaviour:
   m_UpscalerPriority:
   - upscalerId: nvidia.dlss4
     upscalerName: Deep Learning Super Sampling 4
+  - upscalerId: amd.fsr4
+    upscalerName: FidelityFX Super Resolution 4
+  - upscalerId: amd.fsr3
+    upscalerName: FidelityFX Super Resolution 3
+  - upscalerId: apple.metalfx-temporal
+    upscalerName: MetalFX Temporal
   - upscalerId: unity.auto
     upscalerName: Auto (Bilinear or Nearest-Neighbor)
   m_UpscalerOptions:
   - {fileID: -2369366993500825455}
+  - {fileID: -3712735370158207963}
+  - {fileID: -3921803418270186358}
   m_FsrOverrideSharpness: 0
   m_FsrSharpness: 0.92
   m_EnableLODCrossFade: 1

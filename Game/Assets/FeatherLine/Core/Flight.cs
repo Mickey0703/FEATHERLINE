@@ -98,11 +98,23 @@ namespace FeatherLine
         {
             return StrokePath(origin,shot,x,z,true,0,null);
         }
+        // A high, early contact can drive the shuttle past an opponent's shoulder.
+        public static bool CanPunch(V3 hit,double x,double z){
+            return hit.Y>=1.95 && hit.Z<=-1.8 && z>=5.45 && Math.Abs(x)>=1.35;
+        }
+        public static double PunchAngle(V3 hit,double x,double z){
+            double depth=Math.Min(1,(z-5.45)/.8),width=Math.Min(1,(Math.Abs(x)-1.35)/.85);
+            return .29-.062*depth-.060*width+Math.Max(0,2.38-hit.Y)*.18;
+        }
         public static Flight StrokePath(V3 origin,Shot shot,double x,double z,bool guided,double pace,double? elevation)
         {
+            if(shot==Shot.Clear && !elevation.HasValue && CanPunch(origin,x,z))elevation=PunchAngle(origin,x,z);
             if(!guided)return Solve(origin,shot,x,z,1,elevation,pace);
-            x=Math.Max(-HalfWidth+.001,Math.Min(HalfWidth-.001,x));
-            z=Math.Max(.01,Math.Min(End-.001,z));
+            x=Math.Max(-Placement.MaxX,Math.Min(Placement.MaxX,x));
+            z=Math.Max(.01,Math.Min(Placement.MaxZ,z));
+            // Reserve sub-millimetre tolerance on the intended side of each line.
+            x=Math.Sign(x)*LineTarget(Math.Abs(x),HalfWidth);
+            z=LineTarget(z,End);
             Flight direct=Solve(origin,shot,x,z,1,elevation,pace);
             if(direct.Clearance>=.105 && Matches(direct,x,z))return direct;
             double depth=-origin.Z;
@@ -151,7 +163,7 @@ namespace FeatherLine
             double k=kHi, norm=1-Math.Exp(-k*duration);
             // In tight lifts the horizontal component builds up during the initial turn.
             double turn=frac<.16?Math.Log(frac)/Math.Log(.16):1;
-            var f=new Flight{Result=Verdict.In};
+            var f=new Flight{Result=Inside(new V3(x,0,z))?Verdict.In:Verdict.Out};
             for(int i=0;;i++){
                 double t=Math.Min(duration,i*Step),u=t/duration;
                 double e=Math.Exp(-k*t),v=Math.Exp(-b*t);
@@ -169,8 +181,11 @@ namespace FeatherLine
             }
             return f;
         }
+        static double LineTarget(double value,double limit){
+            return value<=limit+1e-6?Math.Min(limit-.0001,value):Math.Max(limit+.0001,value);
+        }
         static bool Matches(Flight f,double x,double z){
-            return f.Result==Verdict.In && Math.Abs(f.Last.P.X-x)<.002 && Math.Abs(f.Last.P.Z-z)<.002;
+            return f.Result!=Verdict.Net && (f.Result==Verdict.In)==Inside(new V3(x,0,z)) && Math.Abs(f.Last.P.X-x)<.002 && Math.Abs(f.Last.P.Z-z)<.002;
         }
         public static Flight Serve(bool right,bool deep)
         {

@@ -52,19 +52,24 @@ namespace FeatherLine {
             }
         }
         if(tour!=null){historyYear=tour.leaders.Length;activeCard=Decode(tour.card);human.Dress(activeCard);}
+        SetVenue(tour==null?-1:tour.Stop);
         Open(Page.Tour);
     }
     void ReturnTour(){
         touring=watching=false;saveFailed=false;
         activeCard=Decode(tour.card);human.Dress(activeCard);
         if(stands!=null)stands.Stop();
-        tourRow=0;historyYear=tour.leaders.Length;Open(Page.Tour);
+        tourRow=0;historyYear=tour.leaders.Length;SetVenue(tour.Stop);Open(Page.Tour);
     }
     void LeaveTour(){
-        touring=watching=false;tour=null;activeCard=LoadCard(activeSlot);human.Dress(activeCard);Open(Page.Home);
+        SetVenue(-1);touring=watching=false;tour=null;activeCard=LoadCard(activeSlot);human.Dress(activeCard);Open(Page.Home);
     }
     void StartTourMatch(){
         if(tour==null || !WriteTour(tour))return;
+        BeginTourFixture();
+    }
+    void BeginTourFixture(){
+        SetVenue(tour.Stop);
         tourMatch=tour.serial;nearId=tour.Near;farId=tour.Far;
         var ranking=tour.Order();
         nearRank="("+(Array.IndexOf(ranking,nearId)+1)+")";
@@ -82,7 +87,7 @@ namespace FeatherLine {
         do{
             if(!next.Simulate(next.serial))return;
         }while(toPlayer && !next.PlayerMatch && next.serial/7==stop);
-        if(WriteTour(next)){tourRow=0;historyYear=tour.leaders.Length;}
+        if(WriteTour(next)){SetVenue(tour.Stop);tourRow=0;historyYear=tour.leaders.Length;}
     }
     bool FinishTour(){
         if(duel.State!=RallyState.Final)return false;
@@ -134,7 +139,7 @@ namespace FeatherLine {
         Line(36,747,"↑ ↓  选择      Enter  确认      Esc  返回",16,Frost);
         for(int i=0;i<TourRows;i++){
             var r=TourButton(i);
-            string label=i==TourRows-1?"返回主菜单":i==0?(tour.PlayerMatch?"上场比赛":"观战"):"模拟本场";
+            string label=i==TourRows-1?"返回主菜单":i==0?(tour.PlayerMatch?"开始比赛":"观战"):"模拟本场";
             if(i==2 && i<TourRows-1)label="模拟至本人出场或本站结束";
             Edge(r.x,r.y,r.width,r.height,tourRow==i);
             Type(r.x+22,r.y,410,r.height,label,20,ui,tourRow==i?Wire:Ivory);

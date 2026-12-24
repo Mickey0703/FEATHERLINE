@@ -37,14 +37,14 @@ namespace FeatherLine {
                         Check(Choice(id)>=0 && Choice(id)<CountFor(id) && !String.IsNullOrEmpty(SettingHint(id)),"value "+id);
                         PaintUI();count++;
                         foreach(char c in SettingHint(id))Check(ui.HasCharacter(c),"font "+c);
-                        if(id<2 || id==15 || id==24 || id==26 || Locked(id))continue;
+                        if(id<2 || IsScaler(id) || id==24 || id==26 || Locked(id))continue;
                         int n=Choice(id);Change(id,1);Check(Choice(id)==(n+1)%CountFor(id),"step "+id);
                         Change(id,-1);Check(Choice(id)==n,"reverse "+id);
                     }
                     if(t==3){Preset(2);ApplyOptions(false);}
                     instantKeys=true;selected=t==3?3:t==0?0:1;Capture("Tab"+t);
                 }
-                Check(count==27,"rows");
+                Check(count==29,"rows");
                 SwitchTab(-1);Check(tab==4,"previous tab");SwitchTab(5);Check(tab==0,"next tab");
                 Set(22,1);Check(Locked(21) && QualitySettings.vSyncCount==1,"sync");Set(22,0);
                 Set(21,0);Set(4,4);Set(14,1);Set(13,2);Set(11,1);

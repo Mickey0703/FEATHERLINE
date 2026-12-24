@@ -59,11 +59,11 @@ namespace FeatherLine {
                     a="击球辅助";b="已开启 "+n+" 项";c="比赛中按 H 可显示或隐藏辅助提示。";break;
                 default:
                     a=Rebuilt?"图像重建":"场景渲染分辨率";
-                    b=Rebuilt?OptionValue(15):Mathf.RoundToInt(Screen.width*scales[scaleIndex]*.01f)+" × "+Mathf.RoundToInt(Screen.height*scales[scaleIndex]*.01f);
+                    b=Rebuilt?(activeMode==1?"DLAA":ProviderName+"   "+OptionValue(Provider(activeMode))):Mathf.RoundToInt(Screen.width*scales[scaleIndex]*.01f)+" × "+Mathf.RoundToInt(Screen.height*scales[scaleIndex]*.01f);
                     c=Rebuilt?"界面使用屏幕分辨率。":"多重采样抗锯齿    "+OptionValue(18);break;
             }
             Type(x,y+520,380,38,a,17,ui,Frost);
-            Type(x,y+562,384,58,b,30,ui,Ice);
+            Type(x,y+562,384,58,b,Rebuilt && tab==3?23:30,ui,Ice);
             Type(x,y+631,384,38,c,17,ui,Frost);
         }
         Texture2D bloom,meshGrid;
@@ -125,19 +125,22 @@ namespace FeatherLine {
             }
             for(int i=0;i<CurrentRows.Length;i++){
                 var r=OptionBox(i);int id=CurrentRows[i];bool hot=i==selected,locked=Locked(id);
-                Edge(r.x,r.y,r.width,r.height,hot);
-                Color text=locked?Frost:hot?Ice:Ivory;
-                Type(x+26,r.y,306,r.height,labels08[id],22,ui,hot?Ivory:locked?Alpha(Frost,.56f):Frost);
+                Edge(r.x,r.y,r.width,r.height,hot && !locked);
+                if(locked && hot)Fill(r.x,r.y,4,r.height,Frost);
+                Color muted=new Color32(134,143,156,255);
+                Color text=locked?muted:hot?Ice:Ivory;
+                string label=labels08[id]+(id==FsrRow && fsrGeneration>0?" "+fsrVersion:"");
+                Type(x+26,r.y,306,r.height,label,tab==3?20:22,ui,locked?muted:hot?Ivory:Frost);
                 if(id==24 || id==26){
                     Type(x+724,r.y,92,66,"Enter",16,codeFont,Frost,TextAnchor.MiddleCenter);
                 }else if(!locked){
-                    Type(x+340,r.y,45,62,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
-                    Type(x+777,r.y,45,62,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
-                    Segments(x+393,r.y+50,381,CountFor(id),Choice(id),hot);
+                    Type(x+340,r.y,45,r.height-4,"‹",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
+                    Type(x+777,r.y,45,r.height-4,"›",37,ui,hot?Ice:Frost,TextAnchor.MiddleCenter);
+                    Segments(x+393,r.y+r.height-13,381,CountFor(id),Choice(id),hot);
                 }
                 if((id==25||id==27) && Choice(id)>0)Fill(x+426,r.y+17,15,15,KitColors[Choice(id)-1]);
                 bool input=id==24 || id==26;
-                Type(x+385,r.y+(locked||input?0:1),396,locked||input?66:45,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
+                Type(x+385,r.y+(locked||input?0:1),396,locked||input?r.height:r.height-18,OptionValue(id),21,ui,text,TextAnchor.MiddleCenter);
             }
             int key=CurrentRows[selected];
             float right=x+886;

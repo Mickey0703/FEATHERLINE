@@ -8,9 +8,10 @@ Shader "FeatherLine/Signage" {
  #pragma vertex vert
  #pragma fragment frag
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+ float4 _BaseMap_ST;
  struct V {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;};
  V vert(float3 p:POSITION,float2 uv:TEXCOORD0){
-    V o;o.pos=TransformObjectToHClip(p);o.uv=uv;return o;
+    V o;o.pos=TransformObjectToHClip(p);o.uv=uv*_BaseMap_ST.xy+_BaseMap_ST.zw;return o;
  }
  TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
  half4 frag(V i):SV_Target{

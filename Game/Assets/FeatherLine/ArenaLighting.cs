@@ -9,7 +9,7 @@ namespace FeatherLine {
             var truss=Surface(0x344054,.54f);
             var bezel=Surface(0x111B29,.34f);
             var cold=Ink(0xFFFFFF);cold.color=new Color(2.25f,2.55f,2.95f);
-            var aisle=Ink(0x578BEC);
+            var aisle=aisleLight=Ink(0x578BEC);
             var strip=Ink(0xA7D5FF);
             var haze=new Material(Resources.Load<Shader>("LampGlow"));
             var groups=new Dictionary<Material,List<CombineInstance>>();

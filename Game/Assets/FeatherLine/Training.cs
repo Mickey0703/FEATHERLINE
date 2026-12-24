@@ -130,8 +130,8 @@ namespace FeatherLine
             cam.rotation=Quaternion.Slerp(cam.rotation,Quaternion.Euler(-pitch,yaw,0),ease);
             // Fit wide, high feeds and court corners on narrow screens as well.
             float need=Mathf.Max(Fit(rel),Fit(foot));
-            need=Mathf.Max(need,Fit(new Vector3(-2.59f,0,.1f)-cam.position));
-            need=Mathf.Max(need,Fit(new Vector3(2.59f,0,.1f)-cam.position));
+            need=Mathf.Max(need,Fit(new Vector3(-(float)Placement.MaxX,0,.1f)-cam.position));
+            need=Mathf.Max(need,Fit(new Vector3((float)Placement.MaxX,0,.1f)-cam.position));
             eye.fieldOfView=Mathf.Max(eye.fieldOfView,2*Mathf.Atan(need*1.13f)*Mathf.Rad2Deg);
         }
         float Fit(Vector3 delta)

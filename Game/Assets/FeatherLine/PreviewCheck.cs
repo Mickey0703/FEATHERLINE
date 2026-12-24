@@ -11,6 +11,7 @@ namespace FeatherLine
     {
         IEnumerator CheckPreview(){
             verify=true;Application.runInBackground=true;
+            if(pref=="fl09.sr.test."){yield return CheckUpscalers(Array.IndexOf(Environment.GetCommandLineArgs(),"--upscale-restore")>=0);yield break;}
             if(SettingsProbe){yield return CheckSettings08();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-motion")>=0){
                 yield return ArcPreview();yield break;

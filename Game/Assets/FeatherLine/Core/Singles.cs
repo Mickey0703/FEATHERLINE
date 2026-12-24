@@ -44,7 +44,8 @@ namespace FeatherLine
         public int Points {get{return TotalA+TotalB;}}
         public bool DeciderBreak {get{return Score.Interval && Score.GamesA==1 && Score.GamesB==1;}}
         public bool NextWins(bool a){return Score.CanClose(a);}
-        readonly Random rand;
+        readonly Random rand,execution;
+        public int ErrorTier=-1;
         double wantX,wantZ,nearX,nearZ,delay;
         readonly Opponent nearBrain=new Opponent();
         int nearLevel=-1,nearStyle;
@@ -54,7 +55,7 @@ namespace FeatherLine
         {
             Score=new Match(aServes);
             Away.Guided=false;
-            rand=new Random(seed);
+            rand=new Random(seed);execution=new Random(seed^0x51ae19);
             Prepare();
         }
         static void Place(Practice p,bool serving,int sign)
@@ -126,7 +127,8 @@ namespace FeatherLine
                 Sample s=self.Ball;
                 var forecast=Flight.Launch(s.P,s.V);
                 var estimate=forecast.Last.P;
-                leave=Math.Abs(estimate.X)>2.68 || estimate.Z< -6.8;
+                double margin=(4-tier)*.012;
+                leave=Math.Abs(estimate.X)>Flight.HalfWidth+margin || estimate.Z< -Flight.End-margin || forecast.Result==Verdict.Net;
                 if(!Service && !leave && estimate.Z<0){
                     brain.Resolve(other.Deceived,self.VZ,wantZ,estimate.Z);
                     baited|=brain.Fooled;
@@ -192,6 +194,15 @@ namespace FeatherLine
                     return;
                 }
             }
+            // Push past a forward opponent. When pressed, buy recovery time with a central clear.
+            if(hit.Y>=1.95 && hit.Z<=-1.8 && depth<3.45 && self.Energy>24 &&
+                rand.NextDouble()<.38+.115*level){
+                self.Request(Shot.Clear,direction*(1.76+.12*level),5.88+.11*level);
+                return;
+            }
+            if(hit.Y<1.15 && (self.Energy<30 || Math.Abs(self.X)>1.85) && roll>.3){
+                self.Request(Shot.Clear,direction*.85,6.1);return;
+            }
             if((self.Energy>24 || level>=2) && hit.Y>1.1 && rand.NextDouble()<(depth>4.3?.38:.12)+.08*level){
                 choice=Shot.Drop;
                 z=1.36-.16*level+rand.NextDouble()*.85;
@@ -200,8 +211,25 @@ namespace FeatherLine
             if(level>=3 && hit.Y<=1.1 && hit.Z>-2.7 && depth>2.4 && roll<.72){
                 choice=Shot.Drop;z=.82+.52*roll;x=direction*2.36;
             }
-            if(choice==Shot.Clear && level>=2)z=6.12+rand.NextDouble()*.39;
+            if(choice==Shot.Clear){
+                if(level>=2)z=6.12+rand.NextDouble()*.39;
+                if(depth>4.45 || self.Energy<25)x=direction*Math.Min(1.12,Math.Abs(x));
+            }
             self.Request(choice,x,z);
+        }
+
+        internal Flight BotReturn(Practice player,int tier){
+            int control=nearLevel<0 && ErrorTier>=0?ErrorTier:tier;
+            if(control<4 && execution.NextDouble()<Opponent.ErrorRate(control,player)){
+                // Miss the intended line before launch. The receiver can still play the shuttle.
+                double excess=.04+.22*execution.NextDouble();
+                if(player.AimZ>=5.4 && execution.NextDouble()<.65)player.AimZ=Flight.End+excess;
+                else player.AimX=(player.AimX<0?-1:1)*(Flight.HalfWidth+excess);
+                return Flight.Guided(player.Contact,player.Stroke,player.AimX,player.AimZ);
+            }
+            Flight path=player.ReturnFlight();
+            if(path.Result==Verdict.In && path.Clearance>=.025)return path;
+            return Flight.Guided(player.Contact,player.Stroke,player.AimX,player.AimZ);
         }
 
         public void SkipBreak(){
@@ -264,16 +292,7 @@ namespace FeatherLine
             int botLevel=next==Home?nearLevel:Friends?-1:Level;
             if(botLevel>=0 && judged && !leave && next.Reached)Reply(next,hitter,botLevel,next==Home?nearStyle:0);
             if(!next.TryContact())return;
-            Flight path=next.ReturnFlight();
-            if(botLevel>=2 && (path.Result!=Verdict.In || path.Clearance<.025)){
-                // Recheck the actual shot after stamina cost and slice selection.
-                path=Flight.Guided(next.Contact,next.Stroke,next.AimX,next.AimZ);
-                if(path.Result!=Verdict.In || path.Clearance<.02){
-                    next.Stroke=Shot.Clear;next.Style=Variant.Basic;
-                    next.AimX=0;next.AimZ=5.65;
-                    path=Flight.Guided(next.Contact,Shot.Clear,0,5.65);
-                }
-            }
+            Flight path=botLevel>=0?BotReturn(next,botLevel):next.ReturnFlight();
             StartFlight(next==Home,path);
         }
     }

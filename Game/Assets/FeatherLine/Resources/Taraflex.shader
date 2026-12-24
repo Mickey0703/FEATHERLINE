@@ -1,5 +1,8 @@
 Shader "FeatherLine/Mat" {
  Properties { _Extra ("Secondary shadows",Float)=1
+ _Tone ("Court pigment",Vector)=(.002,.19,.101,0)
+ _Event ("Tour",Float)=0
+ _Crest ("Event artwork",2D)="black"{}
  _Grain ("Emboss",2D)="gray"{} }
  SubShader {
  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque"}
@@ -14,7 +17,9 @@ Shader "FeatherLine/Mat" {
  #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
  struct V {float4 pos:SV_POSITION; float3 w:TEXCOORD0;};
  V vert(float3 p:POSITION){V o;o.w=TransformObjectToWorld(p);o.pos=TransformWorldToHClip(o.w);return o;}
- sampler2D _Grain;
+ sampler2D _Grain,_Crest;
+ float4 _Tone;
+ float _Event;
  float4 _Feet[4],_Body[4];
  float _Extra;
  // Integrate an approximate penumbra from the opposite bank using animated joint positions.
@@ -77,10 +82,17 @@ Shader "FeatherLine/Mat" {
     float seam=1-smoothstep(0,.002+fwidth(p.x),abs(frac(p.x/1.42)-.5));
     float edge=1-.52*smoothstep(2.5,3.65,abs(p.x))-.26*smoothstep(5.8,7.5,abs(p.y));
     float pool=.87+.13*cos(1.15*p.y);
-    float3 base=float3(.002,.19,.101)*(1+.29*grain.x+.17*wear-.095*seam);
+    float3 base=_Tone.rgb*(1+.29*grain.x+.17*wear-.095*seam);
     float2 logo=float2(abs(p.x)-2.1,abs(p.y)-6.31);
     float mark=logo.x-.48*logo.y;
-    if(abs(logo.y)<.138 && abs(mark)<.269 && frac(mark/.18+.5)<.64)base=.73;
+    if(_Event>.5){
+        float2 emblem=float2(p.x-sign(p.x)*2.1,p.y-sign(p.y)*6.31);
+        if(max(abs(emblem.x),abs(emblem.y))<.31){
+            float2 uv=(emblem/.62+.5)*float2(672,672)+float2(1360,32);
+            float mask=smoothstep(.22,.88,tex2D(_Crest,uv/float2(2048,1024)).r);
+            base=lerp(base,.72,mask);
+        }
+    }else if(abs(logo.y)<.138 && abs(mark)<.269 && frac(mark/.18+.5)<.64)base=.73;
     float3 col=base*(.19+energy.x*.178)*pool+float3(.73,.90,1)*energy.y*.52;
     // Long luminous strips over the sides produce a grazing reflection along the apron.
     float2 reflected=p-v.xz*(1.9/max(.15,v.y));

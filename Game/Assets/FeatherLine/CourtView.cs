@@ -112,6 +112,7 @@ namespace FeatherLine
             InitRoster(args);
             InitCampusCheck(args);
             InitTourCheck(args);
+            if(Array.IndexOf(args,"--rally-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckRallyUpdate());}
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());

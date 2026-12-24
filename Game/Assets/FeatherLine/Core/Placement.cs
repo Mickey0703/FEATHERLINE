@@ -5,18 +5,21 @@ namespace FeatherLine
     public static class Placement
     {
         public const double Wide=2.22, Front=1.22, Back=6.16;
+        public const double Margin=.30, MaxX=Flight.HalfWidth+Margin, MaxZ=Flight.End+Margin;
         public static bool TryDirect(double x,double z,ref V3 current)
         {
-            if(!(Math.Abs(x)<=Flight.HalfWidth && z>0 && z<=Flight.End))return false;
+            if(!(Math.Abs(x)<=MaxX && z>0 && z<=MaxZ))return false;
             current=new V3(x,0,z);
             return true;
         }
         public static V3 Precision(double u,double v)
         {
-            // The centre 68% of the screen covers the court, independent of the camera.
-            u=Math.Max(0,Math.Min(1,(u-.16)/.68));
-            v=Math.Max(0,Math.Min(1,(v-.16)/.68));
-            return new V3((2*u-1)*Wide,0,Front+(Back-Front)*v);
+            // Preserve the familiar central calibration. The outer bands reach past the lines.
+            double side=Math.Min(.5,Math.Abs(u-.5));
+            double x=side<=.34?Wide*side/.34:Wide+(MaxX-Wide)*(side-.34)/.16;
+            double z=v<=.84?Front+(Back-Front)*Math.Max(0,(v-.16)/.68):
+                Back+(MaxZ-Back)*Math.Min(1,(v-.84)/.16);
+            return new V3(u<.5?-x:x,0,z);
         }
         public static V3 Smart(Shot kind,double direction)
         {

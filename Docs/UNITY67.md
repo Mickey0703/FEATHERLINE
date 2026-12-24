@@ -2,7 +2,16 @@
 
 当前唯一工程为 E:\GameDev\Projects\FeatherLine\Game，使用 Unity 6000.7.1f1。原 6.7 测试副本已删除，历史构建和验收资料保存在 Builds/Archive-6.7。
 
-## 启动与复测
+## v0.9.2 超分辨率
+
+打开「设置 → 画质」。NVIDIA DLSS、AMD FSR 和 Apple MetalFX 依次排列。三者共用一个激活状态，切换技术时自动关闭上一项。灰色选项仍可查看说明。关闭当前技术时恢复之前的渲染比例和 MSAA。原有 DLSS 档位的存档编号不变。
+
+- Windows 正式版位于 `Builds/Release092/FeatherLine.exe`。在 Direct3D 12 上使用 Unity AMD 模块检测设备，优先使用 FSR 4，设备不支持时尝试 FSR 3.1。界面读取驱动和运行库报告的功能版本。
+- Windows 发行包使用 [AMD FSR SDK 2.4.0](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/v2.4.0/Kits/FidelityFX) 的签名库。将该版本 `signedbin/amd_fidelityfx_loader_dx12.dll`、`signedbin/amd_fidelityfx_upscaler_dx12.dll` 和 `docs/license.md` 按文件名放在项目的 `Scratch/FSR240` 目录。构建后处理器校验三份文件的 SHA-256，并将这两个库与许可一同复制到游戏目录。缓存不在 Git 中。缺少整个目录时 Unity 仍使用内置库，当前编辑器自带的上采样库为 4.1.1。编辑器安装目录不变。
+- macOS 正式版为 `Builds/FeatherLine-v0.9.2-macOS-Universal.zip`。构建入口为 `FeatherLine.Editor.BuildCourt.Mac`，额外传入 `-upscalePreview` 时输出到 `Builds/MetalFX09`。使用 URP 17.7 的 [MetalFX 时域超分接口](https://developer.apple.com/documentation/metalfx/mtlfxtemporalscalerbase)，实际实现随操作系统更新。质量、均衡、性能分别请求约 67%、59%、50% 的渲染比例，由 URP 按设备支持范围限制。已验证构建产物含 arm64、x86_64 和时域超分模块，未在 Mac 真机运行。
+- 通过 `--upscale-check` 和 `--upscale-restore` 复测独立版。测试使用隔离的偏好设置，读取 URP 相机目标的实际尺寸，不代表性能基准。在 RTX 5060 Laptop GPU 上输出 1440 × 900 时，FSR 3.1.6 的质量、均衡、性能、超高性能依次使用 960 × 600、847 × 529、720 × 450、480 × 300。此设备无法验证 FSR 4 模型。
+
+## 历史 DLSS 版本的启动与复测
 
 运行 Builds/Archive-6.7/SuperResolution/FeatherLine.exe 并选择精细画质，在设置的 DLSS / DLAA 行用左右键切换。原生基准选精细和 Native。竞技档的 85% 缩放沿用旧版。F3 播放比赛，Enter 开始单打。未启用补帧或 Reflex。
 

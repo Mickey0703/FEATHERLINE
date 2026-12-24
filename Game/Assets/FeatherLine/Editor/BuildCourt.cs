@@ -46,22 +46,33 @@ namespace FeatherLine.Editor
             AssetDatabase.SaveAssets();
         }
 
+        public static void PrepareUpscaling(){
+            ConfigureUpscaling(AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/FeatherLine/ArenaPipeline.asset"));
+            AssetDatabase.SaveAssets();
+        }
+
         static void ConfigureUpscaling(UniversalRenderPipelineAsset pipeline){
 #if !UNITY_STANDALONE_OSX
             var config=new SerializedObject(pipeline);
             config.FindProperty("m_ScalingMode").enumValueIndex=1;
             var priority=config.FindProperty("m_UpscalerPriority");
-            priority.arraySize=2;
-            for(int i=0;i<2;i++){
+            string[] ids={DLSSIUpscaler.registeredId,FSR4IUpscaler.registeredId,FSR3IUpscaler.registeredId,"apple.metalfx-temporal","unity.auto"};
+            string[] names={DLSSIUpscaler.registeredName,FSR4IUpscaler.registeredName,FSR3IUpscaler.registeredName,"MetalFX Temporal","Auto (Bilinear or Nearest-Neighbor)"};
+            priority.arraySize=ids.Length;
+            for(int i=0;i<ids.Length;i++){
                 var item=priority.GetArrayElementAtIndex(i);
-                item.FindPropertyRelative("upscalerId").stringValue=i==0?DLSSIUpscaler.registeredId:"unity.auto";
-                item.FindPropertyRelative("upscalerName").stringValue=i==0?DLSSIUpscaler.registeredName:"Auto (Bilinear or Nearest-Neighbor)";
+                item.FindPropertyRelative("upscalerId").stringValue=ids[i];
+                item.FindPropertyRelative("upscalerName").stringValue=names[i];
             }
             config.ApplyModifiedPropertiesWithoutUndo();
-            if(!pipeline.upscalerOptions.Exists(o=>o is DLSSOptions)){
-                var options=ScriptableObject.CreateInstance<DLSSOptions>();
-                options.name="DLSS";
-                options.upscalerId=DLSSIUpscaler.registeredId;
+            Add<DLSSOptions>("DLSS",ids[0]);
+            Add<FSR4Options>("FSR4",ids[1]);
+            Add<FSR3Options>("FSR3",ids[2]);
+            void Add<T>(string name,string id) where T:UpscalerOptions{
+                if(pipeline.upscalerOptions.Exists(o=>o is T))return;
+                var options=ScriptableObject.CreateInstance<T>();
+                options.name=name;
+                options.upscalerId=id;
                 AssetDatabase.AddObjectToAsset(options,pipeline);
                 pipeline.upscalerOptions.Add(options);
                 EditorUtility.SetDirty(pipeline);
@@ -114,17 +125,41 @@ namespace FeatherLine.Editor
 
         [MenuItem("FeatherLine/Build macOS Universal")]
         public static void Mac(){
-            string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds/Mac091"));
+            var args=Environment.GetCommandLineArgs();
+            string directory=Array.IndexOf(args,"-rallyPreview")>=0?"RallyMac":
+                Array.IndexOf(args,"-upscalePreview")>=0?"MetalFX09":"Mac092";
+            string folder=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Builds",directory));
             Directory.CreateDirectory(folder);
 #if UNITY_STANDALONE_OSX
             UnityEditor.OSXStandalone.UserBuildSettings.architecture=UnityEditor.Build.OSArchitecture.x64ARM64;
 #endif
             var target=UnityEditor.Build.NamedBuildTarget.Standalone;
             PlayerSettings.SetScriptingBackend(target,ScriptingImplementation.Mono2x);
-            var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(folder,"FeatherLine.app"),
-                BuildTarget.StandaloneOSX,BuildOptions.None);
-            if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
-            Debug.Log("MAC_BUILD_OK "+report.summary.outputPath);
+            // DLSS and FSR option subassets have Windows-only script types. Keep them
+            // out of the Mac player, without editing the shared pipeline on disk.
+            var original=GraphicsSettings.defaultRenderPipeline;
+            var mac=UnityEngine.Object.Instantiate((UniversalRenderPipelineAsset)original);
+            mac.upscalerOptions.Clear();
+            var config=new SerializedObject(mac);
+            var priority=config.FindProperty("m_UpscalerPriority");
+            for(int i=priority.arraySize-1;i>=0;i--){
+                string id=priority.GetArrayElementAtIndex(i).FindPropertyRelative("upscalerId").stringValue;
+                if(id!="apple.metalfx-temporal" && id!="unity.auto")priority.DeleteArrayElementAtIndex(i);
+            }
+            config.ApplyModifiedPropertiesWithoutUndo();
+            var path=AssetDatabase.GenerateUniqueAssetPath("Assets/FeatherLine/MacBuildPipeline.asset");
+            AssetDatabase.CreateAsset(mac,path);
+            try{
+                GraphicsSettings.defaultRenderPipeline=mac;
+                var report=BuildPipeline.BuildPlayer(new[]{ScenePath},Path.Combine(folder,"FeatherLine.app"),
+                    BuildTarget.StandaloneOSX,BuildOptions.None);
+                if(report.summary.result!=BuildResult.Succeeded)throw new Exception(report.summary.result.ToString());
+                Debug.Log("MAC_BUILD_OK "+report.summary.outputPath);
+            }finally{
+                GraphicsSettings.defaultRenderPipeline=original;
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.SaveAssets();
+            }
         }
 
         [MenuItem("FeatherLine/Build Windows flight court")]
@@ -137,8 +172,8 @@ namespace FeatherLine.Editor
             PlayerSettings.defaultScreenHeight=900;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.bundleVersion="0.9.1";
-            string target="Release091";
+            PlayerSettings.bundleVersion="0.9.2";
+            string target="Release092";
             string dir=Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds",target));
             Directory.CreateDirectory(dir);
             BuildReport report=BuildPipeline.BuildPlayer(new[]{ScenePath}, Path.Combine(dir,"FeatherLine.exe"),
