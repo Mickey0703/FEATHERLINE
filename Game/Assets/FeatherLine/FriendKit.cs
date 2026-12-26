@@ -63,7 +63,7 @@ namespace FeatherLine {
             Fill(x,146,462,80,Panel);Fill(x,146,3,80,Cyan);
             Type(x+16,151,430,33,p.tag+"    /    "+options[2][p.hand]+"    "+options[5][p.style]+"    "+options[4][p.kit],17,ui,Mint);
             Type(x+360,184,88,33,duel.Home.Professional?"专业模式":"标准模式",17,ui,Ice,TextAnchor.MiddleRight);
-            Type(x+16,184,350,33,options[6][p.bat]+"    "+options[7][p.line]+"    "+(20+2*p.tension)+" lb      [ B ]",17,ui,Color.white);
+            Keys(x+16,184,350,33,options[6][p.bat]+"    "+options[7][p.line]+"    "+(20+2*p.tension)+" lb      [ B ]",17,ui,Color.white);
         }
     }
 }

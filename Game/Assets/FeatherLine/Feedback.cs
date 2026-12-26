@@ -56,6 +56,7 @@ namespace FeatherLine
             }
         }
         void Audience(bool big,bool final){
+            CrowdBeat(big,final);
             int index=final?4:big?2+(cheerIndex++%2):applauseIndex++%2;
             stands.clip=reactions[index];stands.volume=final?.84f:big?.68f:.61f;
             stands.Play();

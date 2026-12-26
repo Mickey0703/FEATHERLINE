@@ -22,6 +22,12 @@ static class StrokeChecks {
         Check(spin.Style==Variant.Spin && spin.Path.Spinning && spin.Path.Clearance>.03 && spin.Path.Clearance<.09,"spin");
         Check(block.Style==Variant.Block && block.Path.Clearance>spin.Path.Clearance && block.AttackRun==0,"block");
         Check(drive.Style==Variant.Drive && drive.AttackRun==2 && drive.Path.Clearance>.07 && drive.Path.Clearance<.16,"follow up");
+        var closeDrive=Hit(Shot.Smash,22,1.78,1.05,4.7);
+        var closeSmash=Hit(Shot.Smash,22,2.5,1.05,4.7);
+        var deepSmash=Hit(Shot.Smash,22,2.5,4,4.7);
+        Check(closeDrive.Path.Last.Time>.62 && closeDrive.Path.Last.Time<.8,"reaction time at the net");
+        Check(closeSmash.Path.Path[0].V.Norm<deepSmash.Path.Path[0].V.Norm*.85 &&
+            Math.Abs(deepSmash.Path.Path[0].V.Norm-36)<.001,"front court taper");
         var host=new Singles{Rally=1,SyncChances=true};host.FriendMatch(1);
         var guest=new Singles();guest.FriendMatch(1);
         host.Home.Style=spin.Style;host.Home.Backhand=true;host.Home.LeftHanded=true;

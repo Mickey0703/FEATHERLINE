@@ -21,9 +21,9 @@ namespace FeatherLine {
     void FootShadows(){
         if(!rubber)return;
         human.Feet(soles,0);opponent.Feet(soles,2);
-        rubber.SetVectorArray("_Feet",soles);
+        Shader.SetGlobalVectorArray("_FeatherFeet",soles);
         human.BodyShadow(torso,0);opponent.BodyShadow(torso,2);
-        rubber.SetVectorArray("_Body",torso);
+        Shader.SetGlobalVectorArray("_FeatherBody",torso);
     }
     void DressCourt(Light key){
         rubber=new Material(Resources.Load<Shader>("Taraflex"));

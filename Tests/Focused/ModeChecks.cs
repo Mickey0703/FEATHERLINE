@@ -39,6 +39,8 @@ static class ModeChecks {
             Console.WriteLine("style {0} attack {1} drop {2} punch {3} disguise {4}",style,kills[style],drops[style],punch[style],fake[style]);
         }
         Check(kills[1]>kills[0] && kills[2]<kills[0] && kills[3]<kills[0] && drops[4]>drops[0] && punch[5]>punch[0] && fake[6]>fake[2] && fake[6]>fake[0] && kills[6]>0 && drops[5]>0,"styles");
+        Check(kills[1]>=kills[0]+20 && drops[4]>drops[2]+20 && punch[5]>punch[2]+10 &&
+            fake[6]>fake[0]+30 && kills[2]>0 && kills[4]>0,"distinct styles without eliminating variation");
         Console.WriteLine("MODE_PASS");
     }
 }

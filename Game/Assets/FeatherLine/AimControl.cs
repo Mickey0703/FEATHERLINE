@@ -125,7 +125,7 @@ namespace FeatherLine
                 Mark(TargetFor(Shot.Smash),"进攻",Mint);
                 Mark(TargetFor(Shot.Drop),"轻放",Color.white);
             }
-            if(!singles)Words(x,y+h+9,w,"M  切换模式",15,Secondary,TextAnchor.MiddleCenter);
+            if(!singles)KeyWords(x,y+h+9,w,"M  切换模式",15,Secondary,TextAnchor.MiddleCenter);
         }
     }
 }

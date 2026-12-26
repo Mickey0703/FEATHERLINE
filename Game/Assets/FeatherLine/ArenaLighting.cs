@@ -67,6 +67,24 @@ namespace FeatherLine {
                     if(row<7)Rail(truss,a,a+new Vector3(0,.51f,.25f),.031f);
                 }
             }
+            // Upper gantries, suspended cross members and exit strips, batched with the banks.
+            for(int i=-2;i<=2;i++){
+                float z=i*4.4f;
+                foreach(float y in new[]{8.4f,8.82f})Rail(truss,new Vector3(-10,y,z),new Vector3(10,y,z),.06f);
+                for(int j=-10;j<10;j++){
+                    float offset=j%2==0?.42f:0;
+                    Rail(truss,new Vector3(j,8.4f+offset,z),new Vector3(j+1,8.82f-offset,z),.035f);
+                }
+            }
+            for(int i=-3;i<=3;i++){
+                var p=new Vector3(i*2.66f,7.29f,10.6f);
+                Plate(bezel,p,new Vector3(2.55f,1.52f,.42f),Quaternion.identity);
+                Rail(aisle,p+new Vector3(-1.22f,.56f,-.25f),p+new Vector3(1.22f,.56f,-.25f),.028f);
+                for(int n=-4;n<=4;n++){
+                    var a=p+new Vector3(n*.264f,-.10f,-.219f);
+                    Plate(truss,a,new Vector3(.034f,.95f,.048f),Quaternion.identity);
+                }
+            }
             foreach(var pair in groups){
                 var mesh=new Mesh{name="Batched arena fixtures"};
                 mesh.CombineMeshes(pair.Value.ToArray());

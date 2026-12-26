@@ -46,7 +46,7 @@ namespace FeatherLine {
                     instantKeys=true;selected=t==3?3:t==0?0:1;Capture("Tab"+t);
                 }
                 Set(30,1);Set(31,6);SwitchTab(1);selected=0;Capture("Mode093");
-                Check(count==31,"rows");
+                Check(count==33,"rows");
                 SwitchTab(-1);Check(tab==4,"previous tab");SwitchTab(5);Check(tab==0,"next tab");
                 Set(22,1);Check(Locked(21) && QualitySettings.vSyncCount==1,"sync");Set(22,0);
                 Set(21,0);Set(4,4);Set(14,1);Set(13,2);Set(11,1);

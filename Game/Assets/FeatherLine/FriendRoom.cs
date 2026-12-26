@@ -37,6 +37,7 @@ namespace FeatherLine {
             adapter=0;roomNote="";typingCode=localRoom=false;Open(Page.Room);
         }
         void LeaveRoom(string reason){
+            ClearScene();pendingFilm=0;viewing=highlightOnly=false;
             CloseLink();
             ClearFriend();
             link=null;typingCode=false;guestShot=null;exitUntil=0;paused=false;
@@ -83,7 +84,7 @@ namespace FeatherLine {
                     Words(x+42,y+413,620,"房间码仅发给好友，十分钟内有效",17,Frost,TextAnchor.MiddleCenter);
                 }
             }
-            Words(x+42,y+468,620,roomNote,17,Cyan);
+            KeyWords(x+42,y+468,620,roomNote,17,Cyan);
         }
         void RoomSelect(){
             try{
@@ -166,7 +167,7 @@ namespace FeatherLine {
                     if(Input.GetKeyDown(KeyCode.Return))RoomSelect();
                     return;
                 }
-                if(Input.GetKeyDown(KeyCode.Escape)){
+                if(!viewing && Input.GetKeyDown(KeyCode.Escape)){
                     if(NowUI<exitUntil){LeaveRoom("");return;}
                     exitUntil=NowUI+2;
                 }
@@ -206,10 +207,36 @@ namespace FeatherLine {
                 if(duel.Service)speaker.PlayOneShot(launch,.72f);
                 else CourtSound(duel.LastA?practice:duel.Away,duel.LastA?1:.72f);
             }
-            if(Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
+            if(duel.Show!=Segment.Live){
+                if(!host && NowUI>=nextPacket){
+                    link.Send(duel.Controls(0,0,false,false,false,null,0,0));nextPacket=NowUI+.08f;
+                }
+                DirectShow(host);
+                if(host && (NowUI>=nextPacket || duel.Show==Segment.Live)){
+                    link.Send(duel.Snapshot());nextPacket=NowUI+1f/30;
+                }
+                return;
+            }
+            if(paintedSegment!=Segment.Live){ClearScene();Present(true);}
+            if(duel.State!=RallyState.Final && viewing){viewing=highlightOnly=false;Present(true);}
+            CycleStats();
+            if(duel.State==RallyState.Final && !duel.ReadyHome && !probeRoom && FilmInput()){
+                if(NowUI>=nextPacket){
+                    link.Send(host?duel.Snapshot():duel.Controls(0,0,false,false,false,null,0,0));
+                    nextPacket=NowUI+.08f;
+                }
+                return;
+            }
+            if(duel.State!=RallyState.Final && Input.GetKeyDown(KeyCode.Tab)){broadcast=!broadcast;SetCamera(true);}
             if(Input.GetKeyDown(KeyCode.H))assists=!assists;
             bool enter=Input.GetKeyDown(KeyCode.Return);
             if(probeRoom){
+                if(host && duel.Round==1 && duel.Points==1 && duel.State==RallyState.Serve){
+                    // Inject a late-rally winner to exercise the real replay transport.
+                    duel.Film.Begin();duel.Rally=8;duel.Away.Stroke=Shot.Smash;
+                    duel.Away.Contact=new V3(.5,2.66,-3.1);
+                    duel.StartFlight(false,Flight.Guided(duel.Away.Contact,Shot.Smash,2.25,4.25));
+                }
                 if(duel.Round==1 && duel.State==RallyState.Serve && duel.Score.AServes && NowUI>=nextPacket)Hit(Shot.Clear);
                 if(duel.BreakSeconds>0 || duel.State==RallyState.Final)enter=true;
             }
@@ -245,7 +272,7 @@ namespace FeatherLine {
                 if(duel.ReadyHome && duel.ReadyAway){
                     if(duel.State==RallyState.Final){
                         int round=duel.Round+1;
-                        Rematch(Environment.TickCount);duel.FriendMatch(round);duel.Away.LeftHanded=remoteCard?.hand==1;
+                        Rematch(Environment.TickCount);duel.FriendMatch(round);duel.Away.LeftHanded=remoteCard?.hand==1;Entrance();
                     }else duel.SkipBreak();
                 }
                 if(before==RallyState.Serve && duel.State==RallyState.Play)speaker.PlayOneShot(launch,.72f);

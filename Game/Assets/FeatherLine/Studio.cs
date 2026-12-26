@@ -157,7 +157,7 @@ namespace FeatherLine {
         float top=canvasH*.5f-410;
         Fill(42,top,638,824,Solid);Glow(42,top,116,Wire,.73f);
         Words(78,top+12,300,"球员工坊",34,Color.white);
-        Type(354,top+20,289,38,"ESC   /   返回主菜单",17,ui,Frost,TextAnchor.MiddleRight);
+        Keys(354,top+20,289,38,"ESC   /   返回主菜单",17,ui,Frost,TextAnchor.MiddleRight);
         var fields=Fields();
         for(int i=0;i<13;i++){
             Rect r=StudioRect(i);bool hot=studioRow==i;
@@ -182,7 +182,7 @@ namespace FeatherLine {
                 Type(r.x+526,r.y,28,r.height,"›",25,ui,ink);
             }
         }
-        Type(78,top+650,565,60,status!=""?status:studioRow<10?fieldTips[studioRow]:"Esc 返回，未保存的修改会丢弃。",15,ui,Cyan);
+        Keys(78,top+650,565,60,status!=""?status:studioRow<10?fieldTips[studioRow]:"Esc 返回，未保存的修改会丢弃。",15,ui,Cyan);
         float x=canvasW-466,y=28;
         Fill(x,y,424,166,Panel);Fill(x,y,424,2,Cyan);
         Type(x+20,y+9,245,42,draft.tag,26,brand,Ice);
@@ -222,7 +222,7 @@ namespace FeatherLine {
         }
         string label=p.Complete?"R 再来一轮":p.Phase==Stage.Rest?(p.OnTarget?"命中":"未命中"):"目标   "+(p.Goal.X<0?"左":"右")+(p.Mode==Drill.Sideline?"边线":p.Goal.Z>3?"后场":"前场");
         Fill(w/2-314,h-84,628,52,Panel);
-        Type(w/2-314,h-84,628,52,campusPlay?(p.Complete?CampusPrompt:"校队测试    "+label):label+"       4 后场    5 网前    6 长短交替    7 边线    1 自由训练",18,ui,Color.white,TextAnchor.MiddleCenter);
+        Keys(w/2-314,h-84,628,52,campusPlay?(p.Complete?CampusPrompt:"校队测试    "+label):label+"       4 后场    5 网前    6 长短交替    7 边线    1 自由训练",18,ui,Color.white,TextAnchor.MiddleCenter);
     }
     System.Collections.IEnumerator StudioProbe(bool restore){
         yield return null;

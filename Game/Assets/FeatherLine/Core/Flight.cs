@@ -146,6 +146,8 @@ namespace FeatherLine
             z=LineTarget(Math.Max(.01,Math.Min(Placement.MaxZ,z)),End);
             double gap=kind==Variant.Spin?.045:kind==Variant.Block?.17:.09;
             if(backhand && kind==Variant.Drive)gap+=.045;
+            double close=Math.Max(0,Math.Min(1,(hit.Z+2.6)/1.3));
+            gap+=close*(kind==Variant.Drive?.12:kind==Variant.Block?.065:.028);
             double lo=-.48,hi=1.42;
             Flight best=null;
             for(int i=0;i<10;i++){
@@ -236,6 +238,9 @@ namespace FeatherLine
             double angle=shot==Shot.Clear ? 0.72 : 0.155;
             if(shot==Shot.Drop && origin.Y<2.55) angle+=Math.Min(.6,(2.55-origin.Y)*.38);
             double speed=pace>0?pace:origin.Y>=2.7 ? 62 : 36;
+            // Let the range solver recover the same landing point at reduced pace.
+            double front=Math.Max(0,Math.Min(1,(origin.Z+2.6)/1.4));
+            if(fast && origin.Y>=2.12)speed*=1-.23*front;
             if(fast && origin.Y<2.12){fast=false;lo=1;hi=85;angle=.18+Math.Max(0,1.8-origin.Y)*.37;}
             if(elevation.HasValue)angle=elevation.Value;
             else {
@@ -245,7 +250,7 @@ namespace FeatherLine
                     double run=Math.Max(.12,-origin.Z)*distance/dz;
                     double slope=(1.63-origin.Y)/run;
                     double minimum=Math.Atan(slope)+.055;
-                    angle=kind==Technique.Net?Math.Max(minimum+.12,angle):Math.Max(minimum,.08);
+                    angle=kind==Technique.Net?Math.Max(minimum+.12,angle)+front*.045:Math.Max(minimum,.08);
                     angle=Math.Min(angle,1.16);
                 }
             }

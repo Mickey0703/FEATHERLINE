@@ -30,7 +30,8 @@ namespace FeatherLine
             Fill(x,y,1304,800,Solid);Glow(x,y,138,Wire,.73f);
             Fill(x+546,y+32,1,736,Hairline);
             void Line(float dx,float dy,string value,int size,Color ink){
-                Type(x+dx,y+dy,690,36,value,size,ui,ink);
+                if(dy==748)Keys(x+dx,y+dy,490,36,value,size,ui,ink);
+                else Type(x+dx,y+dy,690,36,value,size,ui,ink);
             }
             Line(30,23,"校队生涯    /    西安云川大学",30,Color.white);
             Line(30,76,"0"+(activeSlot+1)+"   "+PlayerTag+"     "+options[5][activeCard.style]+"    "+options[6][activeCard.bat]+"    "+

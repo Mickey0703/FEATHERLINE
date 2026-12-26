@@ -13,7 +13,11 @@ namespace FeatherLine
         public sealed class Point {
             internal Frame[] frames;
             public int game,a,b,level,shots;
-            public bool won,wrong;
+            public bool won,wrong,highlight;
+            public int peak;
+            public Finish finish;
+            public bool hitterA;
+            public V3 landing;
             public string reason;
             public Drill drill;
         }
@@ -21,6 +25,13 @@ namespace FeatherLine
         readonly System.Collections.Generic.List<Frame> tape=new System.Collections.Generic.List<Frame>();
         Frame[] last=new Frame[0];
         int ticks;
+        public Point Get(int i){return points[i];}
+        public readonly double[,] PositionTime=new double[2,20];
+        void AddTime(int side,Practice p,double seconds){
+            int column=Math.Max(0,Math.Min(3,(int)((p.X/5.18+.5)*4)));
+            int row=Math.Max(0,Math.Min(4,(int)(-p.Z/6.7*5)));
+            PositionTime[side,row*4+column]+=seconds;
+        }
         public int Selected {get;private set;}
         public int Total {get{return points.Count;}}
         public Point Current {get{return points[Selected];}}
@@ -47,6 +58,13 @@ namespace FeatherLine
             }
             return Selected;
         }
+        public int Highlight(int start,int direction){
+            for(int i=1;i<=Total;i++){
+                int j=(start+i*direction+Total)%Total;
+                if(points[j].highlight)return j;
+            }
+            return -1;
+        }
         public int Count {get{return last.Length;}}
         public double Duration {get{return Count==0?0:last[Count-1].Time-last[0].Time;}}
         public string Explanation {get;private set;}
@@ -58,7 +76,8 @@ namespace FeatherLine
             tape.Add(new Frame{A=game.Home.Snapshot(),B=game.Away.Snapshot(),
                 Time=ticks*Practice.Tick,Rally=game.Rally});
         }
-        public Frame At(double seconds){
+        public Frame At(double seconds){return last[IndexAt(seconds)];}
+        int IndexAt(double seconds){
             if(Count==0)throw new InvalidOperationException("No completed point");
             int low=0,high=Count-1;
             while(low<high){
@@ -66,7 +85,46 @@ namespace FeatherLine
                 if(last[mid].Time<=last[0].Time+seconds)low=mid;
                 else high=mid-1;
             }
-            return last[low];
+            return low;
+        }
+        public Frame PoseAt(double seconds){
+            int i=IndexAt(seconds);
+            var frame=last[i];
+            frame.A=frame.A.Snapshot();frame.B=frame.B.Snapshot();
+            if(i+1<Count){
+                var next=last[i+1];
+                double u=Math.Max(0,Math.Min(1,(seconds+last[0].Time-frame.Time)/Math.Max(.000001,next.Time-frame.Time)));
+                Blend(frame.A,next.A,u);Blend(frame.B,next.B,u);
+            }
+            return frame;
+        }
+        static void Blend(Practice p,Practice q,double u){
+            p.X+=u*(q.X-p.X);p.Z+=u*(q.Z-p.Z);p.Height+=u*(q.Height-p.Height);
+            p.VX+=u*(q.VX-p.VX);p.VZ+=u*(q.VZ-p.VZ);p.Stride+=u*(q.Stride-p.Stride);
+            if(p.Path==q.Path){p.Time+=u*(q.Time-p.Time);p.Swing+=u*(q.Swing-p.Swing);}
+        }
+        // Sample the solved flight between stored poses without modifying the recording.
+        public Sample ShuttleAt(double seconds){
+            var frame=At(seconds);
+            double offset=Math.Max(0,last[0].Time+seconds-frame.Time);
+            return frame.A.Path.At(frame.A.Time+offset);
+        }
+        // A guest receives samples at network cadence, including a fresh path at every hit.
+        double remoteStart,remoteTime;
+        int remoteRally;
+        public void RemoteSample(Singles game,bool ended){
+            if(game.Home.Path==null)return;
+            if(tape.Count==0 || (game.Rally==1 && remoteRally!=1)){
+                Begin();remoteStart=remoteTime=0;remoteRally=0;
+            }
+            if(game.Rally!=remoteRally){remoteStart=remoteTime;remoteRally=game.Rally;}
+            remoteTime=remoteStart+(ended?game.Home.Path.Last.Time:game.Home.Time);
+            ticks=(int)Math.Round(remoteTime/Practice.Tick);
+            if(ended){
+                Complete(game,game.Reason,0,false);
+                Current.a-=game.WonA?1:0;Current.b-=game.WonA?0:1;
+                tape.Clear();remoteRally=0;
+            }else Record(game,true);
         }
         public void Complete(Singles game,Finish reason,int level,bool wrong){
             Record(game,true);
@@ -93,7 +151,26 @@ namespace FeatherLine
             Drill drill=game.WonA?Drill.Alternate:game.LastA?
                 (reason==Finish.Net?Drill.Short:reason==Finish.Out?(deep>=wide?Drill.Deep:path.Last.P.Z<=1.98?Drill.Short:Drill.Sideline):Drill.Alternate):
                 !defender.HadWindow?Drill.Corners:Drill.Alternate;
-            points.Add(new Point{frames=last,game=game.Number,a=game.Score.A,b=game.Score.B,level=level,
+            int peak=0;
+            bool chain=false,skill=false;
+            int seen=0;
+            foreach(var frame in last){
+                if(frame.Rally==seen)continue;
+                seen=frame.Rally;
+                var hit=frame.A.Phase==Stage.Returning?frame.A:frame.B;
+                peak=Math.Max(peak,Singles.SmashSpeed(hit,hit.Path,seen==1));
+                chain|=hit.AttackRun>=2;
+                skill|=hit.Style==Variant.Spin || hit.Style==Variant.Cross || hit.Style==Variant.Block;
+            }
+            for(int i=1;i<last.Length;i++){
+                double dt=Math.Max(0,last[i].Time-last[i-1].Time);
+                AddTime(0,last[i-1].A,dt);AddTime(1,last[i-1].B,dt);
+            }
+            bool missedEasy=defender.HadWindow && !defender.Commanded && defender.Energy>25 &&
+                attacker.Stroke!=Shot.Smash && !wrong;
+            bool highlight=!missedEasy && reason==Finish.Winner && game.Rally>=3 &&
+                (game.Rally>=9 || chain || (skill && game.Rally>=5) || (peak>=165 && game.Rally>=4) || wrong);
+            points.Add(new Point{frames=last,finish=reason,hitterA=game.LastA,landing=path.Last.P,peak=peak,highlight=highlight,game=game.Number,a=game.Score.A,b=game.Score.B,level=level,
                 shots=game.Rally,won=game.WonA,wrong=wrong,reason=Explanation,drill=drill});
             Selected=Total-1;
         }

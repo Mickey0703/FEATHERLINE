@@ -111,6 +111,18 @@ namespace FeatherLine {
                 }
                 w.Write(f.Last.Time);Vector(w,f.Last.P);
             }
+            // A marked extension keeps live stroke packets unchanged.
+            if(Show!=Segment.Live || (State!=RallyState.Serve && State!=RallyState.Play)){
+                w.Write(0x34564654);w.Write((byte)Show);w.Write(ShowTime);
+                if(Show==Segment.Replay)w.Write(ReplaySpan);
+                w.Write(Film.Total>0 && Film.Current.highlight);
+            }
+            // Keep play packets small. Only send the host's tables at a break or full time.
+            if(BreakSeconds>0 || State==RallyState.Final){
+                w.Write(0x34545346);GameStats.Write(w);AllStats.Write(w);
+                if(State==RallyState.Final)
+                    for(int i=0;i<40;i++)w.Write((float)Film.PositionTime[1-i/20,i%20]);
+            }
             if(SyncChances){
                 w.Write((byte)Score.ChancesB);w.Write((byte)Score.ChancesA);
                 w.Write((byte)Score.TotalChancesB);w.Write((byte)Score.TotalChancesA);
@@ -123,7 +135,9 @@ namespace FeatherLine {
         }
         public void Mirror(byte[] msg){
             var r=new BinaryReader(new MemoryStream(msg));
+            var before=State;
             int round=r.ReadInt32();
+            if(round!=Round){Film=new RallyFilm();GameStats=new MatchStats();AllStats=new MatchStats();}
             var state=(RallyState)r.ReadByte();
             if(state!=State || round!=Round)ReadyHome=false;
             if(round!=Round)Score.RestoreChances(0,0,0,0);
@@ -164,6 +178,23 @@ namespace FeatherLine {
                 Home.Path=f;Away.Path=f.Opposite();
             }
             long remaining=r.BaseStream.Length-r.BaseStream.Position;
+            Show=Segment.Live;ShowTime=0;
+            bool? highlight=null;
+            if(State!=RallyState.Play && State!=RallyState.Serve && before==RallyState.Play && Home.Path!=null)
+                Film.RemoteSample(this,true);
+            if(remaining>15){
+                if(r.ReadInt32()!=0x34564654)throw new InvalidDataException();
+                Show=(Segment)r.ReadByte();ShowTime=(float)Bound(r.ReadSingle(),30);
+                if((int)Show>3)throw new InvalidDataException();
+                if(Show==Segment.Replay){ReplaySpan=(float)Bound(r.ReadSingle(),4);remaining-=4;}
+                highlight=r.ReadBoolean();remaining-=10;
+            }
+            if(remaining>15 && r.ReadInt32()==0x34545346){
+                GameStats.Read(r);AllStats.Read(r);
+                if(State==RallyState.Final)
+                    for(int i=0;i<40;i++)Film.PositionTime[i/20,i%20]=Bound(r.ReadSingle(),100000);
+                remaining=r.BaseStream.Length-r.BaseStream.Position;
+            }
             if(remaining==12 || remaining==13 || remaining==15)
                 Score.RestoreChances(r.ReadByte(),r.ReadByte(),r.ReadByte(),r.ReadByte());
             bool details=remaining==11 || remaining==15;
@@ -176,6 +207,8 @@ namespace FeatherLine {
             ReadVersion(r);
             if(State==RallyState.Serve)Home.Path=Away.Path=null;
             else if(Home.Path==null)throw new InvalidDataException();
+            else if(State==RallyState.Play)Film.RemoteSample(this,false);
+            else if(before==RallyState.Play && highlight.HasValue)Film.Current.highlight=highlight.Value;
         }
     }
 }

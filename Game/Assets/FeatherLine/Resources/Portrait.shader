@@ -1,7 +1,8 @@
 Shader "FeatherLine/Portrait" {
  Properties {
     [MainTexture] _BaseMap("Surface",2D)="white"{}
-    _Kind("Layer",Float)=0
+    _Tint("Skin tint",Color)=(1,1,1,1)
+ _Kind("Layer",Float)=0
     _Cull("Cull",Float)=2
  }
  SubShader {
@@ -24,6 +25,7 @@ Shader "FeatherLine/Portrait" {
  }
  sampler2D _BaseMap;
  float _Kind;
+ float4 _Tint;
  float pore(float2 uv){
     float2 p=frac(uv*float2(.1031,.11369));
     p+=dot(p,p.yx+19.19);
@@ -67,7 +69,7 @@ Shader "FeatherLine/Portrait" {
     }
     float2 p=i.uv*7200;
     float grain=pore(floor(p))*saturate(1-length(fwidth(p))*.22);
-    float3 skin=tex.rgb*float3(.72,.61,.56)*(1+.088*grain);
+    float3 skin=tex.rgb*_Tint.rgb*float3(.72,.61,.56)*(1+.088*grain);
     float gloss=.45+.28*grain+.17*saturate(n.y);
     float3 c=skin*lerp(float3(.105,.116,.105),float3(.22,.26,.34),n.y*.5+.5);
     c+=skinLight(n,key.direction,v,skin,gloss)*key.color*shadow*.69;

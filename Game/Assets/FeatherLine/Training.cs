@@ -224,8 +224,8 @@ namespace FeatherLine
                 Words(24,h-150,212,msg,22,hot?bg:Color.white,TextAnchor.MiddleCenter);
             }
             Fill(0,h-78,w,78,bg);
-            Words(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
-            Words(0,h-38,w,"1 定点     2 四角     3 随机     4–7 专项训练     Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
+            KeyWords(0,h-73,w,"WASD  移动      左键 / J  进攻      右键 / K  高远      Q / L  轻放      按住可提前准备",19,Color.white,TextAnchor.MiddleCenter);
+            KeyWords(0,h-38,w,"1 定点     2 四角     3 随机     4–7 专项训练     Tab 视角     H 提示     R 重置     P 暂停     F1 单打     F2 飞行测试     Esc 菜单",16,dim,TextAnchor.MiddleCenter);
         }
     }
 }

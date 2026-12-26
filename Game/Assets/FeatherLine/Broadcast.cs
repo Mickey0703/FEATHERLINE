@@ -13,14 +13,16 @@ namespace FeatherLine {
         displayFont=Resources.Load<Font>("Type/BarlowCondensed-ExtraBoldItalic");
         codeFont=Resources.Load<Font>("Type/BarlowSemiCondensed-SemiBold");
         flags=Resources.Load<Texture2D>("TourFlags");
-        // Name panel and service marker share a 32:96 slant.
+        // Both diagonals advance 32 canvas units across the two rows.
         var angle=new Color32[128*384];
         for(int j=0;j<384;j++)for(int i=0;i<128;i++)
             angle[j*128+i]=new Color(1,1,1,Mathf.Clamp01(.5f+(j/3f-i)*.45f));
         angleMask=SurfaceMap(128,384,angle);
         var mark=new Color32[64*96];
+        float slope=32/(2*RowHeight);
+        float halfMark=(64-96*slope)*.5f;
         for(int j=0;j<96;j++)for(int i=0;i<64;i++)
-            mark[j*64+i]=new Color(1,1,1,Mathf.Clamp01(.5f+(16-Mathf.Abs(i-16-j/3f))*.44f));
+            mark[j*64+i]=new Color(1,1,1,Mathf.Clamp01(.5f+(halfMark-Mathf.Abs(i-halfMark-j*slope))*.44f));
         serveMark=SurfaceMap(64,96,mark);
         var end=new Color32[48*128];
         for(int j=0;j<128;j++)for(int i=0;i<48;i++)
@@ -63,12 +65,13 @@ namespace FeatherLine {
         return Mathf.Ceil(width/unit)+4;
     }
     float ScoreNameWidth(string other)=>Mathf.Max(NameWidth(PlayerTag),NameWidth(other));
-    Color TeamColor(int row)=>row==0?KitColors[Look.kit]:remoteCard!=null?KitColors[remoteCard.kit]:Hot;
+    Color TeamColor(int row)=>row==0?KitColors[Look.kit]:remoteCard!=null?KitColors[remoteCard.kit]:KitColors[opponent.KitIndex];
     string visiblePoint="",targetPoint="";
     float pointStart,pointFrom,pointReveal,pointSlide;
     Singles pointDuel;
     int pointRound;
-    float BoardShift=>pointReveal*35;
+    const float RowHeight=44,LabelHeight=32;
+    float BoardShift=>pointReveal*LabelHeight;
     void KeyPoint(float x,ref float y,string label,bool exhibition){
         if(pointDuel!=duel || pointRound!=duel.Round || pointExhibition!=exhibition){
             pointDuel=duel;pointRound=duel.Round;pointExhibition=exhibition;
@@ -93,7 +96,7 @@ namespace FeatherLine {
         Fill(x,top,TeamStripWidth,h,Ice);
         paintAlpha=old*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.53f,.98f,pointReveal))*
             (opening && pointFrom>.98f?.5f+.5f*pointSlide:1);
-        Type(x+16+(opening?10*(1-pointSlide):0),y-34,cap-15,34,visiblePoint,21,codeFont,new Color32(94,223,255,255));
+        Type(x+16+(opening?10*(1-pointSlide):0),y-LabelHeight,cap-15,LabelHeight,visiblePoint,21,codeFont,new Color32(94,223,255,255));
         paintAlpha=old;
     }
     bool pointExhibition;
@@ -108,45 +111,45 @@ namespace FeatherLine {
         float right=column+previous*54+widthLive;
         KeyPoint(x,ref y,exhibition?(a==20?"GAME POINT":""):duel.Score.Banner,exhibition);
         Color navy=new Color32(1,14,53,251),blue=new Color32(4,37,96,255);
-        Fill(x,y,right-x,96,navy);
-        Fill(x,y,column-x-32,96,blue);
-        Art(angleMask,column-32,y,32,96,blue);
+        Fill(x,y,right-x,2*RowHeight,navy);
+        Fill(x,y,column-x-32,2*RowHeight,blue);
+        Art(angleMask,column-32,y,32,2*RowHeight,blue);
         for(int i=0;i<2;i++){
-            float top=y+48*i;
-            Fill(x,top,TeamStripWidth,48,TeamColor(i));
-            AssociationFlag(x+18,top+11.25f,ranked?(i==0?nearId:farId):0);
+            float top=y+RowHeight*i;
+            Fill(x,top,TeamStripWidth,RowHeight,TeamColor(i));
+            AssociationFlag(x+18,top+(RowHeight-25.5f)/2,ranked?(i==0?nearId:farId):0);
             float width=i==0?nearWidth:farWidth;
-            Type(x+64,top-1,width,48,i==0?PlayerTag:other,NameSize,brand,Color.white);
-            if(ranked)Type(x+68+width,top,40,48,i==0?nearRank:farRank,22,codeFont,new Color32(206,229,251,255));
-            if(!lastComplete && server==i)Art(serveMark,column-25-i*16,top+12,16,24,Wire);
+            Type(x+64,top-1,width,RowHeight,i==0?PlayerTag:other,NameSize,brand,Color.white);
+            if(ranked)Type(x+68+width,top,40,RowHeight,i==0?nearRank:farRank,22,codeFont,new Color32(206,229,251,255));
+            if(!lastComplete && server==i)Art(serveMark,column-25-i*16,top+(RowHeight-24)/2,16,24,Wire);
         }
         // One column per finished game; the cyan column is always the current score.
         for(int game=0;game<previous;game++){
             var score=duel.Games[game];
             for(int row=0;row<2;row++){
                 int own=row==0?score.A:score.B,opp=row==0?score.B:score.A;
-                Type(column,y+row*48,54,48,own.ToString(),29,brand,own>opp?Wire:new Color32(177,196,226,255),TextAnchor.MiddleCenter);
+                Type(column,y+row*RowHeight,54,RowHeight,own.ToString(),29,brand,own>opp?Wire:new Color32(177,196,226,255),TextAnchor.MiddleCenter);
             }
             column+=54;
         }
-        Art(liveGradient,column,y,widthLive,96,Color.white);
+        Art(liveGradient,column,y,widthLive,2*RowHeight,Color.white);
         for(int row=0;row<2;row++){
             int value=row==0?a:b;
             const int size=34;
             Color ink=navy;
-            float top=y+row*48;
+            float top=y+row*RowHeight;
             if(!exhibition && (row==0)==duel.WonA && pulse<1 && value>0){
                 float enter=Response(pulse/.60f,.22f,.84f,.24f,1.24f);
                 float fade=Response(pulse/.32f);
                 float flash=Mathf.Sin(Mathf.PI*pulse);
-                Fill(column,top+1,widthLive,46,Alpha(Color.white,.36f*flash));
-                Type(column,top-1+12*fade,widthLive,48,(value-1).ToString(),size,brand,Alpha(ink,1-fade),TextAnchor.MiddleCenter);
-                Type(column,top-1-15*(1-enter),widthLive,48,value.ToString(),size+Mathf.RoundToInt(4*flash),brand,
+                Fill(column,top+1,widthLive,RowHeight-2,Alpha(Color.white,.36f*flash));
+                Type(column,top-1+12*fade,widthLive,RowHeight,(value-1).ToString(),size,brand,Alpha(ink,1-fade),TextAnchor.MiddleCenter);
+                Type(column,top-1-15*(1-enter),widthLive,RowHeight,value.ToString(),size+Mathf.RoundToInt(4*flash),brand,
                     Alpha(ink,fade),TextAnchor.MiddleCenter);
-            }else Type(column,top-1,widthLive,48,value.ToString(),size,brand,ink,TextAnchor.MiddleCenter);
+            }else Type(column,top-1,widthLive,RowHeight,value.ToString(),size,brand,ink,TextAnchor.MiddleCenter);
         }
-        Fill(x+5,y+47.5f,column-x-5,1,new Color32(164,217,253,120));
-        Fill(column,y+47.5f,widthLive,1,new Color32(41,76,118,105));
+        Fill(x+5,y+RowHeight-.5f,column-x-5,1,new Color32(164,217,253,120));
+        Fill(column,y+RowHeight-.5f,widthLive,1,new Color32(41,76,118,105));
     }
     void FinishedPair(float center,float y,int a,int b){
         Fill(center-59,y,118,38,CompletedCell);

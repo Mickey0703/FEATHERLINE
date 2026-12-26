@@ -61,6 +61,11 @@ namespace FeatherLine {
         m.Jump=peak>0 && land>0 ? .575+land:2;
         m.Swing=dt<0?2:dt;
         m.Contact=new V3(side==0?b.p.x:-b.p.x,b.p.y,side==0?b.p.z:-b.p.z);
+        // The staged run crosses the midline before some lunges. Choose the grip
+        // from the actual contact beat, not the approach position each frame.
+        m.LeftHanded=(side==0?human:opponent).LeftHanded;
+        float contactX=Run(side,b.t,out _,out _).x;
+        m.Backhand=(m.Contact.X-contactX)*(m.LeftHanded?-1:1)<-.17;
         m.Stroke=i==12||i==6?Shot.Smash:b.arc<1?Shot.Drop:Shot.Clear;
         m.Style=m.Stroke==Shot.Smash?Variant.Power:Variant.Basic;
         Vector3 outgoing=(Bird(b.t+.005f)-b.p).normalized;
@@ -166,16 +171,18 @@ namespace FeatherLine {
             Direct(side,at+.002f);
             float dot=Vector3.Dot((figure.SweetSpot-before).normalized,dir);
             minDot=Mathf.Min(minDot,dot);
-            float fastest=0;
+            float fastest=0;int atFrame=0;
             Direct(side,at-.8f);var last=figure.RacketRotation;
             for(int j=-47;j<=36;j++){
                 Direct(side,at+j/60f);
-                fastest=Mathf.Max(fastest,Quaternion.Angle(last,figure.RacketRotation));
+                float delta=Quaternion.Angle(last,figure.RacketRotation);
+                if(delta>fastest){fastest=delta;atFrame=j;}
                 last=figure.RacketRotation;
             }
             peak=Mathf.Max(peak,fastest);
-            Debug.Log("STROKE "+i+" direction="+dot+" maxTurn="+fastest);
+            Debug.Log("STROKE "+i+" direction="+dot+" maxTurn="+fastest+" at="+atFrame);
         }
+        if(verify && (miss>.01 || peak>42 || minDot<.65f))throw new Exception("Stroke continuity "+miss+" / "+peak+" / "+minDot);
         Debug.Log("STROKE_CHECK error_m="+miss+" minCos="+minDot+" peakDegreesPerFrame="+peak);
     }
     // Independent slow-motion cameras. The normal rally and player camera stay unchanged.

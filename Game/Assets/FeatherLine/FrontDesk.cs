@@ -63,6 +63,8 @@ namespace FeatherLine
             fade.wrapMode=TextureWrapMode.Clamp;fade.Apply();
             if(verify && !profileTest)return;
             MenuMusic();
+            autoReplay=PlayerPrefs.GetInt(pref+"autoReplay",1)==1;
+            speedReadout=PlayerPrefs.GetInt(pref+"speedReadout",1)==1;
             professional=PlayerPrefs.GetInt(pref+"professional",0)==1;
             rivalStyle=Mathf.Clamp(PlayerPrefs.GetInt(pref+"rivalStyle",0),0,WorldTour.Styles.Length-1);
             ReadGraphics();
@@ -101,6 +103,8 @@ namespace FeatherLine
         void SaveOptions(){
             PlayerPrefs.SetInt(pref+"professional",professional?1:0);
             PlayerPrefs.SetInt(pref+"rivalStyle",rivalStyle);
+            PlayerPrefs.SetInt(pref+"autoReplay",autoReplay?1:0);
+            PlayerPrefs.SetInt(pref+"speedReadout",speedReadout?1:0);
             WriteGraphics();
             PlayerPrefs.SetInt(pref+"sr",resolutionMode);
             PlayerPrefs.SetInt(pref+"aimMode",aimMode);
@@ -156,12 +160,13 @@ namespace FeatherLine
             text.alignment=align;text.horizontalOverflow=HorizontalWrapMode.Overflow;text.verticalOverflow=VerticalWrapMode.Overflow;
             text.text=value;
         }
-        void LateUpdate(){RefreshPipeline();MixLevels();FootShadows();PaintUI();}
+        void LateUpdate(){RefreshPipeline();MixLevels();CrowdUpdate();FootShadows();PaintUI();}
         void PaintUI()
         {
             if(overlay==null)return;
             Measure();itemCount=0;MenuFocus();
             if(feature){FeatureScore();}
+            else if(page==Page.Play && singles && duel.Show!=Segment.Live){ShowHud();}
             else if(viewing){FilmHud();}
             else if(!lab){
                 if(page==Page.Tour)TourPanel();else if(page==Page.Campus)CampusPanel();else if(page==Page.Studio)StudioPanel();else if(page==Page.Room)RoomPanel();else if(page!=Page.Play)PanelUI();
@@ -169,6 +174,11 @@ namespace FeatherLine
                 if(page==Page.Play && !watching && (!singles || duel.BreakSeconds==0)){Coach();AimMap();TacticalHud();}
                 if(page==Page.Play && singles)LineReview();
             }
+            if(lab && page==Page.Play){
+                Fill(16,canvasH-60,1050,44,Panel);
+                Keys(32,canvasH-60,1018,44,"1 高远    2 放短    3 杀球    左键 瞄准    滚轮 力度    空格 重播    S 慢放    Tab 视角    Esc 返回",17,ui,Ivory);
+            }
+            if(page==Page.Play && singles && !lab && !feature)ReplayWipe();
             for(int i=itemCount;i<items.Count;i++)if(items[i].gameObject.activeSelf)items[i].gameObject.SetActive(false);
         }
         void Open(Page next){
@@ -201,7 +211,7 @@ namespace FeatherLine
             if(game!=singles)SetSingles(game);
             feeder.gameObject.SetActive(!game);opponent.root.gameObject.SetActive(game);
             if(game)Rematch(touring?tour.MatchSeed:campusPlay?season.seed^fixtureWeek:Environment.TickCount);else SetDrill(campusPlay?(Drill)(3+activeCard.drill):Drill.Centre);
-            Open(Page.Play);
+            Open(Page.Play);if(game)Entrance();
         }
         int Rows {get{return page==Page.Settings?CurrentRows.Length:page==Page.Help?1:page==Page.Home?homeOptions.Length:5;}}
         Rect Row(int i){
@@ -275,6 +285,8 @@ namespace FeatherLine
                 case 0: return "选择游戏画面的宽度和高度。所选高度达到屏幕高度时，游戏会切换到无边框全屏。";
                 case 1: return "窗口模式方便切换应用，无边框全屏让游戏画面铺满屏幕。";
                 case 2: return "竞技预设优先保证帧率。精细预设会开启更多阴影效果。单独调整渲染比例、抗锯齿或阴影后，预设会切换为自定义。";
+                case 32: return "精彩回合结束后自动播放慢镜头。好友对战由房主控制，关闭后仍可在赛后按 G 回看。";
+                case 33: return "显示杀球离拍时的速度，单位为公里每小时。关闭显示不影响技术统计。";
                 case 30: return professional?"专业模式需要自己完成最后一步。触球过低、跑动中出手或准备不足会让落点偏移。好友对战跟随房主。":"标准模式会辅助最后一步，尽量让球落在选定的位置。好友对战跟随房主。";
                 case 31: return "选择普通单打对手的打法。校队和巡回赛选手各有自己的习惯。";
                 case 3: return "难度越高，电脑预判越快，回球失误越少。世界级不会主动打出界或下网，但仍可能接不到球。";
@@ -320,10 +332,10 @@ namespace FeatherLine
             else MenuRail(y);
             if(guide){
                 Words(88,y-367,538,"第一场比赛",39,Color.white);
-                string[] steps={"01   发球","左键发短球，右键发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键高点击杀、中低点平抽。Q 在网前搓球，接快球时挡网。右键打高远球或平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
+                string[] steps={"01   发球","左键 发短球，右键 发高远球。发球区自动切换。","02   接球","WASD 跑向蓝圈，Shift 加速，空格起跳。","03   选择球路","左键 击杀或平抽，Q 搓球或挡网，右键 打高远球或平高球。","04   选择落点","M 切换落点模式。按住左 Alt 直指，红色准星表示界外。","05   假动作与回放","提前按住 J 引拍，触球前改按 L。按 V 回看上一分。"};
                 for(int i=0;i<5;i++){
                     Words(90,y-257+i*100,565,steps[i*2],23,Ivory);
-                    Words(90,y-218+i*100,565,steps[i*2+1],19,Color.white);
+                    KeyWords(90,y-218+i*100,565,steps[i*2+1],19,Color.white);
                 }
             }
             for(int i=0;i<Rows;i++)DrawChoice(i,guide);

@@ -51,9 +51,9 @@ namespace FeatherLine
                 if(entry>0)Art(wordmarkLines,x+2,y-237,292*entry,30,Alpha(Wire,.86f*entry));
                 Type(x+4,y-198,452,37,"中央球场",18,ui,Alpha(Frost,entry));
                 Type(canvasW-280,38,210,32,"v"+Application.version,18,codeFont,Alpha(Color.white,.7f),TextAnchor.MiddleRight);
-                Type(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
+                Keys(canvasW-420,canvasH-84,345,38,"F3    观看单打演示",18,ui,Color.white,TextAnchor.MiddleRight);
             }else Type(x,y-262,511,110,"暂停",65,ui,Alpha(Color.white,entry),TextAnchor.MiddleLeft,true);
-            Type(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
+            Keys(88,canvasH-84,650,38,quiet?"↑ ↓   选择        Enter   确认        F8   开启动效":"↑ ↓   选择        Enter   确认        F8   简化动效",17,ui,Frost);
         }
         void DrawChoice(int i,bool guide){
             Rect r=Row(i);

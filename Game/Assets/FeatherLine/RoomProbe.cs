@@ -13,7 +13,7 @@ namespace FeatherLine {
         }
         IEnumerator RoomProbe(){
             yield return null;
-            professional=probeHost; // Guest preference deliberately conflicts with the host.
+            autoReplay=true;quiet=false;professional=probeHost; // Guest preference deliberately conflicts with the host.
             activeCard=probeHost?new PlayerCard{tag="QIN",hand=1,build=2,kit=1,bat=1,line=2,tension=4,style=1}:
                 new PlayerCard{tag="CHEN",kit=2,bat=2,line=1,tension=1,style=2};
             pref=probeHost?"fl09.host.probe.":"fl09.guest.probe.";
@@ -47,6 +47,7 @@ namespace FeatherLine {
                 File.WriteAllText(file,link.Invite);
             }else link=new CourtLink(File.ReadAllText(file));
             float deadline=NowUI+85;
+            bool replayed=false;
             bool cards=false;
             bool point=false,final=false,logged=false,ended=false,latencyShown=false;
             while(NowUI<deadline && link!=null){
@@ -59,6 +60,11 @@ namespace FeatherLine {
                         duel.Away.PowerFactor==1 && duel.Away.MovementFactor==1 && duel.Away.CostFactor==1;
                     Debug.Log("FRIEND_CARD "+cards+" "+PlayerTag+" vs "+FriendTag+" colors="+Look.kit+"/"+p.kit+" width="+ScoreNameWidth(FriendTag));
                     if(!cards){Application.Quit(10);yield break;}
+                }
+                if(!replayed && duel.Show==Segment.Replay && duel.ShowTime>Lead+.12f){
+                    replayed=duel.Film.Total==2 && duel.Film.Current.highlight && duel.Film.Current.peak>0;
+                    if(!replayed){Debug.LogError("REPLAY_SYNC_FAILED");Application.Quit(12);yield break;}
+                    Debug.Log("REPLAY_SYNC_OK "+duel.Film.Current.peak+" km/h");
                 }
                 if(!latencyShown && duel.Friends && duel.State==RallyState.Play && Transport.Rtt>0 && duel.Points>0){
                     latencyShown=true;RoomCapture(probeHost?"HostRTT":"GuestRTT");
@@ -79,7 +85,7 @@ namespace FeatherLine {
                 }
                 if(duel.State==RallyState.Final && !ended){
                     ended=true;
-                    final=duel.Score.Conversion(!probeHost,true)=="2 / 2" && duel.Points==30 && (probeHost?duel.Score.GamesB:duel.Score.GamesA)==2 && duel.Longest>=2;
+                    final=replayed && duel.AllStats.Rallies==30 && duel.Score.Conversion(!probeHost,true)=="2 / 2" && duel.Points==30 && (probeHost?duel.Score.GamesB:duel.Score.GamesA)==2 && duel.Longest>=2;
                     Debug.Log("FRIEND_FINAL "+duel.TotalA+"-"+duel.TotalB);
                 }
                 if(duel.Round==2 && duel.Home.Professional && duel.Away.Professional && cards && gotKit && remoteCard!=null && human.Wears(Look) && opponent.Wears(remoteCard) && opponent==friendFigure && final && point && latencyShown && duel.Points==0){

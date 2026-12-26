@@ -34,11 +34,25 @@ namespace FeatherLine {
         readonly Vector3[] rest,posed;
         readonly int[] neck,lids;
         readonly Transform eyes;
-        public HeadRig(Transform head,Transform body,Material skin){
+        public HeadRig(Transform head,Transform body,Material skin,bool rival){
         this.head=head;this.body=body;
         void Layer(string name,Material m,bool cast){
             var layer=Joint(head,name).gameObject;
-            layer.AddComponent<MeshFilter>().sharedMesh=Anatomy(name);
+            var surface=Anatomy(name);
+            if(rival){
+                // Deform matching landmarks on the face, brows, eyes and hair together.
+                var vertices=surface.vertices;
+                for(int i=0;i<vertices.Length;i++){
+                    var p=vertices[i];
+                    float jaw=Ease((-p.y+.012f)/.07f)*Ease((p.y+.15f)/.06f);
+                    p.x*=1.035f+.092f*jaw;
+                    p.z+=.006f*jaw*Ease((p.z-.03f)/.04f);
+                    if(name=="Hair" && p.y>.07f)p.y=.07f+(p.y-.07f)*.87f;
+                    vertices[i]=p;
+                }
+                surface.vertices=vertices;surface.RecalculateNormals();surface.RecalculateBounds();
+            }
+            layer.AddComponent<MeshFilter>().sharedMesh=surface;
             var r=layer.AddComponent<MeshRenderer>();r.sharedMaterial=m;
             if(!cast)r.shadowCastingMode=ShadowCastingMode.Off;
         }

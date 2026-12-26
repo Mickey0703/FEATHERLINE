@@ -5,11 +5,12 @@ namespace FeatherLine {
     public sealed partial class CourtView {
         readonly string[] tabs={"通用","玩法","击球辅助","画质","球员"};
         readonly int[][] pages={
-            new[]{0,1,21,22,4,16},new[]{30,3,31,14,13},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23},new[]{24,25,26,27}
+            new[]{0,1,21,22,4,16},new[]{30,3,31,14,13,32,33},new[]{5,6,7,8,9,10,11},new[]{2,15,28,29,17,18,19,20,23},new[]{24,25,26,27}
         };
         readonly string[] labels08={"分辨率","显示模式","画质预设","电脑难度","主音量",
             "来球落点","击球时机","回球目标","球路拖尾","击球范围","界外提示","击球质量","返回",
-            "落点控制","动态难度","NVIDIA DLSS","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣","AMD FSR","Apple MetalFX","击球模式","单打对手打法"};
+            "落点控制","动态难度","NVIDIA DLSS","简化动效","渲染比例","多重采样抗锯齿","阴影距离","环境光遮蔽","帧率上限","垂直同步","场地附加阴影","单打姓名","单打球衣","联机姓名","联机球衣","AMD FSR","Apple MetalFX","击球模式","单打对手打法","精彩回放","杀球测速"};
+        bool autoReplay=true,speedReadout=true;
         bool professional;
         int rivalStyle;
         readonly string[] reconstruction={"关闭","DLAA","质量","均衡","性能","超高性能"};
@@ -46,6 +47,8 @@ namespace FeatherLine {
                 case 0:return sizeIndex;
                 case 1:return full?1:0;
                 case 2:return quality;
+                case 32:return autoReplay?1:0;
+                case 33:return speedReadout?1:0;
                 case 30:return professional?1:0;
                 case 31:return rivalStyle;
                 case 3:return difficulty;
@@ -125,6 +128,8 @@ namespace FeatherLine {
                 case 0:sizeIndex=n;if(sizes[n].y>=Display.main.systemHeight)full=true;break;
                 case 1:full=n==1;break;
                 case 2:Preset(n);break;
+                case 32:autoReplay=n==1;break;
+                case 33:speedReadout=n==1;break;
                 case 30:professional=n==1;break;
                 case 31:rivalStyle=n;break;
                 case 3:difficulty=n;break;

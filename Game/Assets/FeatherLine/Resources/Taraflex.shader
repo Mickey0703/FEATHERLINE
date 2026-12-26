@@ -20,7 +20,7 @@ Shader "FeatherLine/Mat" {
  sampler2D _Grain,_Crest;
  float4 _Tone;
  float _Event;
- float4 _Feet[4],_Body[4];
+ float4 _FeatherFeet[4],_FeatherBody[4];
  float _Extra;
  // Integrate an approximate penumbra from the opposite bank using animated joint positions.
  float spread(float2 p,float3 a,float3 b,float radius){
@@ -64,16 +64,16 @@ Shader "FeatherLine/Mat" {
     }
     float ao=1;
     [unroll] for(int k=0;k<4;k++){
-        float3 d=i.w-_Feet[k].xyz;
+        float3 d=i.w-_FeatherFeet[k].xyz;
         ao*=1-.75*exp(-dot(d*d,float3(110,66,40)))-.18*exp(-dot(d*d,float3(7,14,6)));
     }
     if(_Extra>.5){
         [unroll] for(int m=0;m<4;m+=2){
-            float3 hips=_Body[m].xyz;
+            float3 hips=_FeatherBody[m].xyz;
             float2 offset=p-hips.xz;
             if(hips.y>0 && dot(offset,offset)<6.25){
-                float legs=max(spread(p,_Feet[m].xyz,hips,.137),spread(p,_Feet[m+1].xyz,hips,.137));
-                float chest=spread(p,hips,_Body[m+1].xyz,.236);
+                float legs=max(spread(p,_FeatherFeet[m].xyz,hips,.137),spread(p,_FeatherFeet[m+1].xyz,hips,.137));
+                float chest=spread(p,hips,_FeatherBody[m+1].xyz,.236);
                 ao*=1-.255*max(legs,chest);
             }
         }
@@ -81,8 +81,16 @@ Shader "FeatherLine/Mat" {
     Light key=GetMainLight(TransformWorldToShadowCoord(i.w));
     float seam=1-smoothstep(0,.002+fwidth(p.x),abs(frac(p.x/1.42)-.5));
     float edge=1-.52*smoothstep(2.5,3.65,abs(p.x))-.26*smoothstep(5.8,7.5,abs(p.y));
-    float pool=.87+.13*cos(1.15*p.y);
-    float3 base=_Tone.rgb*(1+.29*grain.x+.17*wear-.095*seam);
+    float pool=.92+.08*cos(1.15*p.y);
+    // Short, broken traces of sole rubber accumulate near the two recovery zones.
+    float2 tile=p*float2(3,3.5);
+    float2 seed=frac(sin(float2(dot(floor(tile),float2(15,23)),dot(floor(tile),float2(61,26))))*781.49);
+    float2 q=frac(tile)-.5;
+    float2 dir=float2(cos(seed.x*6.28),sin(seed.x*6.28));
+    float2 track=float2(dot(dir,q),dot(float2(-dir.y,dir.x),q));
+    float scuff=(1-smoothstep(.02,.09,abs(track.y+track.x*track.x*.36)))*(1-smoothstep(.12,.45,abs(track.x)));
+    scuff*=saturate((seed.y-.76)*4)*saturate(1-abs(abs(p.y)-3.6)*.34)*saturate(1-length(fwidth(tile))*7);
+    float3 base=_Tone.rgb*(1+.29*grain.x+.17*wear-.095*seam-.12*scuff);
     float2 logo=float2(abs(p.x)-2.1,abs(p.y)-6.31);
     float mark=logo.x-.48*logo.y;
     if(_Event>.5){
@@ -99,6 +107,7 @@ Shader "FeatherLine/Mat" {
     float bar=abs(abs(reflected.x)-4.25);
     float strip=exp2(-bar*bar*.95)*(.71+.29*cos(reflected.y*2.1));
     col+=float3(.068,.080,.10)*strip*(1+.88*grain.x+.33*wear);
+    col+=scuff*.009;
     col+=float3(.002,.005,.011)*(1-saturate(v.y));
     return half4(col*edge*ao*lerp(.62,1,key.shadowAttenuation),1);
  }

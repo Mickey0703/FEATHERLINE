@@ -40,6 +40,16 @@ namespace FeatherLine
             var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetTriangles(idx,0);mesh.RecalculateNormals();
             return mesh;
         }
+        float crowdAt=-20,crowdPower;
+        void CrowdBeat(bool big,bool final){
+            crowdAt=Time.unscaledTime;
+            crowdPower=final?1:big?.81f:.42f;
+        }
+        void CrowdUpdate(){
+            float t=Time.unscaledTime-crowdAt;
+            float wave=quiet?0:crowdPower*Ease(t/.37f)*(1-Ease((t-.83f)/1.6f));
+            Shader.SetGlobalVector("_FeatherCrowd",new Vector4(quiet?0:Time.unscaledTime,wave,0,0));
+        }
         void Venue()
         {
 
@@ -50,7 +60,13 @@ namespace FeatherLine
             var seating=new Dictionary<Material,List<CombineInstance>>();
             var seat=Sections("Seat",new[]{new Vector3(-.5f,.4f,.38f),new Vector3(.2f,.5f,.46f),new Vector3(.39f,.44f,.41f),new Vector3(.5f,.16f,.16f)},8);
             var head=Sections("Spectator",new[]{new Vector3(-.48f,.24f,.25f),new Vector3(0,.5f,.5f),new Vector3(.4f,.38f,.4f),new Vector3(.5f,.15f,.15f)},7);
-            void Add(Material m,Mesh mesh,Vector3 p,Vector3 scale){
+            // All pieces of one spectator share timing, even across material batches.
+            var channels=new Dictionary<Material,List<Vector4>>();
+            float phase=0,seatY=0;
+            void Add(Material m,Mesh mesh,Vector3 p,Vector3 scale,float arm=0){
+                if(!channels.ContainsKey(m))channels[m]=new List<Vector4>();
+                var info=new Vector4(phase,seatY,arm,Mathf.Abs(p.z)>9?0:Mathf.Sign(p.x));
+                for(int k=0;k<mesh.vertexCount;k++)channels[m].Add(info);
                 if(!seating.ContainsKey(m))seating[m]=new List<CombineInstance>();
                 seating[m].Add(new CombineInstance{mesh=mesh,transform=Matrix4x4.TRS(p,Quaternion.identity,scale)});
             }
@@ -64,16 +80,18 @@ namespace FeatherLine
                 float offset=(float)rng.NextDouble()*.115f;
                 p.x+=((float)rng.NextDouble()-.5f)*.106f;
                 p.y+=((float)rng.NextDouble()-.5f)*.19f;
+                phase=Mathf.Repeat(p.x*7.87f+p.z*22.71f+p.y*3.74f,6.283f);seatY=p.y;
                 var cloth=kit[rng.Next(kit.Length)];
                 var face=skin[rng.Next(skin.Length)];
-                bool side=p.z<9;
+                bool side=Mathf.Abs(p.z)<9;
                 Vector3 right=side?Vector3.forward:Vector3.right;
-                Vector3 front=side?-Mathf.Sign(p.x)*Vector3.right:Vector3.back;
+                Vector3 front=side?-Mathf.Sign(p.x)*Vector3.right:Vector3.back*Mathf.Sign(p.z);
                 Vector3 Size(float x,float y,float z)=>side?new Vector3(z,y,x):new Vector3(x,y,z);
                 foreach(int d in new[]{-1,1}){
                     var elbow=p+d*right*.2f+front*.056f;
                     Add(cloth,head,elbow+Vector3.up*.205f,Size(.135f,.29f,.16f));
-                    Add(face,head,elbow+Vector3.up*.10f+front*.127f,Size(.083f,.111f,.29f));
+                    Add(face,head,elbow+Vector3.up*.10f+front*.127f,Size(.083f,.111f,.29f),d);
+                    Add(face,head,elbow+Vector3.up*.13f+front*.255f,Size(.084f,.128f,.082f),d);
                     Add(hair,seat,p+d*right*.112f+front*.22f,Size(.167f,.162f,.45f));
                 }
                 Add(face,head,p+Vector3.up*(.51f+offset)+front*.105f,Size(.052f,.066f,.039f));
@@ -113,9 +131,21 @@ namespace FeatherLine
                 Box("Safety pad",dark,sign*3.05f,.31f,0,.146f,.61f,.15f);
                 Box("Safety stripe",lime,sign*3.05f,.56f,0,.15f,.046f,.155f);
             }
+            // A reverse-angle replay sees the near end, beyond the baseline camera.
+            Box("Rear wall",dark,0,5.4f,-15.6f,24,12,.22f);
+            for(int row=0;row<6;row++){
+                float y=1.28f+.47f*row,z=-11.9f-.50f*row;
+                Box("Terrace",dark,0,y-.19f,z-.1f,21,.42f,.56f);
+                for(int i=-18;i<=18;i++)if(i%8!=0)Crowd(new Vector3(.55f*i,y,z));
+            }
+            Box("Rear fascia",dark,0,.48f,-10.64f,21,.96f,.22f);
+            for(int i=-4;i<=4;i++)Board(transform,i*2.16f,.48f,-10.51f,2.14f,.84f,180,i%2==0?"Final":"Club");
+            Box("Rear guide",blue,0,4.65f,-14.96f,21,.04f,.08f);
             foreach(var group in seating){
                 var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
                 mesh.CombineMeshes(group.Value.ToArray());
+                mesh.SetUVs(1,channels[group.Key]);
+                var bounds=mesh.bounds;bounds.Expand(.8f);mesh.bounds=bounds;
                 var t=Joint(transform,"Spectator section");
                 t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var r=t.gameObject.AddComponent<MeshRenderer>();r.sharedMaterial=group.Key==ice?ice:new Material(Resources.Load<Shader>("Gallery")){color=group.Key.color};r.shadowCastingMode=ShadowCastingMode.Off;

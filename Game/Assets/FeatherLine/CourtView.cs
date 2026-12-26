@@ -42,6 +42,37 @@ namespace FeatherLine
             return Piece(name,mat,new Vector3(a,h,b),new Vector3(width,height,depth));
         }
         static Vector3 World(V3 v){return new Vector3((float)v.X,(float)v.Y,(float)v.Z);}
+        void NetBinding(Material white,Material metal){
+            // Sample the same curve used to decide tape contacts. Each section is a
+            // continuous closed profile so the top edge has no visible stair steps.
+            const int segments=80;
+            var vertices=new Vector3[(segments+1)*4];
+            var triangles=new int[segments*24];
+            for(int i=0;i<=segments;i++){
+                float x=6.10f*i/segments-3.05f,y=(float)Flight.Tape(x);
+                for(int j=0;j<4;j++){
+                    int k=i*4+j;
+                    vertices[k]=new Vector3(x,j<2?y:y-.04f,(j==0 || j==3)?-.006f:.006f);
+                    if(i==0)continue;
+                    int n=i*4+(j+1)%4,t=(i-1)*24+6*j;
+                    triangles[t]=k-4;triangles[t+1]=n-4;triangles[t+2]=k;
+                    triangles[t+3]=k;triangles[t+4]=n-4;triangles[t+5]=n;
+                }
+            }
+            var mesh=new Mesh{name="Tensioned tape",vertices=vertices,triangles=triangles};
+            mesh.RecalculateNormals();
+            var tape=Joint(transform,"Tape").gameObject;
+            tape.AddComponent<MeshFilter>().sharedMesh=mesh;
+            tape.AddComponent<MeshRenderer>().sharedMaterial=white;
+            var cable=Surface(0x192032,.39f);
+            Box("Bottom cord",cable,0,.761f,0,6.1f,.009f,.009f);
+            foreach(int d in new[]{-1,1}){
+                Box("Net binding",cable,3.015f*d,1.14f,0,.025f,.76f,.015f);
+                for(int i=0;i<6;i++)Box("Net tie",white,d*3.046f,.773f+.143f*i,0,.084f,.008f,.065f);
+                Box("Tensioner",metal,d*3.104f,1.29f,0,.068f,.095f,.081f);
+                Box("Post cap",cable,d*3.05f,1.553f,0,.066f,.014f,.066f);
+            }
+        }
         void Start()
         {
             Application.targetFrameRate=120;
@@ -85,10 +116,7 @@ namespace FeatherLine
             }
             var net=new Material(Resources.Load<Shader>("Weave"));
             Piece("Knotted net",net,new Vector3(0,1.15f,0),new Vector3(6.1f,.78f,1),PrimitiveType.Quad);
-            for(int i=0;i<20;i++){
-                float a=-3.05f+.305f*(i+.5f);
-                Box("Tape",white,a,(float)Flight.Tape(a)-.02f,0,.306f,.04f,.02f);
-            }
+            NetBinding(white,metal);
             target=Piece("Aim",lime,Vector3.zero,new Vector3(.4f,.007f,.4f),PrimitiveType.Cylinder).transform;
             shuttle=Piece("Cork",featherWhite,Vector3.zero,Vector3.one*.126f,PrimitiveType.Sphere).transform;
             for(int i=0;i<12;i++){
@@ -114,6 +142,8 @@ namespace FeatherLine
             InitTourCheck(args);
             if(Array.IndexOf(args,"--rally-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckRallyUpdate());}
             if(Array.IndexOf(args,"--line-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckLines());}
+            if(Array.IndexOf(args,"--broadcast-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(BroadcastCheck());}
+            if(Array.IndexOf(args,"--movement-check")>=0){verify=true;Application.runInBackground=true;StartCoroutine(CheckMovement());}
             if(probeRoom)StartCoroutine(RoomProbe());
             InitFeature();
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"--arc-audio-check")>=0)StartCoroutine(AudioCheck());
@@ -122,7 +152,7 @@ namespace FeatherLine
         }
         void Capture(string name)
         {
-            PaintUI();Canvas.ForceUpdateCanvases();
+            FootShadows();PaintUI();Canvas.ForceUpdateCanvases();
             var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
             var previous=RenderTexture.active;
             eye.targetTexture=buffer;
@@ -186,6 +216,10 @@ namespace FeatherLine
         {
             if(testingAudio || FeatureInput())return;
             if(page==Page.Room || link!=null){RoomUpdate();return;}
+            if(!verify && page==Page.Play && singles && duel.Show!=Segment.Live){
+                DirectShow(true);return;
+            }
+            if(!verify && page==Page.Play && singles)CycleStats();
             if(!verify && FilmInput())return;
             if(UIInput())return;
             if(!touring && !campusPlay && Input.GetKeyDown(KeyCode.F2))SwitchLab();
@@ -229,8 +263,7 @@ namespace FeatherLine
             GUI.Label(new Rect(32,44,300,30),string.Format("{0}    {1:P0}    {2:F0} km/h    {3}",names[(int)shot],power,
                 flight.Path[0].V.Norm*3.6,elapsed<flight.Last.Time?"":flight.Result.ToString().ToUpperInvariant()));
             GUI.Label(new Rect(32,73,294,28),string.Format("Peak {0:F2} m    Net {1:F2} m    {2:F2} s",flight.Peak,flight.Clearance,flight.Last.Time));
-            GUI.Box(new Rect(16,Screen.height-48,Math.Min(Screen.width-32,780),32),
-                "1  Clear     2  Drop     3  Smash      /      Click to aim     Wheel  Power     Space  Replay     S  Slow     Tab  View     Esc  Exit");
+
         }
     }
 }

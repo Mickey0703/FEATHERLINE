@@ -112,6 +112,7 @@ namespace FeatherLine
             return Phase==Stage.Incoming && p.Z<-.03 && p.Y>.42+Height &&
                 dx*dx+dz*dz+dy*dy<1.55 && p.Z>Z-.55 && p.Y<=2.58+Height;
         }
+        public bool Settled {get{return Height==0 && Jump>=.72 && Swing>=.56 && VX*VX+VZ*VZ<.000001;}}
         public void Move(double horizontal,double forward,bool sprint)
         {
             // Only finish the last short step after the player lets go of movement.

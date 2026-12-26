@@ -132,7 +132,8 @@ namespace FeatherLine {
         float x=CampusX,y=CampusY;
         Theatre();Fill(x,y,1304,800,Solid);Glow(x,y,146,Wire,.7f);
         void Line(float dx,float dy,string s,int size,Color color){
-            Type(x+dx,y+dy,690,39,s,size,ui,color);
+            if(dy==747 || dy==372)Keys(x+dx,y+dy,dx<500?490:690,39,s,size,ui,color);
+            else Type(x+dx,y+dy,690,39,s,size,ui,color);
         }
         Line(36,37,"国际巡回赛",32,Ivory);
         Line(36,705,tourNote,17,Ice);

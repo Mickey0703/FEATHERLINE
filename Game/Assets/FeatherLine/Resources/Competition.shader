@@ -4,6 +4,7 @@ Shader "FeatherLine/Competition" {
  [MainColor] _BaseColor("Dye",Color)=(1,1,1,1)
  _Names("Letters",2D)="black"{}
  _Kit("Kit color",Float)=0
+ _Association("Country",Vector)=(2,7,13,0)
  _Length("Letters count",Float)=0
  _Letters("Name",Vector)=(0,0,0,0)
  _LettersB("Name 5-8",Vector)=(0,0,0,0)
@@ -31,6 +32,7 @@ Shader "FeatherLine/Competition" {
     o.n=TransformObjectToWorldNormal(n);o.uv=uv;return o;
  }
  sampler2D _BaseMap,_Detail,_Names;
+ float4 _Association;
  float _Kit,_Length;float4 _Letters,_LettersB,_LettersC;
  float4 _BaseColor;
  float _Skin,_Jersey;
@@ -110,8 +112,14 @@ Shader "FeatherLine/Competition" {
             float a=tex2D(_Names,uv).r*(gx>=0 && gx<_Length);
             dye=lerp(float3(.009,.043,.135)*(1+.12*micro),float3(.95,.98,1),a);
         }
+        if(_Jersey<1.5 && _Association.w>.5 && abs(i.uv.x-.5)<.082 && abs(i.uv.y-.603)<.047){
+            float gx=(i.uv.x-.5)/.036+1.5;
+            float id=_Association[clamp((int)floor(gx),0,2)];
+            float2 uv=(float2(fmod(id,8),3-floor(id/8))+float2(frac(gx),.5+(i.uv.y-.603)*11))/float2(8,4);
+            dye=lerp(float3(.01,.042,.13),float3(.81,.9,1),tex2D(_Names,uv).r*(gx>=0 && gx<3));
+        }
         if(_Kit>.5){
-            float3 alt=_Kit<1.5?dye.brg:(_Kit<2.5?dye.rbg:float3(.62*dye.b,.62*dye.g,1.12*dye.b));
+            float3 alt=_Kit<1.5?float3(dye.b,.63*dye.g,.29*dye.g+.024*dye.b):(_Kit<2.5?dye.rbg:float3(.62*dye.b,.62*dye.g,1.12*dye.b));
             dye=lerp(dye,alt,smoothstep(.001,.015,dye.b-dye.r));
         }
     }

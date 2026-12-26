@@ -33,7 +33,7 @@ namespace FeatherLine
         }
         public bool Adaptive;
         public int Level {get{return Math.Max(0,Math.Min(4,Difficulty+(Adaptive && Difficulty<4?Brain.Adjustment:0)));}}
-        public readonly RallyFilm Film=new RallyFilm();
+        public RallyFilm Film {get;private set;}
         public string LastInsight="";
         bool baited;
         public Finish Reason;
@@ -55,7 +55,7 @@ namespace FeatherLine
 
         public Singles(bool aServes=true,int seed=47)
         {
-            Score=new Match(aServes);
+            Film=new RallyFilm();Score=new Match(aServes);
             Away.Guided=false;
             preparation=new Random(seed^0x3471);rand=new Random(seed);execution=new Random(seed^0x51ae19);
             Prepare();
@@ -105,6 +105,7 @@ namespace FeatherLine
             State=RallyState.Play;LastA=a;Timer=0;Service=Rally==0;
             Rally++;Longest=Math.Max(Longest,Rally);
             var striker=a?Home:Away;var receiver=a?Away:Home;
+            TrackStroke(striker,path);
             receiver.NewBall();
             striker.Path=path;receiver.Path=path.Opposite();
             striker.Phase=Stage.Returning;receiver.Phase=Stage.Incoming;
@@ -121,20 +122,20 @@ namespace FeatherLine
         void Track(Practice self,Practice other,Opponent brain,int tier,ref double wantX,ref double wantZ)
         {
             int style=self==Home?nearStyle:AwayStyle;
-            if(self.Phase==Stage.Returning && self.Swing>.28){
+            if(self.Phase==Stage.Returning && self.Swing>(style==Speed||style==NetPlay?.17:.28)){
                 wantX=brain.SideBias*(.22+.26*tier);
                 wantZ=brain.ReadDepth(other.Visible,tier);
                 if(self.AttackRun>0 && self.Energy>24){
-                    wantZ+=style==Attack?.58:.23;
+                    wantZ+=style==Attack?.95:.23;
                     if(self.AttackRun>=2)wantZ+=.18;
                 }
-                if(style==NetPlay && self.Stroke==Shot.Drop)wantZ+=.72;
-                if(style==Counter)wantZ-=.32;
-                if(style==Speed)wantZ+=.24;
+                if(style==NetPlay && self.Stroke==Shot.Drop)wantZ+=1.15;
+                if(style==Counter)wantZ-=.56;
+                if(style==Speed)wantZ+=.49;
             }
             if(self.Phase==Stage.Incoming && !judged && Timer>=delay){
                 judged=true;
-                showAttack=preparation.NextDouble()<(style==Disguise?.88:style==Attack?.72:.23);
+                showAttack=preparation.NextDouble()<(style==Disguise?.98:style==Attack?.72:.23);
                 Sample s=self.Ball;
                 var forecast=Flight.Launch(s.P,s.V);
                 var estimate=forecast.Last.P;
@@ -189,12 +190,12 @@ namespace FeatherLine
             double aggression=.15+.18*level;
             bool stretched=Math.Abs(other.X)>1.45 || other.Energy<35;
             switch(style){
-                case Attack: aggression+=.19;break;
-                case RallyControl: aggression-=.22;break;
-                case Counter: aggression+=stretched?.16:-.16;break;
-                case NetPlay: aggression-=.15;break;
-                case Speed: aggression+=hit.Z>-3.8?.18:-.09;break;
-                case Disguise: aggression-=.08;break;
+                case Attack: aggression+=.29;break;
+                case RallyControl: aggression-=.31;break;
+                case Counter: aggression+=stretched?.28:-.27;break;
+                case NetPlay: aggression-=.24;break;
+                case Speed: aggression+=hit.Z>-3.8?.30:-.16;break;
+                case Disguise: aggression-=.16;break;
             }
             // Follow a weak reply, but recover on a low or stretched contact.
             if(self.AttackRun>0 && self.Energy>30 && hit.Y>1.65 && hit.Z>-4.4){
@@ -208,7 +209,16 @@ namespace FeatherLine
             bool drive=level>=1 && hit.Y>=1.52-.09*level && !overhead && hit.Z>-3.8;
             // Follow an exposed corner with a change of depth. Keep a safety
             // margin for low, stretched contacts and never inspect a queued input.
-            if(other.AttackRun>0 && hit.Y<1.6 && depth>3.4 && roll<(style==Counter?.7:.28)){
+            if(style==Speed && hit.Y>=1.95 && hit.Z<=-1.8 && depth<4.6 && rand.NextDouble()<.42){
+                self.Request(Shot.Clear,direction*2.32,6.38);return;
+            }
+            if(style==RallyControl && depth>=3.85 && hit.Y>1.2 && rand.NextDouble()<.57){
+                self.Request(Shot.Drop,direction*2.24,1.24);return;
+            }
+            if(style==NetPlay && depth>3.2 && hit.Y>1.05 && rand.NextDouble()<.54){
+                self.Request(Shot.Drop,direction*1.84,.95);return;
+            }
+            if(other.AttackRun>0 && hit.Y<1.6 && depth>3.4 && roll<(style==Counter?.9:.28)){
                 self.Request(Shot.Drop,direction*1.75,1.58);return;
             }
             if(style==NetPlay && hit.Z>-2.55 && hit.Y>.65 && depth>1.75 && roll<.78){
@@ -219,15 +229,15 @@ namespace FeatherLine
                 else self.Request(Shot.Clear,direction*.82,6.37);
                 return;
             }
-            if(style==RallyControl && depth<3.85 && roll<.69){
+            if(style==RallyControl && depth<3.85 && rand.NextDouble()<.72){
                 self.Request(Shot.Clear,direction*(hit.Y<1.3?1.05:2.12),6.32);return;
             }
-            if(style==Disguise && overhead && self.Visible==Shot.Smash && roll>.64){
+            if(style==Disguise && overhead && self.Visible==Shot.Smash && roll>.48){
                 self.Request(Shot.Drop,direction*2.04,1.25);return;
             }
             if(self.Energy>24-5*level && (overhead || drive) && roll<aggression*(drive?.59+.08*level:1)){
                 double lane=rand.NextDouble();
-                if(style==Attack && lane<.28)lane=.05;
+                if(style==Attack && lane<.44)lane=.05;
                 double target=x;
                 if(level>=1 && lane<.16)target=Math.Max(-2.2,Math.Min(2.2,-other.X-.12*other.VX));
                 else if(level>=2 && lane<.37)target=hit.X<0?-2.1:2.1;
@@ -286,7 +296,7 @@ namespace FeatherLine
         public void Continue()
         {
             if(Home.Height>0 || Away.Height>0)return;
-            if(State==RallyState.BetweenGames)Score.NextGame();
+            if(State==RallyState.BetweenGames){Score.NextGame();GameStats=new MatchStats();}
             else if(State!=RallyState.Interval && State!=RallyState.Point)return;
             Prepare();
         }
@@ -299,6 +309,7 @@ namespace FeatherLine
                 path.Result==Verdict.Out?Finish.Out:Finish.ServiceFault;
             if(WonA)TotalA++;else TotalB++;
             if(valid){if(WonA)WinnersA++;else WinnersB++;}
+            GameStats.Close(this,path,underPressure);AllStats.Close(this,path,underPressure);
             Film.Complete(this,Reason,Level,baited);
             LastInsight=Film.Explanation;
             Brain.BetweenPoints(WonA,Adaptive);
@@ -329,9 +340,13 @@ namespace FeatherLine
                     (BreakSeconds>0 && Remaining==0))Continue();
                 return;
             }
+            double ax=Home.X,az=Home.Z,bx=Away.X,bz=Away.Z;
             if(nearLevel>=0)Track(Home,Away,nearBrain,nearLevel,ref nearX,ref nearZ);
             else Home.Move(x,z,sprint);
             if(Friends)Away.Move(RemoteX,RemoteZ,RemoteSprint);else Track(Away,Home,Brain,Level,ref wantX,ref wantZ);
+            double da=Travel(Home,ax,az),db=Travel(Away,bx,bz);
+            GameStats.A.Metres+=da;AllStats.A.Metres+=da;
+            GameStats.B.Metres+=db;AllStats.B.Metres+=db;
             Film.Record(this,false);
             var hitter=LastA?Home:Away;
             if(Timer>=hitter.Path.Last.Time){FinishPoint(hitter.Path);return;}
